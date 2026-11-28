@@ -33,7 +33,7 @@ export default async function FeesPage() {
   await connectDb();
   const heading = <PageHeading title="Fees" description="Fee rules, plans, invoices, payments, and waivers." />;
   if (!can(actor.role, "fees:read")) {
-    return <>{heading}<Card className="mb-4"><p className="muted">Your role cannot view fees.</p></Card></>;
+    return <>{heading}<Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view fees.</p></Card></>;
   }
   const doc = await getInstitutionPolicy(actor.institutionId);
   const fees = (doc?.policy as { fees: { currency: string; lateFee: LateFee; scholarshipCapPercent: number } } | undefined)?.fees;
@@ -65,7 +65,7 @@ export default async function FeesPage() {
       </div>
       <Card id="rules" className="grid gap-3">
         <CardTitle>Late fee and scholarship rules</CardTitle>
-        <p className="muted">{describe(late, fees.currency)} Scholarships and waivers are capped at {fees.scholarshipCapPercent}% of an invoice.</p>
+        <p className="m-0 text-sm text-fg-muted">{describe(late, fees.currency)} Scholarships and waivers are capped at {fees.scholarshipCapPercent}% of an invoice.</p>
         {canConfigure ? (
           <ActionForm action={updateFeeRulesAction} submitLabel="Save fee rules">
             <input type="hidden" name="version" value={doc.version} />

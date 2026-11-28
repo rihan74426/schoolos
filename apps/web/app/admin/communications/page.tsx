@@ -29,7 +29,7 @@ export default async function CommunicationsPage() {
       {canConfigure ? (
         <Card className="mb-4" id="sms">
           <h2>SMS provider</h2>
-          <p className="muted">
+          <p className="m-0 text-sm text-fg-muted">
             {channel
               ? `Connected: ${channel.provider === "SMS_NET_BD" ? "sms.net.bd" : "Test provider"}${channel.keyHint ? ` · key ending ${channel.keyHint}` : ""}${channel.senderId ? ` · sender ${channel.senderId}` : ""}.`
               : "No provider yet. Create an account with a BTRC-listed provider, then paste its API key here."}
@@ -60,7 +60,7 @@ export default async function CommunicationsPage() {
           ) : null}
         </Card>
       ) : (
-        <Card className="mb-4"><p className="muted">Ask the school owner or administrator to connect an SMS provider.</p></Card>
+        <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Ask the school owner or administrator to connect an SMS provider.</p></Card>
       )}
     </>
   );

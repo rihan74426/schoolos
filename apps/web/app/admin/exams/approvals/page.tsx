@@ -17,7 +17,7 @@ export default async function ApprovalsPage() {
   const actor = await resolveActiveMembership();
   await connectDb();
   const heading = <PageHeading title="Approvals" description="Review submitted mark sheets and result corrections." />;
-  if (!can(actor.role, "exams:approve")) return <>{heading}<Card className="mb-4"><p className="muted">Your role cannot approve marks.</p></Card></>;
+  if (!can(actor.role, "exams:approve")) return <>{heading}<Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot approve marks.</p></Card></>;
   const [queue, corrections] = await Promise.all([approvalQueue(actor.institutionId), listCorrections(actor)]);
   const canDecide = can(actor.role, "exams:publish");
   const val = (v: { status: string; marks?: number | null }) => (v.status === "PRESENT" ? String(v.marks) : v.status.toLowerCase());
@@ -29,7 +29,7 @@ export default async function ApprovalsPage() {
         <h2>Mark sheets waiting</h2>
         {queue.length ? queue.map((q) => (
           <div key={q.assessmentId} className="list-row">
-            <strong>{q.exam} · {q.subject} · {q.section}</strong> <span className="muted small">{q.entered} students · <Link href={`/admin/exams/sheets/${q.assessmentId}`}>Review marks</Link></span>
+            <strong>{q.exam} · {q.subject} · {q.section}</strong> <span className="m-0 text-xs text-fg-muted">{q.entered} students · <Link href={`/admin/exams/sheets/${q.assessmentId}`}>Review marks</Link></span>
             <ActionForm action={approveSheetAction} submitLabel="Approve"><input type="hidden" name="assessmentId" value={q.assessmentId} /></ActionForm>
             <ActionForm action={returnSheetAction} submitLabel="Send back">
               <input type="hidden" name="assessmentId" value={q.assessmentId} />
@@ -50,7 +50,7 @@ export default async function ApprovalsPage() {
                 <input type="hidden" name="correctionId" value={c.id} /><input type="hidden" name="decision" value="reject" />
                 <label>Reason for rejecting (10+ characters)<Textarea name="note" rows={2} required minLength={10} maxLength={300} /></label>
               </ActionForm>
-            </>) : <p className="muted small">Leadership decides corrections.</p>}
+            </>) : <p className="m-0 text-xs text-fg-muted">Leadership decides corrections.</p>}
           </div>
         )) : <EmptyState title="No corrections waiting." />}
       </Card>

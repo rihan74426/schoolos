@@ -20,7 +20,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
   const params = await props.params;
   const actor = await resolveActiveMembership();
   await connectDb();
-  if (!can(actor.role, "exams:read")) return <Card className="mb-4"><p className="muted">Your role cannot view exams.</p></Card>;
+  if (!can(actor.role, "exams:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view exams.</p></Card>;
   const d = await getExamDetail(actor, params.examId);
   if (!d) return <><PageHeading title="Exam" description="" /><Card className="mb-4"><Notice tone="error">Exam not found.</Notice></Card></>;
   const { exam } = d;
@@ -37,7 +37,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
       {draft && canWrite ? (
         <Card className="mb-4">
           <h2>Open for marks entry</h2>
-          <p className="muted small">Check the papers below first. After opening, full marks cannot change and teachers can enter marks.</p>
+          <p className="m-0 text-xs text-fg-muted">Check the papers below first. After opening, full marks cannot change and teachers can enter marks.</p>
           <ActionForm action={openExamAction} submitLabel="Open exam"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
         </Card>
       ) : null}
@@ -46,7 +46,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
         <h2>Papers</h2>
         {canWrite && !published ? (
           <>
-            <p className="muted small">Added a section or subject after setting up this exam? Sync adds the missing papers. Existing papers and marks are not touched.</p>
+            <p className="m-0 text-xs text-fg-muted">Added a section or subject after setting up this exam? Sync adds the missing papers. Existing papers and marks are not touched.</p>
             <ActionForm action={syncPapersAction} submitLabel="Sync papers"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
           </>
         ) : null}
@@ -66,13 +66,13 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
             </tr>
           ))}
         </tbody></table></div>
-        <p className="muted small">★ core subject</p>
+        <p className="m-0 text-xs text-fg-muted">★ core subject</p>
       </Card>
 
       {canPublish && !published ? (
         <Card className="mb-4">
           <h2>Pass rule</h2>
-          <p className="muted small">Default: a student who fails one subject fails the exam. The exam controller may choose core subjects only, or pass a named student below with a reason.</p>
+          <p className="m-0 text-xs text-fg-muted">Default: a student who fails one subject fails the exam. The exam controller may choose core subjects only, or pass a named student below with a reason.</p>
           <ActionForm action={updateExamRulesAction} submitLabel="Save rule">
             <input type="hidden" name="examId" value={exam.id} />
             <label>Rule<Select name="passRule" defaultValue={exam.passRule}><option value="ALL_SUBJECTS">Pass every subject</option><option value="CORE_ONLY">Pass core subjects only</option></Select></label>
@@ -93,7 +93,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
       {canPublish && exam.status === "APPROVED" ? (
         <Card className="mb-4">
           <h2>Publish results</h2>
-          <p className="muted small">Every sheet is approved. Publishing freezes the marks, grading scheme and results. Later changes need a reason and an approved correction.</p>
+          <p className="m-0 text-xs text-fg-muted">Every sheet is approved. Publishing freezes the marks, grading scheme and results. Later changes need a reason and an approved correction.</p>
           <ActionForm action={publishExamAction} submitLabel="Publish results"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
         </Card>
       ) : null}

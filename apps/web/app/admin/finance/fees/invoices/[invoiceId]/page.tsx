@@ -21,7 +21,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
   const params = await props.params;
   const actor = await resolveActiveMembership();
   await connectDb();
-  if (!can(actor.role, "fees:read")) return <Card className="mb-4"><p className="muted">Your role cannot view fees.</p></Card>;
+  if (!can(actor.role, "fees:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view fees.</p></Card>;
   const d = await getInvoiceDetail(actor, params.invoiceId);
   if (!d) return <><PageHeading title="Invoice" description="" /><Card className="mb-4"><Notice tone="error">Invoice not found.</Notice></Card></>;
   const { invoice: inv, summary: s, currency: c } = d;
@@ -67,7 +67,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
       {open && can(actor.role, "fees:waive") ? (
         <Card className="mb-4">
           <h2>Discount or remit late fee</h2>
-          <p className="muted">Discounts are capped at {d.scholarshipCapPercent}% of the invoice. A reason is required and recorded.</p>
+          <p className="m-0 text-sm text-fg-muted">Discounts are capped at {d.scholarshipCapPercent}% of the invoice. A reason is required and recorded.</p>
           <ActionForm action={applyAdjustmentAction} submitLabel="Apply">
             <input type="hidden" name="invoiceId" value={inv.id} />
             <label>Type<Select name="kind"><option value="LATE_FEE_REMIT">Remit late fee</option><option value="DISCOUNT">Discount</option></Select></label>
@@ -79,7 +79,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
       {open && inv.paidMinor === 0 && can(actor.role, "fees:reverse") ? (
         <Card className="mb-4">
           <h2>Void invoice</h2>
-          <p className="muted">For an invoice issued by mistake. Nothing has been paid. A reason is required and recorded.</p>
+          <p className="m-0 text-sm text-fg-muted">For an invoice issued by mistake. Nothing has been paid. A reason is required and recorded.</p>
           <ActionForm action={voidInvoiceAction} submitLabel="Void invoice">
             <input type="hidden" name="invoiceId" value={inv.id} />
             <label>Reason (10+ characters)<Textarea name="reason" rows={2} required minLength={10} maxLength={300} /></label>
@@ -98,7 +98,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
               </ActionForm>
             ) : null}
           </li>
-        ))}</ul> : <p className="muted">No payments yet.</p>}
+        ))}</ul> : <p className="m-0 text-sm text-fg-muted">No payments yet.</p>}
         {inv.adjustments.length ? <><h3>Adjustments</h3><ul>{inv.adjustments.map((a, i) => <li key={i}>{a.kind === "DISCOUNT" ? "Discount" : "Late fee remitted"} {money(a.amountMinor)}: {a.reason}</li>)}</ul></> : null}
       </Card>
     </>

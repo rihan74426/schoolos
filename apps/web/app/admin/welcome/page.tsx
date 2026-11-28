@@ -23,7 +23,7 @@ export default async function WelcomePage() {
     <section className="panel join-card">
       <p className="eyebrow">WELCOME</p>
       <h1>Welcome to {school?.name ?? "your school"}{user?.firstName ? `, ${user.firstName}` : ""}</h1>
-      <p className="muted">You joined as <strong>{role}</strong>. Tell us a little about yourself so colleagues and guardians know who you are.</p>
+      <p className="m-0 text-sm text-fg-muted">You joined as <strong>{role}</strong>. Tell us a little about yourself so colleagues and guardians know who you are.</p>
       <ActionForm action={saveProfileAction} submitLabel="Save and continue">
         <label>Full name<Input name="fullName" required minLength={2} maxLength={100} defaultValue={suggestedName} autoComplete="name" /></label>
         <label>Mobile number<Input name="phone" required inputMode="tel" placeholder="01XXXXXXXXX" defaultValue={profile?.phone ?? ""} autoComplete="tel" /></label>

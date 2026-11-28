@@ -22,7 +22,7 @@ export default async function JoinPage(props: { params: Promise<{ token: string 
       <main className="grid min-h-dvh place-items-center bg-bg p-4">
         <Card className="mx-auto grid w-full max-w-md gap-3 p-6">
           <h1>Invitation not valid</h1>
-          <p className="muted">This link has expired, was already used, or was cancelled. Ask your school to send a new one.</p>
+          <p className="m-0 text-sm text-fg-muted">This link has expired, was already used, or was cancelled. Ask your school to send a new one.</p>
         </Card>
       </main>
     );
@@ -37,7 +37,7 @@ export default async function JoinPage(props: { params: Promise<{ token: string 
       <Card className="mx-auto grid w-full max-w-md gap-3 p-6">
         <p className="eyebrow">YOU ARE INVITED</p>
         <h1>Welcome to {preview.institutionName}</h1>
-        <p className="muted">
+        <p className="m-0 text-sm text-fg-muted">
           {preview.inviteeNote ? `${preview.inviteeNote} — ` : ""}you have been invited to join as <strong>{role}</strong>.
         </p>
         {userId ? (
@@ -48,7 +48,7 @@ export default async function JoinPage(props: { params: Promise<{ token: string 
         ) : (
           <>
             <Link className={buttonVariants({ className: "w-full" })} href={`/sign-up?redirect_url=${back}`}>Create account to join</Link>
-            <p className="muted small">Already have an account? <Link className="text-link" href={`/sign-in?redirect_url=${back}`}>Sign in</Link></p>
+            <p className="m-0 text-xs text-fg-muted">Already have an account? <Link className="text-sm font-semibold text-brand" href={`/sign-in?redirect_url=${back}`}>Sign in</Link></p>
           </>
         )}
       </Card>

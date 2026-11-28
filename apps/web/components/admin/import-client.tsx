@@ -64,7 +64,7 @@ export function ImportClient({ sections }: { sections: Array<{ id: string; label
             <div className="table-scroll">
               <table><thead><tr><th>Line</th><th>ID</th><th>Student</th><th>Guardian</th></tr></thead>
                 <tbody>{report.preview.map((r) => <tr key={r.line}><td>{r.line}</td><td>{r.studentNumber}</td><td>{r.name}</td><td>{r.guardian ?? "—"}</td></tr>)}</tbody></table>
-              {report.validCount > report.preview.length ? <p className="muted small">Showing the first {report.preview.length}.</p> : null}
+              {report.validCount > report.preview.length ? <p className="m-0 text-xs text-fg-muted">Showing the first {report.preview.length}.</p> : null}
             </div>
           ) : null}
           {!report.committed && report.validCount > 0 ? (

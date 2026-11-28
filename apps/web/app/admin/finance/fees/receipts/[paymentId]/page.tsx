@@ -11,7 +11,7 @@ export default async function ReceiptPage(props: { params: Promise<{ paymentId: 
   const params = await props.params;
   const actor = await resolveActiveMembership();
   await connectDb();
-  if (!can(actor.role, "fees:read")) return <Card className="mb-4"><p className="muted">Your role cannot view fees.</p></Card>;
+  if (!can(actor.role, "fees:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view fees.</p></Card>;
   const r = await getReceipt(actor, params.paymentId);
   if (!r) return <Card className="mb-4"><Notice tone="error">Receipt not found.</Notice></Card>;
   const school = (await Institution.findOne({ _id: actor.institutionId }).select("name").lean()) as { name: string } | null;
@@ -27,7 +27,7 @@ export default async function ReceiptPage(props: { params: Promise<{ paymentId: 
       <p>Invoice: {r.invoice.number} · {r.invoice.period}</p>
       <p><strong>{r.receipt.kind === "REVERSAL" ? "Amount returned" : "Amount received"}: {money(Math.abs(r.receipt.amountMinor))}</strong> by {r.receipt.method}{r.receipt.reference ? ` (${r.receipt.reference})` : ""}</p>
       <p>Balance on invoice: {money(r.summary.balanceMinor)}</p>
-      <p className="muted">This is a computer-generated receipt.</p>
+      <p className="m-0 text-sm text-fg-muted">This is a computer-generated receipt.</p>
     </section>
   );
 }

@@ -20,12 +20,12 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
   const params = await props.params;
   const actor = await resolveActiveMembership();
   if (!can(actor.role, "student:read")) {
-    return <Card className="mb-4"><p className="muted">Your role cannot view students.</p></Card>;
+    return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view students.</p></Card>;
   }
   await connectDb();
   const [profile, sections] = await Promise.all([getStudentProfile(actor, params.studentId), listCurrentSections(actor)]);
   if (!profile) {
-    return <Card className="mb-4"><h2>Student not found</h2><Link className="text-link" href="/admin/students">← Back to students</Link></Card>;
+    return <Card className="mb-4"><h2>Student not found</h2><Link className="text-sm font-semibold text-brand" href="/admin/students">← Back to students</Link></Card>;
   }
   const { student, guardians, enrollments } = profile;
   const canWrite = can(actor.role, "student:write");
@@ -36,8 +36,8 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
       <PageHeading title={`${student.firstName} ${student.lastName}`.trim()} description={`Student ID ${student.studentNumber} · ${student.status.toLowerCase()}`} />
       <Card className="mb-4">
         <h2>Details</h2>
-        <p className="small">Date of birth: {student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : "—"}</p>
-        <p className="small">Current section: {student.sectionId ? sectionLabel.get(String(student.sectionId)) ?? "Previous year" : "Not enrolled"}</p>
+        <p className="text-xs">Date of birth: {student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : "—"}</p>
+        <p className="text-xs">Current section: {student.sectionId ? sectionLabel.get(String(student.sectionId)) ?? "Previous year" : "Not enrolled"}</p>
         {canWrite && student.status === "ACTIVE" && sections.length ? (
           <ActionForm action={enrollStudentAction} submitLabel="Save section">
             <input type="hidden" name="studentId" value={String(student._id)} />
@@ -72,7 +72,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
           <div className="table-scroll"><table><thead><tr><th>Name</th><th>Relationship</th><th>Mobile</th><th>SMS alerts</th></tr></thead><tbody>
             {guardians.map((g) => {
               const link = g.studentLinks.find((l) => String(l.studentId) === String(student._id));
-              return <tr key={String(g._id)}><td>{g.fullName}{link?.isPrimary ? <Badge> primary</Badge> : null}</td><td>{link?.relationship}</td><td>{g.phone ?? "—"}</td><td>{g.consent?.sms ? <Badge>on</Badge> : <span className="muted">off</span>}{canWrite && g.phone ? (
+              return <tr key={String(g._id)}><td>{g.fullName}{link?.isPrimary ? <Badge> primary</Badge> : null}</td><td>{link?.relationship}</td><td>{g.phone ?? "—"}</td><td>{g.consent?.sms ? <Badge>on</Badge> : <span className="m-0 text-sm text-fg-muted">off</span>}{canWrite && g.phone ? (
                 <ActionForm action={setGuardianConsentAction} submitLabel={g.consent?.sms ? "Turn off" : "Guardian agreed: turn on"} className={inlineForm}>
                   <input type="hidden" name="studentId" value={String(student._id)} /><input type="hidden" name="guardianId" value={String(g._id)} /><input type="hidden" name="sms" value={g.consent?.sms ? "false" : "true"} />
                   {g.consent?.sms ? null : (
@@ -99,8 +99,8 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
         <h2>Enrollment history</h2>
         {enrollments.length ? (
           <ul className={plainList}>{enrollments.map((e) => <li key={String(e._id)}>{e.startsOn} — {sectionLabel.get(String(e.sectionId)) ?? "Earlier section"} ({e.status.toLowerCase()})</li>)}</ul>
-        ) : <p className="muted small">No enrollments yet.</p>}
-        <Link className="text-link" href="/admin/students">← Back to students</Link>
+        ) : <p className="m-0 text-xs text-fg-muted">No enrollments yet.</p>}
+        <Link className="text-sm font-semibold text-brand" href="/admin/students">← Back to students</Link>
       </Card>
     </>
   );

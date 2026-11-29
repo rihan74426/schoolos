@@ -19,7 +19,7 @@ export default async function ExamsPage() {
   const actor = await resolveActiveMembership();
   await connectDb();
   const heading = <PageHeading title="Exams & results" description="Set up exams, enter marks, approve, then publish. A published result never changes silently." />;
-  if (!can(actor.role, "exams:read")) return <>{heading}<Card className="mb-4"><p className="muted">Your role cannot view exams.</p></Card></>;
+  if (!can(actor.role, "exams:read")) return <>{heading}<Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view exams.</p></Card></>;
   const [{ exams, years, levels }, mine] = await Promise.all([listExams(actor), mySheets(actor)]);
   return (
     <>
@@ -27,7 +27,7 @@ export default async function ExamsPage() {
       {mine.length ? (
         <Card className="mb-4">
           <h2>Marks to enter</h2>
-          <ul className={plainList}>{mine.map((m) => <li key={m.assessmentId}><Link href={`/admin/exams/sheets/${m.assessmentId}`}>{m.exam} · {m.subject} · {m.section}</Link>{m.returnReason ? <span className="text-err"> Sent back: {m.returnReason}</span> : null} <span className="muted small">{m.entered} entered</span></li>)}</ul>
+          <ul className={plainList}>{mine.map((m) => <li key={m.assessmentId}><Link href={`/admin/exams/sheets/${m.assessmentId}`}>{m.exam} · {m.subject} · {m.section}</Link>{m.returnReason ? <span className="text-err"> Sent back: {m.returnReason}</span> : null} <span className="m-0 text-xs text-fg-muted">{m.entered} entered</span></li>)}</ul>
         </Card>
       ) : null}
       {can(actor.role, "exams:approve") ? <p><Link href="/admin/exams/approvals">Approval queue →</Link></p> : null}
@@ -42,7 +42,7 @@ export default async function ExamsPage() {
       {can(actor.role, "exams:write") ? (
         <Card className="mb-4">
           <h2>New exam</h2>
-          <p className="muted small">Creates one paper for every section and subject of the class. Map subjects to the class in Settings first.</p>
+          <p className="m-0 text-xs text-fg-muted">Creates one paper for every section and subject of the class. Map subjects to the class in Settings first.</p>
           <ActionForm action={createExamAction} submitLabel="Create exam">
             <label>Name<Input name="name" required maxLength={60} placeholder="Half-yearly 2026" /></label>
             <label>Term (optional)<Input name="term" maxLength={40} placeholder="Term 2" /></label>

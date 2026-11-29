@@ -25,16 +25,16 @@ export default async function SheetPage(props: { params: Promise<{ assessmentId:
       <PageHeading title={`${m.paper.subject} · ${m.paper.section}`} description={`${m.exam.name} · full marks ${m.paper.maxMarks}${m.paper.date ? ` · ${m.paper.date}` : ""} · sheet ${m.sheet.status.toLowerCase()}`} />
       <p><Link href="/admin/exams">← Exams</Link></p>
       {m.sheet.returnReason ? <Notice tone="error">Sent back: {m.sheet.returnReason}</Notice> : null}
-      {m.exam.status === "DRAFT" ? <Card className="mb-4"><p className="muted">This exam is still a draft. Marks open when it is opened.</p></Card> : (
+      {m.exam.status === "DRAFT" ? <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">This exam is still a draft. Marks open when it is opened.</p></Card> : (
         <Card className="mb-4">
           <MarksEntry assessmentId={m.paper.id} maxMarks={m.paper.maxMarks} students={m.students.map((s) => ({ ...s, status: s.status as "PRESENT" | "ABSENT" | "EXEMPT" | null }))} canEdit={m.canEdit} />
-          {!m.canEdit && !m.canCorrect ? <p className="muted small">This sheet is locked ({m.sheet.status.toLowerCase()}).</p> : null}
+          {!m.canEdit && !m.canCorrect ? <p className="m-0 text-xs text-fg-muted">This sheet is locked ({m.sheet.status.toLowerCase()}).</p> : null}
         </Card>
       )}
       {m.canCorrect ? (
         <Card className="mb-4">
           <h2>Request a correction</h2>
-          <p className="muted small">Results are published. A change needs a reason and approval from leadership, and creates a new result version.</p>
+          <p className="m-0 text-xs text-fg-muted">Results are published. A change needs a reason and approval from leadership, and creates a new result version.</p>
           <ActionForm action={requestCorrectionAction} submitLabel="Send for approval">
             <input type="hidden" name="assessmentId" value={m.paper.id} />
             <label>Student<Select name="studentId" required>{m.students.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.number}) · now {s.status === "PRESENT" ? s.marks : s.status?.toLowerCase() ?? "—"}</option>)}</Select></label>

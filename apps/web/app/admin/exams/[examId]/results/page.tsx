@@ -13,9 +13,9 @@ export default async function ResultsPage(props: { params: Promise<{ examId: str
   const params = await props.params;
   const actor = await resolveActiveMembership();
   await connectDb();
-  if (!can(actor.role, "exams:read")) return <Card className="mb-4"><p className="muted">Your role cannot view results.</p></Card>;
+  if (!can(actor.role, "exams:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view results.</p></Card>;
   const r = await getResults(actor, params.examId);
-  if (!r) return <><PageHeading title="Results" description="" /><Card className="mb-4"><p className="muted">Results are not published yet.</p></Card></>;
+  if (!r) return <><PageHeading title="Results" description="" /><Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Results are not published yet.</p></Card></>;
   const passed = r.results.filter((x) => x.passed).length;
   return (
     <>

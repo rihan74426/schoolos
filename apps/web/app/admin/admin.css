@@ -5,12 +5,6 @@
   font-weight: 750;
   letter-spacing: 0.12em;
 }
-.muted {
-  color: var(--text-2);
-}
-.small {
-  font-size: 12px;
-}
 .panel h2 {
   margin: 0 0 10px;
   font-size: 16px;
@@ -46,10 +40,6 @@ td {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.text-link {
-  color: var(--brand);
-  font-size: 13px;
 }
 @media (max-width: 767px) {
   input, select, textarea { font-size: 16px; }
@@ -114,7 +104,6 @@ td {
 
 /* Legacy form and panel polish (until pages move to ui components) */
 .panel { margin-block-end: 16px; }
-.text-link { font-weight: 600; }
 .list-row { padding: 14px 0; }
 
 /* Report card: comfortable on phones, unchanged in print */

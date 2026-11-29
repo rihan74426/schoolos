@@ -29,4 +29,7 @@ schema.index({ institutionId: 1, fullName: 1 });
 // One guardian per phone per school (siblings share it). Partial: guardians without a phone are allowed.
 schema.index({ institutionId: 1, phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: 'string' } } });
 
+// One login per guardian record, and one guardian record per login per school.
+schema.index({ institutionId: 1, membershipId: 1 }, { unique: true, partialFilterExpression: { membershipId: { $type: 'objectId' } } });
+
 export const Guardian = mongoose.models.Guardian || mongoose.model('Guardian', schema);

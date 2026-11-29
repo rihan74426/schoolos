@@ -9,6 +9,7 @@ import {
   Institution,
   Invitation,
   Membership,
+  Student,
   withOptionalTransaction,
 } from "@schoolos/db";
 import type { Actor } from "./auth";
@@ -135,11 +136,23 @@ export async function previewInvitation(token: string) {
     tokenHash: hashToken(token),
     status: "PENDING",
     expiresAt: { $gt: new Date() },
-  }).lean()) as unknown as { institutionId: unknown; role: string; inviteeNote?: string } | null;
+  }).lean()) as unknown as { institutionId: unknown; role: string; inviteeNote?: string; guardianId?: unknown } | null;
   if (!invite) return null;
   const institution = (await Institution.findOne({ _id: invite.institutionId }).lean()) as unknown as { name: string } | null;
   if (!institution) return null;
-  return { institutionName: institution.name, role: invite.role, inviteeNote: invite.inviteeNote };
+  // For guardian links, show first names of the linked children so a wrong-phone mix-up is noticed before accepting.
+  let children: string[] = [];
+  if (invite.guardianId) {
+    const g = (await Guardian.findOne({ _id: invite.guardianId, institutionId: invite.institutionId }).lean()) as unknown as
+      | { studentLinks?: Array<{ studentId: unknown }> }
+      | null;
+    const ids = g?.studentLinks?.map((l) => l.studentId) ?? [];
+    if (ids.length) {
+      const kids = (await Student.find({ institutionId: invite.institutionId, _id: { $in: ids } }).lean()) as unknown as Array<{ firstName: string }>;
+      children = kids.map((k) => k.firstName);
+    }
+  }
+  return { institutionName: institution.name, role: invite.role, inviteeNote: invite.inviteeNote, children };
 }
 
 export async function acceptInvitation(

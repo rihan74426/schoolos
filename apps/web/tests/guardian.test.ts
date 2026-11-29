@@ -50,3 +50,50 @@ describe("listMyChildren", () => {
     expect(none.children).toEqual([]);
   });
 });
+
+import { AttendanceSession, Exam, Invoice, ResultSnapshot } from "@schoolos/db";
+import { getChildAttendance, getChildInvoices, getChildResults } from "@/server/guardian";
+
+describe("per-child reads", () => {
+  const a = { membershipId: memA, institutionId: schoolA, role: "GUARDIAN" };
+  const examId = oid();
+
+  beforeAll(async () => {
+    await Promise.all([AttendanceSession, Invoice, Exam, ResultSnapshot].map((m) => m.syncIndexes()));
+    await AttendanceSession.create({
+      institutionId: schoolA, sectionId: oid(), date: "2026-01-05", status: "ACTIVE", recordedByMembershipId: oid(),
+      entries: [{ studentId: kidA, status: "ABSENT", note: "internal note" }, { studentId: kidB, status: "PRESENT" }],
+    });
+    await Invoice.create({
+      institutionId: schoolA, invoiceNumber: "INV-1", studentId: kidB, planId: oid(), period: "2026-01",
+      lines: [{ title: "Tuition", amountMinor: 100000 }], subtotalMinor: 100000, dueDate: "2026-01-10",
+    });
+    await Exam.collection.insertOne({ _id: examId, institutionId: schoolA, name: "Mid", status: "PUBLISHED", resultVersion: 1, passRule: "ALL", academicYearId: oid(), gradeLevelId: oid() });
+    await ResultSnapshot.create({
+      institutionId: schoolA, examId, version: 1, examName: "Mid", scheme: {},
+      results: [{ studentId: String(kidA), grade: "A", percent: 90 }, { studentId: String(kidB), grade: "B", percent: 70 }],
+    });
+  });
+
+  it("attendance: own child only, no teacher notes", async () => {
+    const r = await getChildAttendance(a, String(kidA));
+    expect(r?.days).toEqual([{ date: "2026-01-05", status: "ABSENT" }]);
+    expect(JSON.stringify(r)).not.toContain("internal note");
+    expect(await getChildAttendance(a, String(kidB))).toBeNull(); // another guardian's child
+    expect(await getChildAttendance(a, "junk")).toBeNull();
+  });
+
+  it("invoices and results are refused for a child that is not linked", async () => {
+    expect(await getChildInvoices(a, String(kidB))).toBeNull();
+    expect(await getChildResults(a, String(kidB))).toBeNull();
+    const b = { membershipId: memB, institutionId: schoolA, role: "GUARDIAN" };
+    expect((await getChildInvoices(b, String(kidB)))?.[0]).toMatchObject({ number: "INV-1", balanceMinor: 100000 });
+  });
+
+  it("results: only the one child's row leaves the service", async () => {
+    const r = await getChildResults(a, String(kidA));
+    expect(r).toHaveLength(1);
+    expect(JSON.stringify(r)).not.toContain(String(kidB));
+    expect(r?.[0].result).toMatchObject({ grade: "A" });
+  });
+});

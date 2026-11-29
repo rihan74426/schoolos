@@ -40,6 +40,11 @@ export default async function JoinPage(props: { params: Promise<{ token: string 
         <p className="m-0 text-sm text-fg-muted">
           {preview.inviteeNote ? `${preview.inviteeNote} — ` : ""}you have been invited to join as <strong>{role}</strong>.
         </p>
+        {preview.children.length ? (
+          <p className="m-0 text-sm">
+            You will see: <strong>{preview.children.join(", ")}</strong>. Not your child? Do not join; tell the school office.
+          </p>
+        ) : null}
         {userId ? (
           <form action={acceptInviteAction}>
             <input type="hidden" name="token" value={token} />

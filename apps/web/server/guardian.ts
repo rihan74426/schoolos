@@ -1,5 +1,9 @@
 import "server-only";
-import { Guardian, GradeLevel, Section, Student } from "@schoolos/db";
+import { isObjectIdOrHexString } from "mongoose";
+import { invoiceSummary } from "@schoolos/core";
+import { AttendanceSession, Exam, Guardian, GradeLevel, Invoice, ResultSnapshot, Section, Student } from "@schoolos/db";
+import { todayInDhaka } from "./dates";
+import { getInstitutionPolicy } from "./policy";
 import type { Actor } from "./auth";
 
 /**
@@ -38,4 +42,76 @@ export async function listMyChildren(actor: Actor) {
       relationship: relation.get(String(s._id)) ?? "",
     })),
   };
+}
+
+/**
+ * Gate for every per-child read: the student id must be in THIS login's Guardian.studentLinks.
+ * Returns the student id string or null. Nothing below accepts a student id without passing here.
+ */
+async function ownChild(actor: Actor, studentId: string): Promise<string | null> {
+  if (!isObjectIdOrHexString(studentId)) return null;
+  const guardian = (await Guardian.findOne({
+    institutionId: actor.institutionId,
+    membershipId: actor.membershipId,
+    "studentLinks.studentId": studentId,
+  }).lean()) as unknown;
+  return guardian ? String(studentId) : null;
+}
+
+export async function getChildAttendance(actor: Actor, studentId: string, limit = 60) {
+  const id = await ownChild(actor, studentId);
+  if (!id) return null;
+  const rows = (await AttendanceSession.find(
+    { institutionId: actor.institutionId, status: "ACTIVE", "entries.studentId": id },
+    { date: 1, entries: { $elemMatch: { studentId: id } } },
+  )
+    .sort({ date: -1 })
+    .limit(Math.min(Math.max(limit, 1), 120))
+    .lean()) as unknown as Array<{ date: string; entries?: Array<{ status: string }> }>;
+  // Teacher notes stay internal: only date + status leave this function.
+  const days = rows.filter((r) => r.entries?.[0]).map((r) => ({ date: r.date, status: r.entries![0].status }));
+  const count = (st: string) => days.filter((d) => d.status === st).length;
+  return { days, summary: { present: count("PRESENT"), late: count("LATE"), absent: count("ABSENT"), excused: count("EXCUSED") } };
+}
+
+export async function getChildInvoices(actor: Actor, studentId: string) {
+  const id = await ownChild(actor, studentId);
+  if (!id) return null;
+  const policy = await getInstitutionPolicy(actor.institutionId);
+  // No policy on file means no late fee; never let a missing rule crash the parent's page.
+  const lateFee = (policy?.policy as { fees?: { lateFee?: unknown } } | undefined)?.fees?.lateFee ?? { mode: "NONE" };
+  const today = todayInDhaka();
+  const rows = (await Invoice.find({ institutionId: actor.institutionId, studentId: id, status: { $ne: "VOID" } })
+    .sort({ dueDate: -1 })
+    .limit(60)
+    .lean()) as unknown as Array<{ _id: unknown; invoiceNumber: string; period: string; dueDate: string; status: string; lines: Array<{ title: string; amountMinor: number }> }>;
+  return rows.map((inv) => ({
+    id: String(inv._id),
+    number: inv.invoiceNumber,
+    period: inv.period,
+    dueDate: inv.dueDate,
+    status: inv.status,
+    lines: inv.lines.map((l) => ({ title: l.title, amountMinor: l.amountMinor })),
+    ...invoiceSummary(inv, lateFee, today),
+  }));
+}
+
+/** Published results only, latest snapshot per exam, reduced to this one child's row. Other students' rows never leave. */
+export async function getChildResults(actor: Actor, studentId: string) {
+  const id = await ownChild(actor, studentId);
+  if (!id) return null;
+  const { institutionId } = actor;
+  const exams = (await Exam.find({ institutionId, status: "PUBLISHED" }).sort({ updatedAt: -1 }).limit(50).lean()) as unknown as Array<{ _id: unknown; resultVersion: number }>;
+  const snaps = exams.length
+    ? ((await ResultSnapshot.find({ institutionId, examId: { $in: exams.map((e) => e._id) } }).lean()) as unknown as Array<{
+        examId: unknown; version: number; examName: string; term?: string; publishedAt: Date; scheme: unknown; results: Array<Record<string, unknown>>;
+      }>)
+    : [];
+  const latest = new Map(exams.map((e) => [String(e._id), e.resultVersion]));
+  return snaps
+    .filter((sn) => latest.get(String(sn.examId)) === sn.version)
+    .flatMap((sn) => {
+      const row = sn.results.find((r) => String(r.studentId) === id);
+      return row ? [{ examId: String(sn.examId), name: sn.examName, term: sn.term ?? "", version: sn.version, publishedAt: sn.publishedAt.toISOString(), result: row }] : [];
+    });
 }

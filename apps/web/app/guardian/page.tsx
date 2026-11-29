@@ -2,6 +2,7 @@ import { connectDb } from "@schoolos/db";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "next/link";
 import { requireGuardian } from "@/server/auth";
 import { listMyChildren } from "@/server/guardian";
 
@@ -20,7 +21,7 @@ export default async function GuardianHome() {
       ) : (
         children.map((c) => (
           <Card key={c.id}>
-            <h2>{c.name}</h2>
+            <h2><Link href={`/guardian/${c.id}`} className="text-brand">{c.name}</Link></h2>
             <p className="m-0 text-sm text-fg-muted">
               {c.section} · ID {c.number}{c.relationship ? ` · ${c.relationship}` : ""}
             </p>

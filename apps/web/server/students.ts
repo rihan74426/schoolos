@@ -208,7 +208,7 @@ export async function getStudentProfile(actor: Actor, studentId: string) {
   ]);
   return {
     student,
-    guardians: guardians as unknown as Array<{ _id: unknown; fullName: string; phone?: string; email?: string; consent?: { sms?: boolean }; studentLinks: Array<{ studentId: unknown; relationship: string; isPrimary: boolean }> }>,
+    guardians: guardians as unknown as Array<{ _id: unknown; membershipId?: unknown; fullName: string; phone?: string; email?: string; consent?: { sms?: boolean }; studentLinks: Array<{ studentId: unknown; relationship: string; isPrimary: boolean }> }>,
     enrollments: enrollments as unknown as Array<{ _id: unknown; sectionId: unknown; academicYearId: unknown; startsOn: string; status: string }>,
   };
 }

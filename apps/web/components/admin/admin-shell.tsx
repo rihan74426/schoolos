@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { Institution } from "@schoolos/db";
 import { can } from "@schoolos/core";
 import { locales } from "@schoolos/i18n";
@@ -44,6 +45,8 @@ export async function AdminShell({ children }: { children: ReactNode }) {
       (membership) => String(membership.institutionId) === activeSchoolId,
     ) ?? (memberships.length === 1 ? memberships[0] : undefined);
   const role = activeMembership?.role;
+  // Guardians never use the staff workspace; their pages live under /guardian.
+  if (role && can(role, "guardian:read")) redirect("/guardian");
   const visibleNav = navigation
     .filter((item) => !item.permission || (role !== undefined && can(role, item.permission)))
     .map((item) => ({ href: item.href, icon: item.icon, label: messages[item.label as keyof typeof locales.en] }));

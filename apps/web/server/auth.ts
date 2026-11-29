@@ -76,3 +76,10 @@ export async function requireMembership(allowed: string[]): Promise<Actor> {
   if (!allowed.includes(actor.role)) throw new AuthError(403, "Not allowed");
   return actor;
 }
+
+/** Guardian pages: staff are sent to their own dashboard instead of an error. */
+export async function requireGuardian(): Promise<Actor> {
+  const actor = await resolveActiveMembership();
+  if (!can(actor.role, "guardian:read")) redirect("/admin/dashboard");
+  return actor;
+}

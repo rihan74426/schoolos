@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AuditEvent, Institution, Invitation, Membership, Staff } from "@schoolos/db";
+import { AuditEvent, Guardian, Institution, Invitation, Membership, Staff } from "@schoolos/db";
 import {
   acceptInvitation,
+  createGuardianInvitation,
   createInvitation,
   hashToken,
   previewInvitation,
@@ -21,7 +22,7 @@ const token = (r: { ok: boolean }) => (r as unknown as { token: string }).token;
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
-  await Promise.all([Invitation, Membership, Staff].map((m) => m.syncIndexes()));
+  await Promise.all([Invitation, Membership, Staff, Guardian].map((m) => m.syncIndexes()));
   schoolA = (await Institution.create({ name: "Darul Ulum", slug: "darul-ulum" }))._id;
   schoolB = (await Institution.create({ name: "Other School", slug: "other-school" }))._id;
 });
@@ -95,5 +96,49 @@ describe("staff profile", () => {
     expect(await getStaffProfile(schoolA, me.membershipId)).toMatchObject({ fullName: "Abdul Karim K.", phone: "+8801712345678" });
     expect(await getStaffProfile(schoolB, me.membershipId)).toBeNull();
     expect(await saveStaffProfile({ fullName: "X", phone: "bad" }, me)).toMatchObject({ ok: false });
+  });
+});
+
+describe("guardian invitations", () => {
+  const mk = async (institutionId = schoolA, phone = String(Math.random()).slice(2, 13)) =>
+    String((await Guardian.create({ institutionId, fullName: "Rahim", phone, studentLinks: [{ studentId: oid(), relationship: "Father" }] }))._id);
+
+  it("only staff with guardian:invite; guardian must be in the school, linked to a student, without a login", async () => {
+    const g = await mk();
+    expect((await createGuardianInvitation(g, actor("TEACHER"))).ok).toBe(false);
+    expect((await createGuardianInvitation(g, actor("ACADEMIC_COORDINATOR", schoolB))).ok).toBe(false); // other school
+    const bare = String((await Guardian.create({ institutionId: schoolA, fullName: "No Child" }))._id);
+    expect((await createGuardianInvitation(bare, actor("ADMIN"))).ok).toBe(false);
+    expect((await createGuardianInvitation("nope", actor("ADMIN"))).ok).toBe(false);
+    expect((await createGuardianInvitation(g, actor("ADMIN"))).ok).toBe(true);
+  });
+
+  it("accepting links the guardian record to a GUARDIAN membership, once", async () => {
+    const g = await mk();
+    const made = await createGuardianInvitation(g, actor("ADMIN"));
+    expect(await acceptInvitation(token(made), "user_parent1")).toMatchObject({ ok: true, role: "GUARDIAN" });
+    const m = (await Membership.findOne({ institutionId: schoolA, clerkUserId: "user_parent1" }).lean()) as unknown as { _id: unknown; role: string };
+    expect(m.role).toBe("GUARDIAN");
+    const row = (await Guardian.findOne({ _id: g, institutionId: schoolA }).lean()) as unknown as { membershipId: unknown };
+    expect(String(row.membershipId)).toBe(String(m._id));
+    expect((await acceptInvitation(token(made), "user_other")).ok).toBe(false); // single use
+    expect((await createGuardianInvitation(g, actor("ADMIN"))).ok).toBe(false); // already has a login
+  });
+
+  it("refuses a staff member, and a new link revokes the older one", async () => {
+    await Membership.create({ institutionId: schoolA, clerkUserId: "user_staff_g", role: "TEACHER", active: true });
+    const g = await mk();
+    const first = await createGuardianInvitation(g, actor("ADMIN"));
+    const second = await createGuardianInvitation(g, actor("ADMIN"));
+    expect((await acceptInvitation(token(first), "user_late")).ok).toBe(false); // revoked
+    expect((await acceptInvitation(token(second), "user_staff_g")).ok).toBe(false);
+    const t = (await Membership.findOne({ institutionId: schoolA, clerkUserId: "user_staff_g" }).lean()) as unknown as { role: string };
+    expect(t.role).toBe("TEACHER");
+    // the refused attempt did not burn the link
+    expect((await acceptInvitation(token(second), "user_parent2")).ok).toBe(true);
+  });
+
+  it("rejects a GUARDIAN invitation without guardianId", async () => {
+    await expect(Invitation.create({ institutionId: schoolA, tokenHash: "a".repeat(64), role: "GUARDIAN", expiresAt: new Date(Date.now() + 1000), createdByMembershipId: oid() })).rejects.toThrow();
   });
 });

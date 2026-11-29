@@ -2,9 +2,10 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
-import { invitableRoles } from "@schoolos/core";
+import { can, invitableRoles } from "@schoolos/core";
 import {
   AuditEvent,
+  Guardian,
   Institution,
   Invitation,
   Membership,
@@ -17,6 +18,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 type Fail = { ok: false; error: string };
+class LinkRefused extends Error {}
 
 export async function createInvitation(
   input: { role: string; inviteeNote?: string },
@@ -50,6 +52,39 @@ export async function createInvitation(
         entityId: String(invite._id),
         metadata: { role: input.role, inviteeNote: note }, // never the token
       }],
+      opts,
+    );
+  });
+  return { ok: true, token, expiresAt };
+}
+
+/** One-time link that makes a specific guardian record loginable. Only staff with guardian:invite; the guardian must have a linked student and no login yet. */
+export async function createGuardianInvitation(
+  guardianId: string,
+  actor: Actor,
+): Promise<Fail | { ok: true; token: string; expiresAt: Date }> {
+  if (!can(actor.role, "guardian:invite")) return { ok: false, error: "You cannot invite guardians" };
+  if (!isObjectIdOrHexString(guardianId)) return { ok: false, error: "Invalid guardian" };
+  const { institutionId } = actor;
+  const guardian = (await Guardian.findOne({ _id: guardianId, institutionId }).lean()) as unknown as
+    | { fullName: string; membershipId?: unknown; studentLinks?: unknown[] }
+    | null;
+  if (!guardian) return { ok: false, error: "Guardian not found" };
+  if (guardian.membershipId) return { ok: false, error: "This guardian already has a login" };
+  if (!guardian.studentLinks?.length) return { ok: false, error: "Link a student to this guardian first" };
+
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
+  await withOptionalTransaction(async (txn: ClientSession | null) => {
+    const opts = txn ? { session: txn } : {};
+    // A new link replaces any earlier pending one for the same guardian.
+    await Invitation.updateMany({ institutionId, guardianId, status: "PENDING" }, { $set: { status: "REVOKED" } }, opts);
+    const [invite] = await Invitation.create(
+      [{ institutionId, tokenHash: hashToken(token), role: "GUARDIAN", guardianId, inviteeNote: guardian.fullName.slice(0, 80), expiresAt, createdByMembershipId: actor.membershipId }],
+      opts,
+    );
+    await AuditEvent.create(
+      [{ institutionId, actorMembershipId: actor.membershipId, action: "GUARDIAN_INVITATION_CREATED", entityType: "Invitation", entityId: String(invite._id), metadata: { guardianId } }],
       opts,
     );
   });
@@ -115,7 +150,7 @@ export async function acceptInvitation(
   if (!TOKEN_RE.test(token)) return invalid;
   const tokenHash = hashToken(token);
 
-  let claimed: { _id: unknown; institutionId: unknown; role: string } | null = null;
+  let claimed: { _id: unknown; institutionId: unknown; role: string; guardianId?: unknown } | null = null;
   try {
     return await withOptionalTransaction(async (txn: ClientSession | null) => {
       const opts = txn ? { session: txn } : {};
@@ -127,12 +162,15 @@ export async function acceptInvitation(
       )) as unknown as typeof claimed;
       if (!claimed) return invalid;
 
-      const { institutionId, role } = claimed;
+      const { institutionId, role, guardianId } = claimed;
       const existing = (await Membership.findOne({ institutionId, clerkUserId }, null, opts).lean()) as unknown as
-        | { _id: unknown; active: boolean }
+        | { _id: unknown; active: boolean; role: string }
         | null;
       let membershipId: unknown;
       let alreadyMember = false;
+      // A guardian link only ever attaches a guardian login. A person already in this school under any other role
+      // (one membership per school) is refused rather than changed.
+      if (role === "GUARDIAN" && existing && (existing.role !== "GUARDIAN" || !existing.active)) throw new LinkRefused();
       if (existing?.active) {
         membershipId = existing._id; // never change an existing active member's role via a link
         alreadyMember = true;
@@ -142,6 +180,15 @@ export async function acceptInvitation(
       } else {
         const [created] = await Membership.create([{ institutionId, clerkUserId, role, active: true }], opts);
         membershipId = created._id;
+      }
+      if (role === "GUARDIAN") {
+        // Claim the guardian record once. Fails (and rolls everything back) if it already has a different login.
+        const linked = await Guardian.updateOne(
+          { _id: guardianId, institutionId, $or: [{ membershipId: { $exists: false } }, { membershipId }] },
+          { $set: { membershipId } },
+          opts,
+        );
+        if (!linked.matchedCount) throw new LinkRefused();
       }
       await AuditEvent.create(
         [{
@@ -157,6 +204,16 @@ export async function acceptInvitation(
       return { ok: true as const, institutionId: String(institutionId), role, alreadyMember };
     });
   } catch (error) {
+    if (error instanceof LinkRefused) {
+      // Release the claim (standalone Mongo has no rollback); the link stays usable by the right person.
+      if (claimed) {
+        await Invitation.findOneAndUpdate(
+          { tokenHash, status: "ACCEPTED", acceptedByClerkUserId: clerkUserId },
+          { $set: { status: "PENDING" }, $unset: { acceptedByClerkUserId: 1, acceptedAt: 1 } },
+        ).catch(() => null);
+      }
+      return { ok: false, error: "This link cannot be used with this account" };
+    }
     // Standalone Mongo has no transaction: release the claim so the link is not burned by a failure.
     if (claimed) {
       await Invitation.findOneAndUpdate(

@@ -10,6 +10,13 @@ describe('permissions', () => {
     expect(can('constructor', 'policy:read')).toBe(false);
     expect(can('OWNER', 'constructor')).toBe(false);
   });
+  it('keeps guardians out of staff actions and lets only staff invite them', () => {
+    expect(can('GUARDIAN', 'guardian:read')).toBe(true);
+    for (const a of ['student:read', 'fees:read', 'exams:read', 'attendance:submit', 'guardian:invite']) expect(can('GUARDIAN', a)).toBe(false);
+    expect(can('TEACHER', 'guardian:read')).toBe(false);
+    expect(can('ACADEMIC_COORDINATOR', 'guardian:invite')).toBe(true);
+    expect(invitableRoles('OWNER')).not.toContain('GUARDIAN');
+  });
   it('lists roles and rejects unknown action', () => {
     expect(rolesFor('policy:write')).toEqual(['OWNER', 'ADMIN']);
     expect(() => rolesFor('nope')).toThrow(RangeError);

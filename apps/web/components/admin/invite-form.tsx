@@ -10,17 +10,22 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { InviteState } from "@/app/admin/settings/actions";
 
-function Submit() {
+function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending}>{pending ? "Creating…" : "Create invite link"}</Button>;
+  return <Button type="submit" disabled={pending}>{pending ? "Creating…" : label}</Button>;
 }
 
 export function InviteForm({
   action,
-  roles,
+  roles = [],
+  hidden,
+  submitLabel = "Create invite link",
 }: {
   action: (state: InviteState, formData: FormData) => Promise<InviteState>;
-  roles: string[];
+  roles?: string[];
+  /** Fixed fields (e.g. guardianId). When set, the role and note inputs are hidden. */
+  hidden?: Record<string, string>;
+  submitLabel?: string;
 }) {
   const [state, formAction] = useActionState(action, null);
   const [copied, setCopied] = useState(false);
@@ -38,15 +43,19 @@ export function InviteForm({
 
   return (
     <form action={formAction} className={formGrid}>
-      <label>Role
-        <Select name="role" defaultValue="TEACHER">
-          {roles.map((r) => <option key={r} value={r}>{r.replace(/_/g, " ").toLowerCase()}</option>)}
-        </Select>
-      </label>
-      <label>Who is it for? (optional note)
-        <Input name="inviteeNote" maxLength={80} placeholder="e.g. Maulana Karim, Class 6" />
-      </label>
-      <Submit />
+      {hidden ? Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />) : (
+        <>
+          <label>Role
+            <Select name="role" defaultValue="TEACHER">
+              {roles.map((r) => <option key={r} value={r}>{r.replace(/_/g, " ").toLowerCase()}</option>)}
+            </Select>
+          </label>
+          <label>Who is it for? (optional note)
+            <Input name="inviteeNote" maxLength={80} placeholder="e.g. Maulana Karim, Class 6" />
+          </label>
+        </>
+      )}
+      <Submit label={submitLabel} />
       {state ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
       {state?.ok && state.link ? (
         <div className="wide invite-share">

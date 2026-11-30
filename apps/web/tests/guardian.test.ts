@@ -97,3 +97,41 @@ describe("per-child reads", () => {
     expect(r?.[0].result).toMatchObject({ grade: "A" });
   });
 });
+
+import { AuditEvent } from "@schoolos/db";
+import { getMySmsConsent, setMySmsConsent } from "@/server/guardian";
+import { setGuardianConsent } from "@/server/students";
+
+describe("own SMS consent", () => {
+  const a = { membershipId: memA, institutionId: schoolA, role: "GUARDIAN" };
+  const guardianOf = async (m: mongoose.Types.ObjectId) =>
+    (await Guardian.findOne({ institutionId: schoolA, membershipId: m }).lean()) as unknown as { _id: unknown; consent?: { sms?: boolean; source?: string } } | null;
+
+  it("turns on with source APP, audits once, and is idempotent", async () => {
+    expect(await getMySmsConsent(a)).toEqual({ hasPhone: true, sms: false });
+    expect(await setMySmsConsent(a, true)).toEqual({ ok: true });
+    expect(await setMySmsConsent(a, true)).toEqual({ ok: true });
+    expect(await guardianOf(memA)).toMatchObject({ consent: { sms: true, source: "APP" } });
+    expect(await AuditEvent.countDocuments({ institutionId: schoolA, action: "GUARDIAN_SMS_CONSENT_UPDATED", actorMembershipId: memA })).toBe(1);
+    expect(await setMySmsConsent(a, false)).toEqual({ ok: true });
+    expect((await guardianOf(memA))?.consent?.sms).toBe(false);
+  });
+
+  it("only touches the caller's own record, never across schools", async () => {
+    expect((await guardianOf(memB))?.consent?.sms).toBeFalsy();
+    expect(await setMySmsConsent({ ...a, institutionId: schoolB }, true)).toMatchObject({ ok: false });
+    expect(await setMySmsConsent({ ...a, membershipId: oid() }, true)).toMatchObject({ ok: false });
+  });
+
+  it("needs a phone number to turn on", async () => {
+    const m = oid();
+    await Guardian.create({ institutionId: schoolA, fullName: "No Phone", membershipId: m, studentLinks: [{ studentId: kidA, relationship: "Aunt" }] });
+    expect(await setMySmsConsent({ ...a, membershipId: m }, true)).toMatchObject({ ok: false });
+  });
+
+  it("staff cannot record consent as APP", async () => {
+    const staff = { membershipId: oid(), institutionId: schoolA, role: "ADMIN" };
+    const g = (await guardianOf(memA))!;
+    expect(await setGuardianConsent({ studentId: String(kidA), guardianId: String(g._id), sms: true, source: "APP" }, staff)).toMatchObject({ ok: false });
+  });
+});

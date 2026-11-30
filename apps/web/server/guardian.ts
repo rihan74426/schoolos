@@ -1,7 +1,8 @@
 import "server-only";
 import { isObjectIdOrHexString } from "mongoose";
 import { invoiceSummary } from "@schoolos/core";
-import { AttendanceSession, Exam, Guardian, GradeLevel, Invoice, ResultSnapshot, Section, Student } from "@schoolos/db";
+import type { ClientSession } from "mongoose";
+import { AttendanceSession, AuditEvent, Exam, Guardian, GradeLevel, Invoice, ResultSnapshot, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
 import type { Actor } from "./auth";
@@ -114,4 +115,35 @@ export async function getChildResults(actor: Actor, studentId: string) {
       const row = sn.results.find((r) => String(r.studentId) === id);
       return row ? [{ examId: String(sn.examId), name: sn.examName, term: sn.term ?? "", version: sn.version, publishedAt: sn.publishedAt.toISOString(), result: row }] : [];
     });
+}
+
+/** The logged-in guardian's own SMS opt-in. Consent is per guardian record (phone), so it covers every linked child. */
+export async function getMySmsConsent(actor: Actor) {
+  const g = (await Guardian.findOne({ institutionId: actor.institutionId, membershipId: actor.membershipId }).lean()) as unknown as
+    | { phone?: string; consent?: { sms?: boolean } }
+    | null;
+  return g ? { hasPhone: Boolean(g.phone), sms: Boolean(g.consent?.sms) } : null;
+}
+
+/** Guardian turns their own SMS alerts on/off. Scoped by membership, so it can only ever touch their own record. */
+export async function setMySmsConsent(actor: Actor, sms: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { institutionId, membershipId } = actor;
+  const g = (await Guardian.findOne({ institutionId, membershipId }).lean()) as unknown as { _id: unknown; phone?: string } | null;
+  if (!g) return { ok: false, error: "Guardian not found" };
+  if (sms && !g.phone) return { ok: false, error: "Ask the school office to add your mobile number first" };
+  await withOptionalTransaction(async (txn: ClientSession | null) => {
+    const opts = txn ? { session: txn } : {};
+    // Guarded: only a real change writes, so a double tap or race leaves one audit row.
+    const res = await Guardian.updateOne(
+      { _id: g._id, institutionId, membershipId, "consent.sms": { $ne: sms } },
+      { $set: { "consent.sms": sms, "consent.recordedAt": new Date(), "consent.recordedByMembershipId": membershipId, ...(sms ? { "consent.source": "APP" } : {}) } },
+      opts,
+    );
+    if (res.modifiedCount === 0) return;
+    await AuditEvent.create(
+      [{ institutionId, actorMembershipId: membershipId, action: "GUARDIAN_SMS_CONSENT_UPDATED", entityType: "Guardian", entityId: String(g._id), metadata: { sms, ...(sms ? { source: "APP" } : {}) } }],
+      opts,
+    );
+  });
+  return { ok: true };
 }

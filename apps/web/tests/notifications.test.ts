@@ -5,7 +5,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { AcademicYear, AttendanceSession, AuditEvent, GradeLevel, Guardian, Institution, MessagingChannel, NotificationJob, Section, Student, TeachingAssignment } from "@schoolos/db";
 import { submitAttendance } from "@/server/attendance";
 import { saveChannel, setAlertLocale } from "@/server/messaging";
-import { enqueueAbsenceAlerts, listNotifications, processInstitutionQueue } from "@/server/notifications";
+import { enqueueAbsenceAlerts, enqueueResultAlerts, listNotifications, processInstitutionQueue } from "@/server/notifications";
 import { setGuardianConsent } from "@/server/students";
 
 let mongo: MongoMemoryServer;
@@ -167,5 +167,33 @@ describe("guardian consent", () => {
     expect(await setGuardianConsent({ studentId: kids.noconsent, guardianId: String(g._id), sms: true, source: "WRITTEN_FORM" }, as(schoolA))).toEqual({ ok: true }); // no-op
     expect(await AuditEvent.countDocuments({ institutionId: schoolA, action: "GUARDIAN_SMS_CONSENT_UPDATED" })).toBe(1);
     expect(await setGuardianConsent({ studentId: kids.consent, guardianId: String(g._id), sms: false }, as(schoolA))).toMatchObject({ ok: false }); // not linked to that student
+  });
+});
+
+describe("result-published alerts", () => {
+  const examId = String(oid());
+  const input = () => ({ examId, examName: "Mid Term", studentIds: [kids.consent, kids.noconsent] });
+
+  it("queues only for opted-in guardians, with no marks in the text, and is idempotent", async () => {
+    const first = await enqueueResultAlerts(schoolA, input());
+    expect(first).toEqual({ queued: 1 }); // noconsent has no opt-in
+    const job = (await NotificationJob.findOne({ institutionId: schoolA, kind: "RESULT_PUBLISHED" }).lean()) as unknown as { to: string; text: string; status: string };
+    expect(job).toMatchObject({ to: "+8801711111111", status: "QUEUED" });
+    expect(job.text).toContain("Mid Term");
+    expect(job.text).not.toMatch(/\d/); // no marks, grades or dates
+    expect(await enqueueResultAlerts(schoolA, input())).toEqual({ queued: 0 });
+    expect(await NotificationJob.countDocuments({ institutionId: schoolA, kind: "RESULT_PUBLISHED" })).toBe(1);
+  });
+
+  it("queues nothing without an active channel, for another school, or with no students", async () => {
+    expect(await enqueueResultAlerts(schoolB, input())).toEqual({ queued: 0 });
+    expect(await enqueueResultAlerts(schoolA, { ...input(), studentIds: [] })).toEqual({ queued: 0 });
+    expect(await NotificationJob.countDocuments({ institutionId: schoolB })).toBe(0);
+  });
+
+  it("the worker sends it like any other job", async () => {
+    const stats = await processInstitutionQueue(schoolA, { now: new Date(Date.now() + 3_600_000) });
+    expect(stats.sent).toBeGreaterThanOrEqual(1);
+    expect(await NotificationJob.countDocuments({ institutionId: schoolA, kind: "RESULT_PUBLISHED", status: { $in: ["SENT", "DELIVERED"] } })).toBe(1);
   });
 });

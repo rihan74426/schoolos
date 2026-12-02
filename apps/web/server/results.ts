@@ -9,6 +9,7 @@ import type { Actor } from "./auth";
 import { audit, canEnterAssessment, fullName, idOk, isDup, Stale } from "./exams";
 import type { AssessmentDoc, ExamDoc, Fail, SheetDoc } from "./exams";
 import { getInstitutionPolicy } from "./policy";
+import { enqueueResultAlerts } from "./notifications";
 
 type Scheme = ReturnType<typeof validateGradingScheme>;
 type Row = Record<string, unknown> & { studentId: string; studentNumber: string; name: string; section: string; passed: boolean; grade: string; percent: number; gpa: number | null; totalMarks: number; totalMax: number };
@@ -92,6 +93,7 @@ export async function publishExam(examId: string, actor: Actor): Promise<Fail | 
 
   let claimed = false;
   let snapshotId: unknown;
+  let studentIds: string[] = [];
   try {
     const students = await withOptionalTransaction(async (txn: ClientSession | null) => {
       const opts = txn ? { session: txn } : {};
@@ -103,8 +105,15 @@ export async function publishExam(examId: string, actor: Actor): Promise<Fail | 
       const [snap] = await ResultSnapshot.create([{ institutionId, examId, version: 1, examName: exam.name, term: exam.term ?? "", passRule: exam.passRule, scheme, results: built.results, publishedByMembershipId: actor.membershipId }], opts);
       snapshotId = snap._id;
       await audit(actor, "EXAM_PUBLISHED", "Exam", examId, { version: 1, students: built.results.length, passed: built.results.filter((r) => r.passed).length, passRule: exam.passRule, overrides: exam.passOverrides.length, scheme: scheme.key }, txn);
+      studentIds = built.results.map((r) => String(r.studentId));
       return built.results.length;
     });
+    // Queued after commit, never sent here: an SMS problem must not undo or fail a publish.
+    try {
+      await enqueueResultAlerts(institutionId, { examId, examName: exam.name, studentIds });
+    } catch (error) {
+      console.error("result alerts not queued", error instanceof Error ? error.message : error);
+    }
     return { ok: true, version: 1, students };
   } catch (e) {
     if (claimed) { // standalone Mongo: undo

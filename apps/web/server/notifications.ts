@@ -1,5 +1,5 @@
 import "server-only";
-import { DEFAULT_ABSENCE_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
+import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
 import { Guardian, Institution, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
 import { loadProvider } from "./messaging";
 import type { Actor } from "./auth";
@@ -56,6 +56,56 @@ export async function enqueueAbsenceAlerts(
     }
   }
   return { queued };
+}
+
+/**
+ * Queue "results published" SMS for the students of a just-published exam. Same rules as absence alerts:
+ * opted-in guardians with a valid phone, only with an active SMS channel. Idempotent per (exam, student,
+ * guardian), so a correction or a retry never re-sends. The text carries no marks or grades.
+ */
+export async function enqueueResultAlerts(
+  institutionId: unknown,
+  input: { examId: string; examName: string; studentIds: string[] },
+) {
+  if (!input.studentIds.length) return { queued: 0 };
+  if (!(await MessagingChannel.exists({ institutionId, kind: "SMS", active: true }))) return { queued: 0 };
+
+  const [school, students, guardians] = await Promise.all([
+    Institution.findOne({ _id: institutionId }).select("name defaultLocale").lean() as unknown as Promise<{ name: string; defaultLocale?: string } | null>,
+    Student.find({ institutionId, _id: { $in: input.studentIds } }).lean() as unknown as Promise<Array<{ _id: unknown; firstName: string; lastName?: string }>>,
+    Guardian.find({ institutionId, "consent.sms": true, "studentLinks.studentId": { $in: input.studentIds } }).lean() as unknown as Promise<
+      Array<{ _id: unknown; phone?: string; studentLinks: Array<{ studentId: unknown }> }>
+    >,
+  ]);
+  const schoolName = school?.name ?? "school";
+  const template = school?.defaultLocale === "bn" ? DEFAULT_RESULT_TEMPLATES.bn : DEFAULT_RESULT_TEMPLATES.en;
+  const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: true } }> = [];
+  for (const student of students) {
+    const sid = String(student._id);
+    const seenPhones = new Set<string>();
+    for (const guardian of guardians) {
+      if (!guardian.studentLinks.some((l) => String(l.studentId) === sid)) continue;
+      const to = guardian.phone ? normalizeBdPhone(guardian.phone) : null;
+      if (!to || seenPhones.has(to)) continue;
+      seenPhones.add(to);
+      const text = renderTemplate(template, {
+        student: [student.firstName, student.lastName].filter(Boolean).join(" "),
+        school: schoolName,
+        exam: input.examName,
+      });
+      const key = `result:${input.examId}:${sid}:${String(guardian._id)}`;
+      ops.push({
+        updateOne: {
+          filter: { institutionId, idempotencyKey: key },
+          update: { $setOnInsert: { institutionId, idempotencyKey: key, kind: "RESULT_PUBLISHED", channel: "SMS", studentId: student._id, guardianId: guardian._id, to, text, segments: smsSegments(text).segments, status: "QUEUED", attempts: 0, nextAttemptAt: new Date() } },
+          upsert: true,
+        },
+      });
+    }
+  }
+  if (!ops.length) return { queued: 0 };
+  const res = await NotificationJob.bulkWrite(ops, { ordered: false });
+  return { queued: res.upsertedCount };
 }
 
 /** Send due jobs for one school. Claims are atomic, so overlapping workers never double-send a job. */

@@ -7,8 +7,10 @@ const schema = new mongoose.Schema({
   tokenHash: { type: String, required: true, match: /^[a-f0-9]{64}$/ },
   role: {
     type: String, required: true,
-    enum: ['ADMIN', 'PRINCIPAL', 'VICE_PRINCIPAL', 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS'],
+    enum: ['ADMIN', 'PRINCIPAL', 'VICE_PRINCIPAL', 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS', 'GUARDIAN'],
   },
+  // GUARDIAN links name the one guardian record the accepter becomes; a generic role link could not prove which child they may see.
+  guardianId: { type: mongoose.Schema.Types.ObjectId, ref: 'Guardian' },
   inviteeNote: { type: String, trim: true, maxlength: 80 },
   status: { type: String, enum: ['PENDING', 'ACCEPTED', 'REVOKED'], default: 'PENDING' },
   expiresAt: { type: Date, required: true },
@@ -16,6 +18,10 @@ const schema = new mongoose.Schema({
   acceptedByClerkUserId: String,
   acceptedAt: Date,
 }, { timestamps: true });
+
+schema.pre('validate', function () {
+  if ((this.role === 'GUARDIAN') !== Boolean(this.guardianId)) this.invalidate('guardianId', 'guardianId is required for, and only for, GUARDIAN invitations');
+});
 
 schema.plugin(tenantPlugin, { allowTokenHashLookup: true });
 schema.index({ tokenHash: 1 }, { unique: true });

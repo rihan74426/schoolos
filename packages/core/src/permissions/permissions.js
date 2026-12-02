@@ -34,6 +34,9 @@ export const permissionMatrix = {
   'exams:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'exams:approve': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'exams:publish': [...LEADERSHIP],
+  // Guardians reach only their linked children, through /guardian pages; never the admin shell.
+  'guardian:read': ['GUARDIAN'],
+  'guardian:invite': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'notices:send': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
 };
 

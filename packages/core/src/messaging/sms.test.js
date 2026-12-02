@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ABSENCE_TEMPLATES, messagingChannelInputSchema, renderTemplate, smsSegments } from './sms.js';
+import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, messagingChannelInputSchema, renderTemplate, smsSegments } from './sms.js';
 
 describe('smsSegments', () => {
   it('counts GSM-7 at 160 / 153', () => {
@@ -42,5 +42,14 @@ describe('messagingChannelInputSchema', () => {
     expect(messagingChannelInputSchema.safeParse({ kind: 'SMS', provider: 'SMS_NET_BD', apiKey: 'short' }).success).toBe(false);
     expect(messagingChannelInputSchema.safeParse({ kind: 'SMS', provider: 'FAKE', senderId: 'bad<id>' }).success).toBe(false);
     expect(messagingChannelInputSchema.safeParse({ kind: 'WHATSAPP', provider: 'FAKE' }).success).toBe(false);
+  });
+});
+
+describe('result template', () => {
+  it('fills exam, student and school and carries no marks placeholder', () => {
+    expect(renderTemplate(DEFAULT_RESULT_TEMPLATES.en, { student: 'Abu Bakr', school: 'Nur Madrasa', exam: 'Mid Term' })).toBe(
+      'Dear guardian, Mid Term results for Abu Bakr are now available from Nur Madrasa.',
+    );
+    for (const t of Object.values(DEFAULT_RESULT_TEMPLATES)) expect(t).not.toMatch(/\{(marks|grade|gpa|percent)\}/);
   });
 });

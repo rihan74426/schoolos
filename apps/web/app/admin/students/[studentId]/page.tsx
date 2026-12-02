@@ -12,7 +12,8 @@ import { ActionForm } from "@/components/admin/action-form";
 import { PageHeading } from "@/components/admin/page-heading";
 import { resolveActiveMembership } from "@/server/auth";
 import { getStudentProfile, listCurrentSections } from "@/server/students";
-import { addGuardianAction, setGuardianConsentAction, enrollStudentAction, setStudentStatusAction, updateStudentAction } from "../actions";
+import { InviteForm } from "@/components/admin/invite-form";
+import { addGuardianAction, createGuardianInviteAction, setGuardianConsentAction, enrollStudentAction, setStudentStatusAction, updateStudentAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
   }
   const { student, guardians, enrollments } = profile;
   const canWrite = can(actor.role, "student:write");
+  const canInviteGuardian = can(actor.role, "guardian:invite");
   const sectionLabel = new Map(sections.map((s) => [s.id, s.label]));
 
   return (
@@ -69,7 +71,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
       <Card className="mb-4">
         <h2>Guardians</h2>
         {guardians.length ? (
-          <div className="table-scroll"><table><thead><tr><th>Name</th><th>Relationship</th><th>Mobile</th><th>SMS alerts</th></tr></thead><tbody>
+          <div className="table-scroll"><table><thead><tr><th>Name</th><th>Relationship</th><th>Mobile</th><th>SMS alerts</th>{canInviteGuardian ? <th>Portal</th> : null}</tr></thead><tbody>
             {guardians.map((g) => {
               const link = g.studentLinks.find((l) => String(l.studentId) === String(student._id));
               return <tr key={String(g._id)}><td>{g.fullName}{link?.isPrimary ? <Badge> primary</Badge> : null}</td><td>{link?.relationship}</td><td>{g.phone ?? "—"}</td><td>{g.consent?.sms ? <Badge>on</Badge> : <span className="m-0 text-sm text-fg-muted">off</span>}{canWrite && g.phone ? (
@@ -81,7 +83,8 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
                       <option value="VERBAL">Verbally</option><option value="WRITTEN_FORM">Signed form</option><option value="SMS_REPLY">SMS reply</option><option value="OTHER">Other</option>
                     </Select>
                   )}
-                </ActionForm>) : null}</td></tr>;
+                </ActionForm>) : null}</td>
+                {canInviteGuardian ? <td>{g.membershipId ? <Badge>has login</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel="Portal link" />}</td> : null}</tr>;
             })}
           </tbody></table></div>
         ) : <EmptyState title="No guardian linked yet." />}

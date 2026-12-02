@@ -71,7 +71,10 @@ export async function createGuardianInvitation(
     | { fullName: string; membershipId?: unknown; studentLinks?: unknown[] }
     | null;
   if (!guardian) return { ok: false, error: "Guardian not found" };
-  if (guardian.membershipId) return { ok: false, error: "This guardian already has a login" };
+  // A login whose membership was deactivated (e.g. deleted Clerk user) no longer counts: allow a fresh link.
+  if (guardian.membershipId && (await Membership.exists({ _id: guardian.membershipId as never, institutionId, active: true }))) {
+    return { ok: false, error: "This guardian already has a login" };
+  }
   if (!guardian.studentLinks?.length) return { ok: false, error: "Link a student to this guardian first" };
 
   const token = randomBytes(32).toString("base64url");
@@ -181,6 +184,7 @@ export async function acceptInvitation(
         | null;
       let membershipId: unknown;
       let alreadyMember = false;
+      let replacedMembershipId: string | undefined;
       // A guardian link only ever attaches a guardian login. A person already in this school under any other role
       // (one membership per school) is refused rather than changed.
       if (role === "GUARDIAN" && existing && (existing.role !== "GUARDIAN" || !existing.active)) throw new LinkRefused();
@@ -196,12 +200,19 @@ export async function acceptInvitation(
       }
       if (role === "GUARDIAN") {
         // Claim the guardian record once. Fails (and rolls everything back) if it already has a different login.
+        const current = (await Guardian.findOne({ _id: guardianId, institutionId }, null, opts).lean()) as unknown as { membershipId?: unknown } | null;
+        if (!current) throw new LinkRefused();
+        const oldId = current.membershipId && String(current.membershipId) !== String(membershipId) ? current.membershipId : null;
+        // A different login is replaceable only when its membership is inactive (deleted Clerk user).
+        if (oldId && (await Membership.findOne({ _id: oldId, institutionId, active: true }, null, opts).lean())) throw new LinkRefused();
         const linked = await Guardian.updateOne(
-          { _id: guardianId, institutionId, $or: [{ membershipId: { $exists: false } }, { membershipId }] },
+          // Guarded on the exact value we read, so two racing accepts cannot both win.
+          { _id: guardianId, institutionId, membershipId: current.membershipId ?? { $exists: false } },
           { $set: { membershipId } },
           opts,
         );
         if (!linked.matchedCount) throw new LinkRefused();
+        if (oldId) replacedMembershipId = String(oldId);
       }
       await AuditEvent.create(
         [{
@@ -210,7 +221,7 @@ export async function acceptInvitation(
           action: "INVITATION_ACCEPTED",
           entityType: "Invitation",
           entityId: String(claimed._id),
-          metadata: { role, alreadyMember },
+          metadata: { role, alreadyMember, ...(replacedMembershipId ? { replacedMembershipId } : {}) },
         }],
         opts,
       );

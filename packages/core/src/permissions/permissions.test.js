@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { can, invitableRoles, rolesFor } from './permissions.js';
+import { can, invitableRoles, permissionMatrix, rolesFor } from './permissions.js';
 
 describe('permissions', () => {
   it('grants by role and denies unknown actions/roles', () => {
@@ -16,6 +16,11 @@ describe('permissions', () => {
     expect(can('TEACHER', 'guardian:read')).toBe(false);
     expect(can('ACADEMIC_COORDINATOR', 'guardian:invite')).toBe(true);
     expect(invitableRoles('OWNER')).not.toContain('GUARDIAN');
+  });
+  it('denies GUARDIAN every action except guardian:read', () => {
+    const actions = Object.keys(permissionMatrix);
+    expect(actions.length).toBeGreaterThan(10);
+    for (const a of actions) expect(can('GUARDIAN', a)).toBe(a === 'guardian:read');
   });
   it('lists roles and rejects unknown action', () => {
     expect(rolesFor('policy:write')).toEqual(['OWNER', 'ADMIN']);

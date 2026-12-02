@@ -135,3 +135,28 @@ describe("own SMS consent", () => {
     expect(await setGuardianConsent({ studentId: String(kidA), guardianId: String(g._id), sms: true, source: "APP" }, staff)).toMatchObject({ ok: false });
   });
 });
+
+describe("shared-phone siblings", () => {
+  it("one guardian record covers both children; strangers see neither", async () => {
+    const sibs = await Student.create([
+      { institutionId: schoolA, studentNumber: "S1", firstName: "Sib One" },
+      { institutionId: schoolA, studentNumber: "S2", firstName: "Sib Two" },
+    ]);
+    const mem = oid();
+    await Guardian.create({
+      institutionId: schoolA, fullName: "Shared Parent", phone: "01700000099", membershipId: mem,
+      studentLinks: sibs.map((s) => ({ studentId: s._id, relationship: "Mother" })),
+    });
+    // The unique {institutionId, phone} index means a second record with this phone cannot exist.
+    await expect(Guardian.create({ institutionId: schoolA, fullName: "Dup", phone: "01700000099" })).rejects.toThrow();
+    const actorS = { membershipId: mem, institutionId: schoolA, role: "GUARDIAN" };
+    const r = await listMyChildren(actorS);
+    expect(r.children.map((c) => c.name).sort()).toEqual(["Sib One", "Sib Two"]);
+    for (const s of sibs) expect(await getChildAttendance(actorS, String(s._id))).not.toBeNull();
+    // Another guardian (memA) cannot read either sibling.
+    for (const s of sibs) expect(await getChildInvoices({ membershipId: memA, institutionId: schoolA, role: "GUARDIAN" }, String(s._id))).toBeNull();
+    // Their one consent toggle covers both children's alerts (single record).
+    expect(await setMySmsConsent(actorS, true)).toEqual({ ok: true });
+    expect(await Guardian.countDocuments({ institutionId: schoolA, phone: "01700000099", "consent.sms": true })).toBe(1);
+  });
+});

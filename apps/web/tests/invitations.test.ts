@@ -138,6 +138,42 @@ describe("guardian invitations", () => {
     expect((await acceptInvitation(token(second), "user_parent2")).ok).toBe(true);
   });
 
+  it("only one of two simultaneous guardian accepts wins", async () => {
+    const g = await mk();
+    const made = await createGuardianInvitation(g, actor("ADMIN"));
+    const [a, b] = await Promise.all([acceptInvitation(token(made), "user_race_a"), acceptInvitation(token(made), "user_race_b")]);
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+    expect(await Guardian.countDocuments({ _id: g, institutionId: schoolA, membershipId: { $exists: true } })).toBe(1);
+    expect(await Membership.countDocuments({ institutionId: schoolA, clerkUserId: { $in: ["user_race_a", "user_race_b"] }, role: "GUARDIAN" })).toBe(1);
+  });
+
+  it("re-links after the old login was deactivated, and refuses while it is active", async () => {
+    const g = await mk();
+    const first = await createGuardianInvitation(g, actor("ADMIN"));
+    expect((await acceptInvitation(token(first), "user_gone")).ok).toBe(true);
+    const old = (await Membership.findOne({ institutionId: schoolA, clerkUserId: "user_gone" }).lean()) as unknown as { _id: unknown };
+    expect((await createGuardianInvitation(g, actor("ADMIN"))).ok).toBe(false); // still active
+    await Membership.updateOne({ _id: old._id, institutionId: schoolA }, { $set: { active: false } }); // Clerk user deleted
+    const second = await createGuardianInvitation(g, actor("ADMIN"));
+    expect(second.ok).toBe(true);
+    expect((await acceptInvitation(token(second), "user_new")).ok).toBe(true);
+    const fresh = (await Membership.findOne({ institutionId: schoolA, clerkUserId: "user_new" }).lean()) as unknown as { _id: unknown; role: string };
+    const row = (await Guardian.findOne({ _id: g, institutionId: schoolA }).lean()) as unknown as { membershipId: unknown };
+    expect(fresh.role).toBe("GUARDIAN");
+    expect(String(row.membershipId)).toBe(String(fresh._id));
+    const audit = (await AuditEvent.findOne({ institutionId: schoolA, action: "INVITATION_ACCEPTED", actorMembershipId: fresh._id }).lean()) as unknown as { metadata: { replacedMembershipId?: string } };
+    expect(audit.metadata.replacedMembershipId).toBe(String(old._id));
+  });
+
+  it("refuses a former staff member (inactive membership) and keeps their role", async () => {
+    await Membership.create({ institutionId: schoolA, clerkUserId: "user_exstaff", role: "TEACHER", active: false });
+    const g = await mk();
+    const made = await createGuardianInvitation(g, actor("ADMIN"));
+    expect((await acceptInvitation(token(made), "user_exstaff")).ok).toBe(false);
+    const m = (await Membership.findOne({ institutionId: schoolA, clerkUserId: "user_exstaff" }).lean()) as unknown as { role: string; active: boolean };
+    expect(m).toMatchObject({ role: "TEACHER", active: false });
+  });
+
   it("rejects a GUARDIAN invitation without guardianId", async () => {
     await expect(Invitation.create({ institutionId: schoolA, tokenHash: "a".repeat(64), role: "GUARDIAN", expiresAt: new Date(Date.now() + 1000), createdByMembershipId: oid() })).rejects.toThrow();
   });

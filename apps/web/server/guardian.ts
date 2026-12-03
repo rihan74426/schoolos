@@ -103,18 +103,21 @@ export async function getChildResults(actor: Actor, studentId: string) {
   if (!id) return null;
   const { institutionId } = actor;
   const exams = (await Exam.find({ institutionId, status: "PUBLISHED" }).sort({ updatedAt: -1 }).limit(50).lean()) as unknown as Array<{ _id: unknown; resultVersion: number }>;
+  // Only each exam's latest snapshot, and only this child's row: snapshots hold the whole class.
   const snaps = exams.length
-    ? ((await ResultSnapshot.find({ institutionId, examId: { $in: exams.map((e) => e._id) } }).lean()) as unknown as Array<{
-        examId: unknown; version: number; examName: string; term?: string; publishedAt: Date; scheme: unknown; results: Array<Record<string, unknown>>;
-      }>)
+    ? ((await ResultSnapshot.find(
+        { institutionId, $or: exams.map((e) => ({ examId: e._id, version: e.resultVersion })) },
+        { examId: 1, version: 1, examName: 1, term: 1, publishedAt: 1, results: { $elemMatch: { studentId: id } } },
+      ).lean()) as unknown as Array<{ examId: unknown; version: number; examName: string; term?: string; publishedAt: Date; results?: Array<Record<string, unknown>> }>)
     : [];
-  const latest = new Map(exams.map((e) => [String(e._id), e.resultVersion]));
-  return snaps
-    .filter((sn) => latest.get(String(sn.examId)) === sn.version)
-    .flatMap((sn) => {
-      const row = sn.results.find((r) => String(r.studentId) === id);
-      return row ? [{ examId: String(sn.examId), name: sn.examName, term: sn.term ?? "", version: sn.version, publishedAt: sn.publishedAt.toISOString(), result: row }] : [];
-    });
+  return snaps.flatMap((sn) => {
+    const row = sn.results?.[0];
+    if (!row || String(row.studentId) !== id) return [];
+    // Staff-only fields never leave the service (the principal's internal override reason).
+    const { overrideReason: _internal, ...safe } = row;
+    void _internal;
+    return [{ examId: String(sn.examId), name: sn.examName, term: sn.term ?? "", version: sn.version, publishedAt: sn.publishedAt.toISOString(), result: safe }];
+  });
 }
 
 /** The logged-in guardian's own SMS opt-in. Consent is per guardian record (phone), so it covers every linked child. */

@@ -71,8 +71,23 @@ describe("per-child reads", () => {
     await Exam.collection.insertOne({ _id: examId, institutionId: schoolA, name: "Mid", status: "PUBLISHED", resultVersion: 1, passRule: "ALL", academicYearId: oid(), gradeLevelId: oid() });
     await ResultSnapshot.create({
       institutionId: schoolA, examId, version: 1, examName: "Mid", scheme: {},
-      results: [{ studentId: String(kidA), grade: "A", percent: 90 }, { studentId: String(kidB), grade: "B", percent: 70 }],
+      results: [{ studentId: String(kidA), grade: "A", percent: 90, overridden: true, overrideReason: "internal: principal note" }, { studentId: String(kidB), grade: "B", percent: 70 }],
     });
+  });
+
+  it("results: only the latest version, and never the staff override reason", async () => {
+    const ex2 = oid();
+    await Exam.collection.insertOne({ _id: ex2, institutionId: schoolA, name: "Final", status: "PUBLISHED", resultVersion: 2, passRule: "ALL", academicYearId: oid(), gradeLevelId: oid() });
+    const rows = (grade: string) => [{ studentId: String(kidA), grade, percent: 50 }, { studentId: String(kidB), grade: "Z", percent: 10 }];
+    await ResultSnapshot.create({ institutionId: schoolA, examId: ex2, version: 1, examName: "Final", scheme: {}, results: rows("OLD") });
+    await ResultSnapshot.create({ institutionId: schoolA, examId: ex2, version: 2, examName: "Final", scheme: {}, results: rows("NEW") });
+    const r = (await getChildResults(a, String(kidA))) ?? [];
+    const final = r.filter((x) => x.name === "Final");
+    expect(final).toHaveLength(1);
+    expect(final[0]).toMatchObject({ version: 2, result: { grade: "NEW" } });
+    expect(JSON.stringify(r)).not.toContain("internal: principal note");
+    expect(JSON.stringify(r)).not.toContain("overrideReason");
+    await Exam.collection.deleteOne({ _id: ex2 });
   });
 
   it("attendance: own child only, no teacher notes", async () => {

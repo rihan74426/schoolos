@@ -228,7 +228,8 @@ export async function acceptInvitation(
       return { ok: true as const, institutionId: String(institutionId), role, alreadyMember };
     });
   } catch (error) {
-    if (error instanceof LinkRefused) {
+    // 11000: this login already holds another guardian record ({institutionId, membershipId} is unique): refuse, not 500.
+    if (error instanceof LinkRefused || (error as { code?: number }).code === 11000) {
       // Release the claim (standalone Mongo has no rollback); the link stays usable by the right person.
       if (claimed) {
         await Invitation.findOneAndUpdate(

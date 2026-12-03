@@ -84,7 +84,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
                     </Select>
                   )}
                 </ActionForm>) : null}</td>
-                {canInviteGuardian ? <td>{g.membershipId ? <Badge>has login</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel="Portal link" />}</td> : null}</tr>;
+                {canInviteGuardian ? <td>{g.loginActive ? <Badge>has login</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel="Portal link" />}</td> : null}</tr>;
             })}
           </tbody></table></div>
         ) : <EmptyState title="No guardian linked yet." />}

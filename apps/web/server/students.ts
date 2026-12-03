@@ -17,6 +17,7 @@ import {
   Enrollment,
   GradeLevel,
   Guardian,
+  Membership,
   Section,
   Student,
   TeachingAssignment,
@@ -206,9 +207,14 @@ export async function getStudentProfile(actor: Actor, studentId: string) {
     Guardian.find({ institutionId, "studentLinks.studentId": studentId }).lean(),
     Enrollment.find({ institutionId, studentId }).sort({ startsOn: -1 }).lean(),
   ]);
+  // "Has login" means an ACTIVE membership: a deactivated one (deleted Clerk user) can be re-invited.
+  const linked = guardians.map((g) => (g as unknown as { membershipId?: unknown }).membershipId).filter(Boolean);
+  const live = linked.length
+    ? new Set(((await Membership.find({ institutionId, _id: { $in: linked }, active: true }, "_id").lean()) as unknown as Array<{ _id: unknown }>).map((m) => String(m._id)))
+    : new Set<string>();
   return {
     student,
-    guardians: guardians as unknown as Array<{ _id: unknown; membershipId?: unknown; fullName: string; phone?: string; email?: string; consent?: { sms?: boolean }; studentLinks: Array<{ studentId: unknown; relationship: string; isPrimary: boolean }> }>,
+    guardians: guardians.map((g) => ({ ...(g as object), loginActive: live.has(String((g as unknown as { membershipId?: unknown }).membershipId)) })) as unknown as Array<{ _id: unknown; membershipId?: unknown; loginActive: boolean; fullName: string; phone?: string; email?: string; consent?: { sms?: boolean }; studentLinks: Array<{ studentId: unknown; relationship: string; isPrimary: boolean }> }>,
     enrollments: enrollments as unknown as Array<{ _id: unknown; sectionId: unknown; academicYearId: unknown; startsOn: string; status: string }>,
   };
 }

@@ -165,6 +165,19 @@ describe("guardian invitations", () => {
     expect(audit.metadata.replacedMembershipId).toBe(String(old._id));
   });
 
+  it("a login that already holds another guardian record is refused (no 500) and the link stays usable", async () => {
+    const g1 = await mk();
+    const g2 = await mk();
+    const first = await createGuardianInvitation(g1, actor("ADMIN"));
+    expect((await acceptInvitation(token(first), "user_two_records")).ok).toBe(true);
+    const second = await createGuardianInvitation(g2, actor("ADMIN"));
+    const res = await acceptInvitation(token(second), "user_two_records");
+    expect(res.ok).toBe(false);
+    const inv = (await Invitation.findOne({ institutionId: schoolA, guardianId: g2 }).lean()) as unknown as { status: string };
+    expect(inv.status).toBe("PENDING"); // released, usable by another account
+    expect((await acceptInvitation(token(second), "user_other_parent")).ok).toBe(true);
+  });
+
   it("refuses a former staff member (inactive membership) and keeps their role", async () => {
     await Membership.create({ institutionId: schoolA, clerkUserId: "user_exstaff", role: "TEACHER", active: false });
     const g = await mk();

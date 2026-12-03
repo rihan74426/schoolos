@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { requireGuardian } from "@/server/auth";
-import { getMySmsConsent, listMyChildren } from "@/server/guardian";
+import { getMySmsConsent, listMyChildren, listMyNotices } from "@/server/guardian";
 import { ActionForm } from "@/components/admin/action-form";
 import { setMySmsConsentAction } from "./actions";
 
@@ -14,7 +14,7 @@ export const metadata = { title: "My children" };
 export default async function GuardianHome() {
   await connectDb();
   const actor = await requireGuardian();
-  const [{ guardianName, children }, sms] = await Promise.all([listMyChildren(actor), getMySmsConsent(actor)]);
+  const [{ guardianName, children }, sms, notices] = await Promise.all([listMyChildren(actor), getMySmsConsent(actor), listMyNotices(actor)]);
   return (
     <main className="mx-auto grid max-w-2xl gap-4 p-4 md:p-8">
       <h1 className="m-0 text-xl font-bold">{guardianName ? `Welcome, ${guardianName}` : "Welcome"}</h1>
@@ -31,6 +31,20 @@ export default async function GuardianHome() {
           </Card>
         ))
       )}
+      {notices.length ? (
+        <Card>
+          <h2>School notices</h2>
+          <div className="grid gap-3">
+            {notices.map((n) => (
+              <div key={n.id}>
+                <p className="m-0 font-semibold">{n.title}</p>
+                <p className="m-0 text-xs text-fg-muted">{new Date(n.at).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" })}</p>
+                <p className="m-0 mt-1 whitespace-pre-line text-sm">{n.body}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
       {sms ? (
         <Card>
           <h2>SMS alerts</h2>

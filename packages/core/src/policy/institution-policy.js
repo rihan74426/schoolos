@@ -42,6 +42,8 @@ export const institutionPolicySchema = z.object({
     termsPerYear: z.number().int().min(1).max(6),
     weekendDays: z.array(z.number().int().min(0).max(6)).max(6), // 0=Sun … 6=Sat
   }),
+  // Guards against a mistaken blast: one notice may SMS at most this many guardians.
+  messaging: z.object({ maxRecipientsPerNotice: z.number().int().min(1).max(5000).default(500) }).default({ maxRecipientsPerNotice: 500 }),
   gradingSchemeKey: z.string().min(1).max(40),
 });
 

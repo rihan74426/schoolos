@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { authFailure, requirePermission } from "@/server/auth";
 import { saveChannel, setAlertLocale, testChannel } from "@/server/messaging";
+import { updateMessagingPolicy } from "@/server/policy";
 
 export type FormState = { ok: boolean; message: string } | null;
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "");
@@ -40,6 +41,25 @@ export async function setAlertLocaleAction(_: FormState, fd: FormData): Promise<
     if (!result.ok) return { ok: false, message: result.error };
     revalidatePath("/admin/communications");
     return { ok: true, message: "Alert language saved" };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
+}
+
+export async function saveMessagingPolicyAction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requirePermission("settings:write");
+    const result = await updateMessagingPolicy(
+      {
+        maxRecipientsPerNotice: Number(fd.get("maxRecipientsPerNotice")),
+        feeReminder: { enabled: fd.get("reminderEnabled") === "on", daysBefore: Number(fd.get("daysBefore")) },
+      },
+      Number(fd.get("version")),
+      actor,
+    );
+    if (!result.ok) return { ok: false, message: result.error };
+    revalidatePath("/admin/communications");
+    return { ok: true, message: "Saved" };
   } catch (error) {
     return { ok: false, message: authFailure(error).error };
   }

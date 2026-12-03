@@ -26,7 +26,8 @@ describe('notice input', () => {
 
 describe('notice recipient cap policy', () => {
   it('defaults to 500 per notice for new and old policies', () => {
-    expect(buildInitialPolicy('bd-school').messaging).toEqual({ maxRecipientsPerNotice: 500 });
+    expect(buildInitialPolicy('bd-school').messaging).toEqual({ maxRecipientsPerNotice: 500, feeReminder: { enabled: false, daysBefore: 3 } });
+    expect(buildInitialPolicy('bd-school', { messaging: { maxRecipientsPerNotice: 9 } }).messaging.feeReminder).toEqual({ enabled: false, daysBefore: 3 });
     expect(buildInitialPolicy('bd-madrasa', { messaging: { maxRecipientsPerNotice: 120 } }).messaging.maxRecipientsPerNotice).toBe(120);
   });
 });

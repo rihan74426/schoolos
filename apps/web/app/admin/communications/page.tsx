@@ -10,7 +10,9 @@ import { ActionForm } from "@/components/admin/action-form";
 import { PageHeading } from "@/components/admin/page-heading";
 import { resolveActiveMembership } from "@/server/auth";
 import { getAlertLocale, getChannelSummary } from "@/server/messaging";
-import { saveChannelAction, setAlertLocaleAction, testChannelAction } from "./actions";
+import { getInstitutionPolicy } from "@/server/policy";
+import { institutionPolicySchema } from "@schoolos/core";
+import { saveChannelAction, saveMessagingPolicyAction, setAlertLocaleAction, testChannelAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,8 @@ export default async function CommunicationsPage() {
   const canConfigure = can(actor.role, "settings:write");
   const channel = canConfigure ? await getChannelSummary(actor.institutionId) : null;
   const locale = canConfigure ? await getAlertLocale(actor.institutionId) : "en";
+  const policyDoc = canConfigure ? await getInstitutionPolicy(actor.institutionId) : null;
+  const messaging = policyDoc ? institutionPolicySchema.shape.messaging.parse((policyDoc.policy as { messaging?: unknown }).messaging) : null;
   const showFake = process.env.NODE_ENV !== "production" || process.env.ALLOW_FAKE_SMS === "true";
 
   return (
@@ -53,6 +57,15 @@ export default async function CommunicationsPage() {
               <Select name="locale" defaultValue={locale}><option value="en">English</option><option value="bn">বাংলা (Bangla, up to 70 characters per SMS segment)</option></Select>
             </label>
           </ActionForm>
+          {messaging && policyDoc ? (
+            <ActionForm action={saveMessagingPolicyAction} submitLabel="Save limits and reminders">
+              <input type="hidden" name="version" value={policyDoc.version} />
+              <label>Most guardians one notice may SMS<Input name="maxRecipientsPerNotice" type="number" min={1} max={5000} defaultValue={messaging.maxRecipientsPerNotice} required /></label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="reminderEnabled" className="size-5" defaultChecked={messaging.feeReminder.enabled} /> Remind guardians by SMS before a fee is due</label>
+              <label>Days before the due date (0 = on the day)<Input name="daysBefore" type="number" min={0} max={14} defaultValue={messaging.feeReminder.daysBefore} required /></label>
+              <Notice tone="hint">One reminder per invoice, only to guardians who agreed to SMS, and only for unpaid invoices. Needs the SMS provider above.</Notice>
+            </ActionForm>
+          ) : null}
           {channel ? (
             <ActionForm action={testChannelAction} submitLabel="Send test SMS">
               <label>Your mobile number<Input name="phone" inputMode="tel" placeholder="01XXXXXXXXX" required /></label>

@@ -111,3 +111,16 @@ export async function saveGradingScheme(
   });
   return { ok: true, key: scheme.key };
 }
+
+/** Messaging limits and fee-reminder switch, edited on their own (same version check + before/after audit). */
+export async function updateMessagingPolicy(
+  input: { maxRecipientsPerNotice: number; feeReminder: { enabled: boolean; daysBefore: number } },
+  expectedVersion: number,
+  actor: Actor,
+): Promise<Fail | { ok: true; version: number }> {
+  const parsed = institutionPolicySchema.shape.messaging.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid messaging settings" };
+  const current = await getInstitutionPolicy(actor.institutionId);
+  if (!current) return { ok: false, error: "Policy not found" };
+  return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), messaging: parsed.data }, expectedVersion, actor);
+}

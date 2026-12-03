@@ -2,7 +2,7 @@ import "server-only";
 import { isObjectIdOrHexString } from "mongoose";
 import { invoiceSummary } from "@schoolos/core";
 import type { ClientSession } from "mongoose";
-import { AttendanceSession, AuditEvent, Exam, Guardian, GradeLevel, Invoice, ResultSnapshot, Section, Student, withOptionalTransaction } from "@schoolos/db";
+import { AttendanceSession, AuditEvent, Exam, Guardian, GradeLevel, Invoice, Notice, ResultSnapshot, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
 import type { Actor } from "./auth";
@@ -149,4 +149,22 @@ export async function setMySmsConsent(actor: Actor, sms: boolean): Promise<{ ok:
     );
   });
   return { ok: true };
+}
+
+/** School notices addressed to this guardian's children (everyone, their class, or their section). Newest first. */
+export async function listMyNotices(actor: Actor, limit = 20) {
+  const { institutionId } = actor;
+  const guardian = (await Guardian.findOne({ institutionId, membershipId: actor.membershipId }).lean()) as unknown as { studentLinks?: Array<{ studentId: unknown }> } | null;
+  const ids = (guardian?.studentLinks ?? []).map((l) => l.studentId);
+  const students = ids.length ? ((await Student.find({ institutionId, _id: { $in: ids }, status: "ACTIVE" }, "sectionId").lean()) as unknown as Array<{ sectionId?: unknown }>) : [];
+  const sectionIds = [...new Set(students.map((s) => s.sectionId).filter(Boolean).map(String))];
+  const sections = sectionIds.length ? ((await Section.find({ institutionId, _id: { $in: sectionIds } }, "gradeLevelId").lean()) as unknown as Array<{ gradeLevelId: unknown }>) : [];
+  const gradeIds = [...new Set(sections.map((s) => String(s.gradeLevelId)))];
+  // A guardian with no active child sees nothing, not even "everyone" notices.
+  if (!students.length) return [];
+  const rows = (await Notice.find(
+    { institutionId, $or: [{ "audience.kind": "ALL" }, { "audience.sectionId": { $in: sectionIds } }, { "audience.gradeLevelId": { $in: gradeIds } }] },
+    "title body createdAt",
+  ).sort({ createdAt: -1 }).limit(limit).lean()) as unknown as Array<{ _id: unknown; title: string; body: string; createdAt: Date }>;
+  return rows.map((r) => ({ id: String(r._id), title: r.title, body: r.body, at: r.createdAt.toISOString() }));
 }

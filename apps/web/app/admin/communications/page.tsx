@@ -25,7 +25,7 @@ export default async function CommunicationsPage() {
   return (
     <>
       <PageHeading title="Communications" description="Notices and guardian alerts. Each school connects its own SMS provider." />
-      <p><Link className={buttonVariants({ variant: "secondary" })} href="/admin/communications/log">Delivery log</Link></p>
+      <p className="flex flex-wrap gap-2"><Link className={buttonVariants({ variant: "primary" })} href="/admin/communications/notices">Send a notice</Link><Link className={buttonVariants({ variant: "secondary" })} href="/admin/communications/log">Delivery log</Link></p>
       {canConfigure ? (
         <Card className="mb-4" id="sms">
           <h2>SMS provider</h2>

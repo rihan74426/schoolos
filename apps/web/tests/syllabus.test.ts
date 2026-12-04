@@ -59,6 +59,22 @@ describe("saveSyllabus", () => {
   });
 });
 
+describe("review fixes", () => {
+  it("custom marks and non-teaching weeks round-trip into the plan", async () => {
+    const chapters = [{ title: "Algebra", periods: 10, marks: 40 }, { title: "Geometry", periods: 10, marks: 30 }];
+    expect(await saveSyllabus(input({ totalMarks: 70, nonTeachingWeeks: 5, chapters }), admin)).toEqual({ ok: true });
+    const p = await getSyllabusPlan(school, String(grade), String(math));
+    expect(p?.plan).toMatchObject({ calendarWeeks: 25, weeks: 20, nonTeachingWeeks: 5 });
+    expect(p?.plan.chapters.map((c) => c.marks)).toEqual([40, 30]);
+    expect(await saveSyllabus(input({ totalMarks: 70, chapters: [{ title: "A", periods: 1, marks: 10 }] }), admin)).toMatchObject({ ok: false });
+  });
+  it("audits a book as Book and a syllabus as Syllabus", async () => {
+    await createBook({ gradeLevelId: String(grade), subjectId: String(math), title: "Audit Book" }, admin);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "BOOK_ADDED", entityType: "Book" })).toBe(1);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "SYLLABUS_SAVED", entityType: { $ne: "Syllabus" } })).toBe(0);
+  });
+});
+
 describe("books", () => {
   it("adds once per class and subject, scoped to the school", async () => {
     expect(await createBook({ gradeLevelId: String(grade), subjectId: String(math), title: "Math 6" }, admin)).toEqual({ ok: true });

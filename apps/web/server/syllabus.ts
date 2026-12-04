@@ -9,8 +9,8 @@ type Fail = { ok: false; error: string };
 type Ok = { ok: true };
 const isDup = (e: unknown) => (e as { code?: number }).code === 11000;
 
-async function audit(actor: Actor, action: string, entityId: unknown, metadata: Record<string, unknown>, txn: ClientSession | null) {
-  await AuditEvent.create([{ institutionId: actor.institutionId, actorMembershipId: actor.membershipId, action, entityType: "Syllabus", entityId: String(entityId), metadata }], txn ? { session: txn } : {});
+async function audit(actor: Actor, action: string, entityType: string, entityId: unknown, metadata: Record<string, unknown>, txn: ClientSession | null) {
+  await AuditEvent.create([{ institutionId: actor.institutionId, actorMembershipId: actor.membershipId, action, entityType, entityId: String(entityId), metadata }], txn ? { session: txn } : {});
 }
 
 /** Subject must be active and mapped to the class (ClassSubject); the class must exist. No foreign keys in Mongo. */
@@ -35,7 +35,7 @@ export async function createBook(input: unknown, actor: Actor): Promise<Ok | Fai
   try {
     await withOptionalTransaction(async (txn: ClientSession | null) => {
       const [row] = await Book.create([{ institutionId, ...parsed.data }], txn ? { session: txn } : {});
-      await audit(actor, "BOOK_ADDED", row._id, { title: parsed.data.title, gradeLevelId: parsed.data.gradeLevelId, subjectId: parsed.data.subjectId }, txn);
+      await audit(actor, "BOOK_ADDED", "Book", row._id, { title: parsed.data.title, gradeLevelId: parsed.data.gradeLevelId, subjectId: parsed.data.subjectId }, txn);
     });
     return { ok: true };
   } catch (e) {
@@ -50,8 +50,8 @@ export async function listBooks(institutionId: unknown, gradeLevelId: string, su
   return rows.map((b) => ({ id: String(b._id), title: b.title, author: b.author ?? "" }));
 }
 
-type Chapter = { title: string; periods: number };
-type Saved = { _id: unknown; bookId?: unknown; startsOn: string; endsOn: string; periodsPerWeek: number; totalMarks?: number; chapters: Chapter[] };
+type Chapter = { title: string; periods: number; marks?: number };
+type Saved = { _id: unknown; bookId?: unknown; startsOn: string; endsOn: string; periodsPerWeek: number; nonTeachingWeeks?: number; totalMarks?: number; chapters: Chapter[] };
 
 export async function saveSyllabus(input: unknown, actor: Actor): Promise<Ok | Fail> {
   const parsed = syllabusInputSchema.safeParse(input);
@@ -65,7 +65,7 @@ export async function saveSyllabus(input: unknown, actor: Actor): Promise<Ok | F
   if (bad) return { ok: false, error: bad };
   if (bookId && !(await Book.exists({ _id: bookId, institutionId, gradeLevelId, subjectId }))) return { ok: false, error: "Book not found for this class and subject" };
   const key = { institutionId, academicYearId: year._id, gradeLevelId, subjectId };
-  const fields = { startsOn: rest.startsOn, endsOn: rest.endsOn, periodsPerWeek: rest.periodsPerWeek, chapters: rest.chapters };
+  const fields = { startsOn: rest.startsOn, endsOn: rest.endsOn, periodsPerWeek: rest.periodsPerWeek, nonTeachingWeeks: rest.nonTeachingWeeks, chapters: rest.chapters };
   try {
     await withOptionalTransaction(async (txn: ClientSession | null) => {
       const opts = txn ? { session: txn } : {};
@@ -74,7 +74,7 @@ export async function saveSyllabus(input: unknown, actor: Actor): Promise<Ok | F
         { $set: { ...fields, ...(bookId ? { bookId } : {}), ...(rest.totalMarks ? { totalMarks: rest.totalMarks } : {}) }, $unset: { ...(bookId ? {} : { bookId: "" }), ...(rest.totalMarks ? {} : { totalMarks: "" }) } },
         { upsert: true, new: false, ...opts },
       ).lean()) as unknown as Saved | null;
-      await audit(actor, "SYLLABUS_SAVED", `${gradeLevelId}:${subjectId}`, {
+      await audit(actor, "SYLLABUS_SAVED", "Syllabus", `${gradeLevelId}:${subjectId}`, {
         gradeLevelId, subjectId,
         before: before ? { chapters: before.chapters.length, periods: before.chapters.reduce((a, c) => a + c.periods, 0), periodsPerWeek: before.periodsPerWeek } : null,
         after: { chapters: rest.chapters.length, periods: rest.chapters.reduce((a, c) => a + c.periods, 0), periodsPerWeek: rest.periodsPerWeek },
@@ -94,6 +94,6 @@ export async function getSyllabusPlan(institutionId: unknown, gradeLevelId: stri
   if (!year) return null;
   const s = (await Syllabus.findOne({ institutionId, academicYearId: year._id, gradeLevelId, subjectId }).lean()) as unknown as Saved | null;
   if (!s) return null;
-  const plan = planSyllabus({ chapters: s.chapters, weeks: weeksBetween(s.startsOn, s.endsOn), periodsPerWeek: s.periodsPerWeek, totalMarks: s.totalMarks });
-  return { startsOn: s.startsOn, endsOn: s.endsOn, periodsPerWeek: s.periodsPerWeek, totalMarks: s.totalMarks ?? null, bookId: s.bookId ? String(s.bookId) : "", plan };
+  const plan = planSyllabus({ chapters: s.chapters, weeks: weeksBetween(s.startsOn, s.endsOn), periodsPerWeek: s.periodsPerWeek, totalMarks: s.totalMarks, nonTeachingWeeks: s.nonTeachingWeeks ?? 0 });
+  return { startsOn: s.startsOn, endsOn: s.endsOn, periodsPerWeek: s.periodsPerWeek, nonTeachingWeeks: s.nonTeachingWeeks ?? 0, totalMarks: s.totalMarks ?? null, bookId: s.bookId ? String(s.bookId) : "", plan };
 }

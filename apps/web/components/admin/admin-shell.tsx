@@ -19,6 +19,7 @@ const navigation = [
   { href: "/admin/students", label: "students", icon: "♙", permission: "student:read" },
   { href: "/admin/academics/attendance", label: "attendance", icon: "✓", permission: "attendance:submit" },
   { href: "/admin/academics/schedule", label: "timetable", icon: "▦", permission: "structure:read" },
+  { href: "/admin/academics/syllabus", label: "syllabus", icon: "☰", permission: "structure:read" },
   { href: "/admin/finance/fees", label: "fees", icon: "$", permission: "fees:read" },
   { href: "/admin/exams", label: "exams", icon: "▤", permission: "exams:read" },
   { href: "/admin/communications", label: "notices", icon: "✉", permission: "notices:send" },

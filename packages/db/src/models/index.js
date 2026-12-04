@@ -29,3 +29,5 @@ export { ResultSnapshot } from './ResultSnapshot.js';
 export { MarkCorrection } from './MarkCorrection.js';
 export { Notice } from './Notice.js';
 export { TimetableSlot } from './TimetableSlot.js';
+export { Book } from './Book.js';
+export { Syllabus } from './Syllabus.js';

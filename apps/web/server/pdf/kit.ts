@@ -1,0 +1,118 @@
+import "server-only";
+import fs from "node:fs";
+import path from "node:path";
+import PDFDocument from "pdfkit";
+
+/**
+ * Small PDF toolkit. pdfkit shapes Bangla conjuncts and joins Arabic, but each font file covers one script,
+ * so text is split into runs and each run uses the right font. Single-line cells only (no wrapping).
+ */
+type Weight = "regular" | "bold";
+type Script = "bn" | "ar" | "latin";
+
+const FONT_FILES: Record<Script, Record<Weight, string>> = {
+  latin: { regular: "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff", bold: "@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff" },
+  bn: { regular: "@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff", bold: "@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-700-normal.woff" },
+  ar: { regular: "@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff", bold: "@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-700-normal.woff" },
+};
+
+const fontCache = new Map<string, Buffer>();
+function fontBytes(rel: string): Buffer {
+  const hit = fontCache.get(rel);
+  if (hit) return hit;
+  // Next runs from apps/web locally; a monorepo deploy may start one or two levels higher.
+  for (const base of [process.cwd(), path.join(process.cwd(), "apps/web"), path.join(process.cwd(), "..")]) {
+    const file = path.join(base, "node_modules", rel);
+    if (fs.existsSync(file)) {
+      const bytes = fs.readFileSync(file);
+      fontCache.set(rel, bytes);
+      return bytes;
+    }
+  }
+  throw new Error(`PDF font missing: ${rel}`);
+}
+
+const scriptOf = (ch: string): Script => {
+  const c = ch.codePointAt(0) ?? 0;
+  if ((c >= 0x0980 && c <= 0x09ff)) return "bn";
+  if ((c >= 0x0600 && c <= 0x06ff) || (c >= 0x0750 && c <= 0x077f) || (c >= 0xfb50 && c <= 0xfdff) || (c >= 0xfe70 && c <= 0xfeff)) return "ar";
+  return "latin";
+};
+
+/** Split into same-script runs. Joiners and spaces stay with the run they follow so words keep their shape. */
+export function scriptRuns(text: string): Array<{ script: Script; text: string }> {
+  const runs: Array<{ script: Script; text: string }> = [];
+  for (const ch of text) {
+    const joiner = ch === "‌" || ch === "‍";
+    const neutral = ch === " " && runs.length > 0;
+    const script = joiner || neutral ? runs[runs.length - 1].script : scriptOf(ch);
+    const last = runs[runs.length - 1];
+    if (last && last.script === script) last.text += ch;
+    else runs.push({ script, text: ch });
+  }
+  return runs;
+}
+
+export type Pdf = PDFKit.PDFDocument;
+
+export function newPdf(opts: { landscape?: boolean; margin?: number } = {}): Pdf {
+  const doc = new PDFDocument({ size: "A4", layout: opts.landscape ? "landscape" : "portrait", margin: opts.margin ?? 28, bufferPages: true, info: { Producer: "SchoolOS" } });
+  for (const script of Object.keys(FONT_FILES) as Script[]) {
+    for (const weight of ["regular", "bold"] as Weight[]) doc.registerFont(`${script}-${weight}`, fontBytes(FONT_FILES[script][weight]));
+  }
+  return doc;
+}
+
+function setFont(doc: Pdf, script: Script, weight: Weight, size: number) {
+  doc.font(`${script}-${weight}`).fontSize(size);
+}
+
+export function textWidth(doc: Pdf, text: string, size: number, weight: Weight = "regular"): number {
+  let w = 0;
+  for (const r of scriptRuns(text)) { setFont(doc, r.script, weight, size); w += doc.widthOfString(r.text); }
+  return w;
+}
+
+function fit(doc: Pdf, text: string, size: number, weight: Weight, maxWidth: number): string {
+  if (textWidth(doc, text, size, weight) <= maxWidth) return text;
+  const chars = [...text];
+  while (chars.length > 1 && textWidth(doc, `${chars.join("")}…`, size, weight) > maxWidth) chars.pop();
+  return `${chars.join("")}…`;
+}
+
+/** One line of text in a box. Truncates with an ellipsis instead of wrapping. Returns nothing; y is the box top. */
+export function cell(doc: Pdf, text: string, x: number, y: number, width: number, o: { size?: number; weight?: Weight; align?: "left" | "center" | "right" } = {}) {
+  const size = o.size ?? 9;
+  const weight = o.weight ?? "regular";
+  const shown = fit(doc, text, size, weight, width);
+  const total = textWidth(doc, shown, size, weight);
+  let cx = o.align === "right" ? x + width - total : o.align === "center" ? x + (width - total) / 2 : x;
+  for (const r of scriptRuns(shown)) {
+    setFont(doc, r.script, weight, size);
+    doc.text(r.text, cx, y, { lineBreak: false });
+    cx += doc.widthOfString(r.text);
+  }
+}
+
+/** Stamp "Page n of N" on every page. Call once, after all content. */
+export function pageNumbers(doc: Pdf, label: string) {
+  const range = doc.bufferedPageRange();
+  for (let i = 0; i < range.count; i++) {
+    doc.switchToPage(range.start + i);
+    const m = doc.page.margins;
+    const y = doc.page.height - m.bottom + 8;
+    doc.page.margins.bottom = 0; // allow drawing in the footer without adding a page
+    cell(doc, `${label} · Page ${i + 1} of ${range.count}`, m.left, y, doc.page.width - m.left - m.right, { size: 7, align: "right" });
+    doc.page.margins.bottom = m.bottom;
+  }
+}
+
+export function finish(doc: Pdf): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Uint8Array[] = [];
+    doc.on("data", (c: Uint8Array) => chunks.push(c));
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
+    doc.end();
+  });
+}

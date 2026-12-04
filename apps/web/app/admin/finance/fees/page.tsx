@@ -62,6 +62,7 @@ export default async function FeesPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         <Link className={buttonVariants()} href="/admin/finance/fees/invoices">Invoices and payments</Link>
         <Link className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/plans">Fee plans</Link>
+        <a className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/arrears" download>Download arrears (CSV)</a>
       </div>
       <Card id="rules" className="grid gap-3">
         <CardTitle>Late fee and scholarship rules</CardTitle>

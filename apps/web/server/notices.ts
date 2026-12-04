@@ -1,7 +1,7 @@
 import "server-only";
 import type { ClientSession } from "mongoose";
 import { can, institutionPolicySchema, noticeInputSchema, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
-import { AuditEvent, GradeLevel, Guardian, Institution, MessagingChannel, Notice, NotificationJob, Section, Student, withOptionalTransaction } from "@schoolos/db";
+import { AcademicYear, AuditEvent, GradeLevel, Guardian, Institution, MessagingChannel, Notice, NotificationJob, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { getInstitutionPolicy } from "./policy";
 
@@ -15,7 +15,9 @@ async function audienceStudentIds(institutionId: unknown, audience: Audience): P
   let sectionFilter: Record<string, unknown> = {};
   if (audience.kind === "GRADE") {
     if (!(await GradeLevel.exists({ _id: audience.gradeLevelId, institutionId }))) return null;
-    const sections = (await Section.find({ institutionId, gradeLevelId: audience.gradeLevelId }).distinct("_id")) as unknown[];
+    // Current academic year only, so students left in an old year's section are not addressed.
+    const year = (await AcademicYear.findOne({ institutionId, isCurrent: true }).select("_id").lean()) as unknown as { _id: unknown } | null;
+    const sections = (await Section.find({ institutionId, gradeLevelId: audience.gradeLevelId, ...(year ? { academicYearId: year._id } : {}) }).distinct("_id")) as unknown[];
     sectionFilter = { sectionId: { $in: sections } };
   } else if (audience.kind === "SECTION") {
     if (!(await Section.exists({ _id: audience.sectionId, institutionId }))) return null;

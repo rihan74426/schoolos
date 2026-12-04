@@ -19,5 +19,7 @@ const schema = new mongoose.Schema({
 schema.plugin(tenantPlugin);
 schema.index({ institutionId: 1, sectionId: 1, date: 1 }, { unique: true });
 schema.index({ institutionId: 1, date: 1, status: 1 });
+// Guardian view: one child's history (up to ~500 keys per session write is fine at pilot size).
+schema.index({ institutionId: 1, 'entries.studentId': 1, date: -1 });
 
 export const AttendanceSession = mongoose.models.AttendanceSession || mongoose.model('AttendanceSession', schema);

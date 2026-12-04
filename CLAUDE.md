@@ -2,7 +2,7 @@
 
 Bangladesh-first, multi-tenant school/madrasa management SaaS. Goal: a pilot-ready MVP (one school can onboard, enroll students, take attendance, notify guardians) with **zero cross-school data leaks**. AI, hostel, ranking, and mobile are out of first-release scope.
 
-The user (NJ) is a Next.js/JavaScript developer who wants **short answers, low token use, and fixes that fit the current setup**. Always review your own output for errors. Any generic "Homy household SaaS" brief in older notes is stale — ignore it. The blueprint docx still says PostgreSQL/Prisma/Tailwind; the decision is MongoDB/Mongoose/Tailwind 3.4 + shadcn-style UI.
+The user (Raihan) is a Next.js/JavaScript developer who wants **short answers, low token use, and fixes that fit the current setup**. Always review your own output for errors. Any generic "Homy household SaaS" brief in older notes is stale — ignore it. The blueprint docx still says PostgreSQL/Prisma/Tailwind; the decision is MongoDB/Mongoose/Tailwind 3.4 + shadcn-style UI.
 
 ## Stack and layout
 
@@ -27,7 +27,7 @@ Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm -
 ## Tenancy and auth (critical)
 
 - Every tenant-owned model uses `tenantPlugin`; **every** read/update/delete filter must include a single `institutionId` (ObjectId or string). Operator objects (`$in`, `$ne`, …) as the scope are rejected. `Institution` is the tenant root. `Membership` allows only the narrow Clerk-user lookup (`clerkUserId` + `active:true`).
-- Always `findOne({ _id, institutionId })`; never `findById` on tenant data. Mongo has no foreign keys: verify related ids (section, student, subject) belong to the same institution in the service.
+- `bulkWrite` bypasses `tenantPlugin`: always include `institutionId` in every filter and add a test for it. Always `findOne({ _id, institutionId })`; never `findById` on tenant data. Mongo has no foreign keys: verify related ids (section, student, subject) belong to the same institution in the service.
 - Never trust a client-supplied institution. Resolve memberships from the Clerk identity and validate the HttpOnly `active-school` cookie against them (`resolveActiveMembership`).
 - Validate ids with `mongoose.isObjectIdOrHexString`, never `isValidObjectId`.
 - Never use `populate()` on tenant models (it queries without `institutionId` and the plugin rejects it); fetch related docs with a scoped query and join in code.
@@ -50,8 +50,9 @@ Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm -
 
 Done: monorepo/CI, Clerk auth + webhook, tenancy, onboarding bootstrap with preset rules, attendance service (full-roster + teacher correction window from policy), grading/policy engine + services, permission matrix, structure services (academic year/class/section), teaching-assignment admin, Settings page (structure, assignments, rules, custom grading schemes), setup checklist, staff invite links (WhatsApp/Messenger share) + welcome/profile flow, students/guardians/enrollment services + pages, CSV import (preview → commit valid rows), student edit/withdraw/reactivate, teacher scoping, attendance roster UI (`getRoster`, tap roster, correction dialog, dashboard "not taken today"), fees (plans, invoices, payments, receipts, waivers, reversal/void), exams and marks (subjects, setup, entry, approval, publish, corrections, report card). Future dates are rejected.
 Messaging done: channel config, crypto, sms.net.bd + fake adapters, guardian SMS consent (student profile), absence-alert queue, cron route, delivery log (`/admin/communications/log`). Notices to groups done (`server/notices.ts`, `/admin/communications/notices`: audience ALL/GRADE/SECTION, in-app always, SMS optional, one per opted-in phone, nonce-idempotent, cap `policy.messaging.maxRecipientsPerNotice` default 500, `NOTICE` jobs, audit `NOTICE_SENT`; guardians see them on `/guardian`). Due-date fee reminders done (`server/fee-reminders.ts`, daily `.github/workflows/fee-reminders-cron.yml` → `/api/cron/fee-reminders`; off until `policy.messaging.feeReminder.enabled`; one SMS per invoice + opted-in phone, unpaid only, `FEE_REMINDER` jobs; settings card on `/admin/communications`). Not yet: WhatsApp, per-school templates.
+Fee statements done (per-student `/admin/finance/fees/students/[studentId]`, arrears CSV `/admin/finance/fees/arrears` via `exportArrearsCsv`: `fees:read`, formula-safe cells via core `toCsv`, audit `ARREARS_EXPORTED`).
 Guardian view done (invite/link, `/guardian` pages, own SMS consent, result-published SMS).
-Next: rest of blueprint P0 (admissions, timetable UI, syllabus, exports) → fee follow-ups (per-student statement, arrears export). Ranking is deferred (not exported from core). PDPA legal review is required before real child data.
+Next: rest of blueprint P0 (admissions, timetable UI, syllabus, exports). Ranking is deferred (not exported from core). PDPA legal review is required before real child data.
 Later (not first release): leader design studio (posters/images/sheets/video) — `docs/later-design-studio.md`; messaging providers — `docs/messaging-providers.md`.
 
 ## Conventions

@@ -15,3 +15,10 @@ export function formatMinor(minor, currency = 'BDT') {
   const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${sign}${currency} ${whole}.${String(abs % 100).padStart(2, '0')}`;
 }
+
+/** 150000 -> "1500.00" (plain decimal for spreadsheets). */
+export function minorToDecimal(minor) {
+  if (!Number.isSafeInteger(minor)) throw new TypeError('minor must be a safe integer');
+  const abs = Math.abs(minor);
+  return `${minor < 0 ? '-' : ''}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+}

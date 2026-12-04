@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { randomBytes } from "node:crypto";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { buildInitialPolicy } from "@schoolos/core";
-import { AuditEvent, Guardian, Institution, InstitutionPolicy, Invoice, NotificationJob, Student } from "@schoolos/db";
+import { AuditEvent, GradingScheme, Guardian, Institution, InstitutionPolicy, Invoice, NotificationJob, Student } from "@schoolos/db";
 import { saveChannel } from "@/server/messaging";
 import { updateMessagingPolicy } from "@/server/policy";
 import { enqueueAllFeeReminders, enqueueFeeReminders } from "@/server/fee-reminders";
@@ -27,7 +27,12 @@ beforeAll(async () => {
   await Promise.all([Invoice, NotificationJob, Guardian, Student, InstitutionPolicy].map((m) => m.syncIndexes()));
   schoolA = (await Institution.create({ name: "Nur Madrasa", slug: "nur-fr" }))._id;
   schoolB = (await Institution.create({ name: "Other School", slug: "other-fr" }))._id;
-  for (const id of [schoolA, schoolB]) await InstitutionPolicy.create({ institutionId: id, policy: buildInitialPolicy("bd-school") });
+  for (const id of [schoolA, schoolB]) {
+    const policy = buildInitialPolicy("bd-school");
+    // updateInstitutionPolicy requires the policy's grading scheme to exist and be ACTIVE.
+    await GradingScheme.create({ institutionId: id, key: policy.gradingSchemeKey, name: "GPA", status: "ACTIVE", passPercent: 33, bands: [{ label: "A", minPercent: 0, gradePoint: 5 }] });
+    await InstitutionPolicy.create({ institutionId: id, policy });
+  }
   const kids = await Student.create([
     { institutionId: schoolA, studentNumber: "1", firstName: "Consent" },
     { institutionId: schoolA, studentNumber: "2", firstName: "Sibling" },

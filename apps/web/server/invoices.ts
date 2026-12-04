@@ -2,7 +2,7 @@ import "server-only";
 import { Types, isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
 import {
-  adjustmentInputSchema, feePlanInputSchema, formatMinor, invoiceGenerationSchema, invoiceSummary, paymentInputSchema, remainingDiscountMinor, reversalInputSchema, voidInvoiceSchema,
+  adjustmentInputSchema, feePlanInputSchema, formatMinor, invoiceGenerationSchema, invoiceSummary, minorToDecimal, paymentInputSchema, remainingDiscountMinor, reversalInputSchema, toCsv, voidInvoiceSchema,
 } from "@schoolos/core";
 import { AcademicYear, AuditEvent, Counter, FeePlan, GradeLevel, Invoice, Payment, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
@@ -343,7 +343,7 @@ export async function listInvoices(actor: Actor, filter: Filter = {}) {
   if (filter.status === "OVERDUE") Object.assign(query, { status: "OPEN", dueDate: { $lt: today } });
   const q = filter.q?.trim();
   if (q) {
-    const re = new RegExp(escapeRe(q), "i");
+    const re = new RegExp(`^${escapeRe(q)}`, "i"); // prefix, so the indexes can serve it
     const ids = await Student.find({ institutionId, $or: [{ studentNumber: re }, { firstName: re }, { lastName: re }] }).select("_id").limit(200).lean();
     query.studentId = { $in: ids.map((s: { _id: unknown }) => s._id) };
   }
@@ -360,7 +360,7 @@ export async function listInvoices(actor: Actor, filter: Filter = {}) {
     total, pageSize: size, currency: rules?.currency ?? "BDT",
     rows: rows.map((r) => {
       const s = rules ? invoiceSummary(r, rules.lateFee, today) : null;
-      return { id: String(r._id), number: r.invoiceNumber, period: r.period, dueDate: r.dueDate, status: r.status, student: names.get(String(r.studentId)) ?? { number: "?", name: "—" }, totalMinor: s?.totalMinor ?? r.subtotalMinor, balanceMinor: s?.balanceMinor ?? r.subtotalMinor, overdue: s?.overdue ?? false };
+      return { id: String(r._id), studentId: String(r.studentId), number: r.invoiceNumber, period: r.period, dueDate: r.dueDate, status: r.status, student: names.get(String(r.studentId)) ?? { number: "?", name: "—" }, totalMinor: s?.totalMinor ?? r.subtotalMinor, balanceMinor: s?.balanceMinor ?? r.subtotalMinor, overdue: s?.overdue ?? false };
     }),
   };
 }
@@ -436,4 +436,83 @@ export async function collectionSummary(actor: Actor) {
     }
   }
   return out;
+}
+
+const MAX_ARREARS_ROWS = 20_000;
+const daysBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000));
+
+/**
+ * Overdue, unpaid invoices as a spreadsheet file (oldest first). Needs fees:read (the action layer checks it) and
+ * writes an audit event, because it exports every indebted student's name in one go.
+ */
+export async function exportArrearsCsv(actor: Actor): Promise<{ csv: string; rows: number; truncated: boolean; today: string }> {
+  const { institutionId } = actor;
+  const rules = await feeRules(institutionId);
+  const today = todayInDhaka();
+  if (!rules) return { csv: toCsv(["Message"], [["Fee rules not set up"]]), rows: 0, truncated: false, today };
+  const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: today } })
+    .sort({ dueDate: 1, invoiceNumber: 1 })
+    .limit(MAX_ARREARS_ROWS + 1)
+    .lean()) as unknown as InvoiceDoc[];
+  const truncated = invoices.length > MAX_ARREARS_ROWS;
+  const rowsIn = truncated ? invoices.slice(0, MAX_ARREARS_ROWS) : invoices;
+  const studentIds = [...new Set(rowsIn.map((i) => String(i.studentId)))];
+  const students = studentIds.length
+    ? ((await Student.find({ institutionId, _id: { $in: studentIds } }).lean()) as unknown as Array<{ _id: unknown; studentNumber: string; firstName: string; lastName?: string; sectionId?: unknown }>)
+    : [];
+  const sectionIds = [...new Set(students.map((s) => s.sectionId).filter(Boolean).map(String))];
+  const sections = sectionIds.length ? ((await Section.find({ institutionId, _id: { $in: sectionIds } }).lean()) as unknown as Array<{ _id: unknown; name: string; gradeLevelId: unknown }>) : [];
+  const gradeIds = [...new Set(sections.map((s) => String(s.gradeLevelId)))];
+  const grades = gradeIds.length ? ((await GradeLevel.find({ institutionId, _id: { $in: gradeIds } }).lean()) as unknown as Array<{ _id: unknown; name: string }>) : [];
+  const gradeName = new Map(grades.map((g) => [String(g._id), g.name]));
+  const sectionLabel = new Map(sections.map((s) => [String(s._id), `${gradeName.get(String(s.gradeLevelId)) ?? ""} ${s.name}`.trim()]));
+  const byStudent = new Map(students.map((s) => [String(s._id), s]));
+
+  const out: unknown[][] = [];
+  for (const inv of rowsIn) {
+    const sum = invoiceSummary(inv, rules.lateFee, today);
+    if (sum.balanceMinor <= 0) continue;
+    const st = byStudent.get(String(inv.studentId));
+    out.push([
+      st?.studentNumber ?? "", st ? [st.firstName, st.lastName].filter(Boolean).join(" ") : "", st?.sectionId ? sectionLabel.get(String(st.sectionId)) ?? "" : "",
+      inv.invoiceNumber, inv.period, inv.dueDate, daysBetween(inv.dueDate, today),
+      minorToDecimal(sum.totalMinor), minorToDecimal(inv.paidMinor ?? 0), minorToDecimal(sum.balanceMinor),
+    ]);
+  }
+  await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "ARREARS_EXPORTED", entityType: "Invoice", entityId: today, metadata: { rows: out.length, truncated } });
+  const csv = toCsv(
+    ["Student no.", "Student", "Class", "Invoice", "Period", "Due date", "Days overdue", `Total (${rules.currency})`, `Paid (${rules.currency})`, `Balance (${rules.currency})`],
+    out,
+  );
+  return { csv, rows: out.length, truncated, today };
+}
+
+/** Everything one student owes and has paid, newest invoice first. Voided invoices are left out. */
+export async function studentStatement(actor: Actor, studentId: string) {
+  if (!idOk(studentId)) return null;
+  const { institutionId } = actor;
+  const [rules, student] = await Promise.all([
+    feeRules(institutionId),
+    Student.findOne({ _id: studentId, institutionId }).lean() as unknown as Promise<{ studentNumber: string; firstName: string; lastName?: string; status?: string } | null>,
+  ]);
+  if (!student || !rules) return null;
+  const today = todayInDhaka();
+  const invoices = (await Invoice.find({ institutionId, studentId, status: { $ne: "VOID" } }).sort({ period: -1, invoiceNumber: -1 }).limit(200).lean()) as unknown as InvoiceDoc[];
+  const payments = invoices.length
+    ? ((await Payment.find({ institutionId, studentId, invoiceId: { $in: invoices.map((i) => i._id) } }).sort({ createdAt: 1 }).lean()) as unknown as PaymentDoc[])
+    : [];
+  const totals = { totalMinor: 0, paidMinor: 0, balanceMinor: 0, overdueMinor: 0 };
+  const rows = invoices.map((inv) => {
+    const sum = invoiceSummary(inv, rules.lateFee, today);
+    totals.totalMinor += sum.totalMinor;
+    totals.paidMinor += inv.paidMinor ?? 0;
+    totals.balanceMinor += sum.balanceMinor;
+    if (sum.overdue) totals.overdueMinor += sum.balanceMinor;
+    return {
+      id: String(inv._id), number: inv.invoiceNumber, period: inv.period, dueDate: inv.dueDate, status: inv.status, overdue: sum.overdue,
+      totalMinor: sum.totalMinor, paidMinor: inv.paidMinor ?? 0, balanceMinor: sum.balanceMinor,
+      payments: payments.filter((p) => String(p.invoiceId) === String(inv._id)).map((p) => ({ id: String(p._id), receiptNumber: p.receiptNumber, amountMinor: p.amountMinor, method: p.method, paidOn: p.paidOn, kind: p.kind ?? "PAYMENT" })),
+    };
+  });
+  return { currency: rules.currency, student: { id: studentId, number: student.studentNumber, name: [student.firstName, student.lastName].filter(Boolean).join(" "), status: student.status ?? "ACTIVE" }, asOf: today, totals, invoices: rows };
 }

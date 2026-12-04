@@ -42,7 +42,7 @@ export default async function InvoicesPage(props: { searchParams: Promise<{ stat
             <tbody>{list.rows.map((r) => (
               <tr key={r.id}>
                 <td data-label="Invoice"><Link className="font-semibold text-brand" href={`/admin/finance/fees/invoices/${r.id}`}>{r.number}</Link></td>
-                <td data-label="Student">{r.student.name} <small className="text-fg-muted">{r.student.number}</small></td>
+                <td data-label="Student"><Link className="text-brand" href={`/admin/finance/fees/students/${r.studentId}`}>{r.student.name}</Link> <small className="text-fg-muted">{r.student.number}</small></td>
                 <td data-label="Period">{r.period}</td><td data-label="Due">{r.dueDate}</td>
                 <td data-label="Total">{formatMinor(r.totalMinor, list.currency)}</td><td data-label="Balance">{formatMinor(r.balanceMinor, list.currency)}</td>
                 <td data-label="Status"><Badge tone={r.overdue ? "err" : r.status === "PAID" ? "ok" : "brand"}>{r.overdue ? "OVERDUE" : r.status}</Badge></td>

@@ -29,7 +29,8 @@ describe('syllabus', () => {
     expect(planSyllabus({ chapters: [{ title: 'A', periods: 1 }], weeks: 0, periodsPerWeek: 5 }).fits).toBe(false);
   });
   it('parses chapter lines', () => {
-    expect(parseChapterLines('Algebra | 8\n\nSet | theory | 4')).toEqual({ chapters: [{ title: 'Algebra', periods: 8 }, { title: 'Set | theory', periods: 4 }] });
+    expect(parseChapterLines('Algebra | 8\n\nSets | 4')).toEqual({ chapters: [{ title: 'Algebra', periods: 8 }, { title: 'Sets', periods: 4 }] });
+    expect(parseChapterLines('Set | theory | 4')).toHaveProperty('error');
     expect(parseChapterLines('Algebra 8')).toMatchObject({ error: expect.stringContaining('Line 1') });
     expect(parseChapterLines('A | 2.5')).toHaveProperty('error');
   });

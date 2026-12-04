@@ -65,7 +65,7 @@ describe("review fixes", () => {
     expect(await saveSyllabus(input({ totalMarks: 70, nonTeachingWeeks: 5, chapters }), admin)).toEqual({ ok: true });
     const p = await getSyllabusPlan(school, String(grade), String(math));
     expect(p?.plan).toMatchObject({ calendarWeeks: 25, weeks: 20, nonTeachingWeeks: 5 });
-    expect(p?.plan.chapters.map((c) => c.marks)).toEqual([40, 30]);
+    expect(p?.plan.chapters.map((c: { marks?: number }) => c.marks)).toEqual([40, 30]);
     expect(await saveSyllabus(input({ totalMarks: 70, chapters: [{ title: "A", periods: 1, marks: 10 }] }), admin)).toMatchObject({ ok: false });
   });
   it("audits a book as Book and a syllabus as Syllabus", async () => {

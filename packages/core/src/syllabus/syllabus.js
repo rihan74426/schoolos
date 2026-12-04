@@ -42,13 +42,10 @@ export function parseChapterLines(text) {
     if (!line) continue;
     const parts = line.split('|').map((p) => p.trim());
     const n = parts.length;
+    // Exactly 2 or 3 cells, so a stray "|" in a title is an error, not a silent mis-split.
     let chapter = null;
-    // Prefer the 3-column form when the last two cells are both whole numbers; otherwise 2 columns.
-    if (n >= 3 && Number.isInteger(int(parts[n - 1])) && Number.isInteger(int(parts[n - 2]))) {
-      chapter = { title: parts.slice(0, n - 2).join(' | '), periods: int(parts[n - 2]), marks: int(parts[n - 1]) };
-    } else if (n >= 2 && Number.isInteger(int(parts[n - 1]))) {
-      chapter = { title: parts.slice(0, n - 1).join(' | '), periods: int(parts[n - 1]) };
-    }
+    if (n === 3 && Number.isInteger(int(parts[1])) && Number.isInteger(int(parts[2]))) chapter = { title: parts[0], periods: int(parts[1]), marks: int(parts[2]) };
+    else if (n === 2 && Number.isInteger(int(parts[1]))) chapter = { title: parts[0], periods: int(parts[1]) };
     if (!chapter || !chapter.title) return { error: `Line ${i + 1}: use "Chapter title | periods" or "Chapter title | periods | marks"` };
     chapters.push(chapter);
   }

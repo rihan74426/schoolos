@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookInputSchema, distributeMarks, parseChapterLines, planSyllabus, syllabusInputSchema, weeksBetween } from './syllabus.js';
+import { bookInputSchema, distributeMarks, parseChapterLines, planSyllabus, sessionEndDate, syllabusInputSchema, weeksBetween } from './syllabus.js';
 
 const hex = 'a'.repeat(24);
 const base = { gradeLevelId: hex, subjectId: hex, startsOn: '2026-01-04', endsOn: '2026-06-27', periodsPerWeek: 5, chapters: [{ title: 'One', periods: 5 }] };
@@ -29,9 +29,33 @@ describe('syllabus', () => {
     expect(planSyllabus({ chapters: [{ title: 'A', periods: 1 }], weeks: 0, periodsPerWeek: 5 }).fits).toBe(false);
   });
   it('parses chapter lines', () => {
-    expect(parseChapterLines('Algebra | 8\n\nSet | theory | 4')).toEqual({ chapters: [{ title: 'Algebra', periods: 8 }, { title: 'Set | theory', periods: 4 }] });
+    expect(parseChapterLines('Algebra | 8\n\nSets | 4')).toEqual({ chapters: [{ title: 'Algebra', periods: 8 }, { title: 'Sets', periods: 4 }] });
+    expect(parseChapterLines('Set | theory | 4')).toHaveProperty('error');
     expect(parseChapterLines('Algebra 8')).toMatchObject({ error: expect.stringContaining('Line 1') });
     expect(parseChapterLines('A | 2.5')).toHaveProperty('error');
+  });
+  it('parses an optional marks column', () => {
+    expect(parseChapterLines('A | 5 | 20\nB | 4')).toEqual({ chapters: [{ title: 'A', periods: 5, marks: 20 }, { title: 'B', periods: 4 }] });
+    expect(parseChapterLines('A | x | 20')).toHaveProperty('error');
+  });
+  it('custom marks must cover every chapter and sum to the total', () => {
+    const ch = (m) => m.map((marks, i) => ({ title: `C${i}`, periods: 2, ...(marks === undefined ? {} : { marks }) }));
+    expect(syllabusInputSchema.safeParse({ ...base, totalMarks: 50, chapters: ch([30, 20]) }).success).toBe(true);
+    expect(syllabusInputSchema.safeParse({ ...base, totalMarks: 50, chapters: ch([30, 10]) }).success).toBe(false);
+    expect(syllabusInputSchema.safeParse({ ...base, totalMarks: 50, chapters: ch([50, undefined]) }).success).toBe(false);
+    expect(syllabusInputSchema.safeParse({ ...base, chapters: ch([30, 20]) }).success).toBe(false);
+  });
+  it('uses custom marks and subtracts non-teaching weeks', () => {
+    const p = planSyllabus({ chapters: [{ title: 'A', periods: 5, marks: 30 }, { title: 'B', periods: 5, marks: 20 }], weeks: 10, periodsPerWeek: 5, totalMarks: 50, nonTeachingWeeks: 3 });
+    expect(p).toMatchObject({ weeks: 7, calendarWeeks: 10, capacity: 35 });
+    expect(p.chapters.map((c) => c.marks)).toEqual([30, 20]);
+    expect(planSyllabus({ chapters: [{ title: 'A', periods: 1 }], weeks: 2, periodsPerWeek: 5, nonTeachingWeeks: 5 }).fits).toBe(false);
+  });
+  it('computes a 3, 6 or 12 month session end', () => {
+    expect(sessionEndDate('2026-01-01', 3)).toBe('2026-03-31');
+    expect(sessionEndDate('2026-01-04', 6)).toBe('2026-07-03');
+    expect(sessionEndDate('2026-01-01', 12)).toBe('2026-12-31');
+    expect(sessionEndDate('2026-01-31', 1)).toBe('2026-02-27');
   });
   it('validates input', () => {
     expect(syllabusInputSchema.safeParse(base).success).toBe(true);

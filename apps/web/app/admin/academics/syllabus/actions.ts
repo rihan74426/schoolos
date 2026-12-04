@@ -19,6 +19,7 @@ export async function saveSyllabusAction(_: FormState, fd: FormData): Promise<Fo
       ...(text(fd, "bookId") ? { bookId: text(fd, "bookId") } : {}),
       startsOn: text(fd, "startsOn"), endsOn: text(fd, "endsOn"),
       periodsPerWeek: Number(fd.get("periodsPerWeek")),
+      nonTeachingWeeks: Number(text(fd, "nonTeachingWeeks") || 0),
       ...(marks ? { totalMarks: Number(marks) } : {}),
       chapters: parsed.chapters,
     }, actor);

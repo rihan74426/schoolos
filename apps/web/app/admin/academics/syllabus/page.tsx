@@ -1,6 +1,7 @@
 import { can } from "@schoolos/core";
 import { connectDb } from "@schoolos/db";
 import { ActionForm } from "@/components/admin/action-form";
+import { SessionButtons } from "@/components/admin/session-buttons";
 import { PageHeading } from "@/components/admin/page-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,9 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
   const { pair } = await props.searchParams;
   const actor = await resolveActiveMembership();
   await connectDb();
+  if (!can(actor.role, "structure:read")) {
+    return <Card><p className="m-0 text-sm text-fg-muted">Your role cannot view syllabi.</p></Card>;
+  }
   const canEdit = can(actor.role, "syllabus:write");
   const [subj, structure] = await Promise.all([listSubjects(actor.institutionId), listStructure(actor.institutionId)]);
   const levelName = new Map(subj.levels.map((l) => [l.id, l.name]));
@@ -58,7 +62,7 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
         <Card className="mb-4">
           <h2>Weekly plan</h2>
           <p className="m-0 mb-3 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-            {saved.plan.weeks} weeks × {saved.periodsPerWeek} periods = {saved.plan.capacity}; chapters need {saved.plan.needed}.
+            {saved.plan.calendarWeeks} weeks{saved.plan.nonTeachingWeeks ? ` − ${saved.plan.nonTeachingWeeks} non-teaching` : ""} × {saved.periodsPerWeek} periods = {saved.plan.capacity}; chapters need {saved.plan.needed}.
             {saved.plan.fits ? <Badge>{saved.plan.sparePeriods} spare for revision</Badge> : <Badge>Short by {saved.plan.shortfallPeriods} periods</Badge>}
           </p>
           <div className={tableWrap}>
@@ -87,7 +91,9 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
               <input type="hidden" name="subjectId" value={chosen.subjectId} />
               <label>Starts<Input type="date" name="startsOn" defaultValue={saved?.startsOn ?? year.startsOn} min={year.startsOn} max={year.endsOn} required /></label>
               <label>Ends<Input type="date" name="endsOn" defaultValue={saved?.endsOn ?? year.endsOn} min={year.startsOn} max={year.endsOn} required /></label>
+              <SessionButtons />
               <label>Periods per week<Input type="number" name="periodsPerWeek" min={1} max={60} defaultValue={saved?.periodsPerWeek ?? 5} required /></label>
+              <label>Non-teaching weeks<Input type="number" name="nonTeachingWeeks" min={0} max={52} defaultValue={saved?.nonTeachingWeeks ?? 0} /></label>
               <label>Total marks (optional)<Input type="number" name="totalMarks" min={1} max={1000} defaultValue={saved?.totalMarks ?? ""} /></label>
               <label className="wide">Book (optional)
                 <Select name="bookId" defaultValue={saved?.bookId ?? ""}>
@@ -95,8 +101,8 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
                   {books.map((b) => <option key={b.id} value={b.id}>{b.title}{b.author ? ` — ${b.author}` : ""}</option>)}
                 </Select>
               </label>
-              <label className="wide">Chapters, one per line as “Title | periods”
-                <Textarea name="chapters" rows={8} required defaultValue={(saved?.plan.chapters as PlanRow[] | undefined)?.map((c) => `${c.title} | ${c.periods}`).join("\n") ?? ""} />
+              <label className="wide">Chapters, one per line: “Title | periods” or “Title | periods | marks”
+                <Textarea name="chapters" rows={8} required defaultValue={(saved?.plan.chapters as PlanRow[] | undefined)?.map((c) => `${c.title} | ${c.periods}${saved?.totalMarks && c.marks !== undefined ? ` | ${c.marks}` : ""}`).join("\n") ?? ""} />
               </label>
             </ActionForm>
           </Card>

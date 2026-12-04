@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { dataTable, tableWrap } from "@/lib/form-classes";
 import { requireGuardian } from "@/server/auth";
-import { getChildAttendance, getChildInvoices, getChildResults } from "@/server/guardian";
+import { getChildAttendance, getChildInvoices, getChildResults, getChildTimetable } from "@/server/guardian";
+import { TimetableGrid } from "@/components/admin/timetable-grid";
 
 export const dynamic = "force-dynamic";
 
@@ -15,16 +16,24 @@ export default async function ChildPage(props: { params: Promise<{ studentId: st
   const { studentId } = await props.params;
   await connectDb();
   const actor = await requireGuardian();
-  const [attendance, invoices, results] = await Promise.all([
+  const [attendance, invoices, results, timetable] = await Promise.all([
     getChildAttendance(actor, studentId),
     getChildInvoices(actor, studentId),
     getChildResults(actor, studentId),
+    getChildTimetable(actor, studentId),
   ]);
-  if (!attendance || !invoices || !results) notFound(); // not your child, or not found: same answer
+  if (!attendance || !invoices || !results || !timetable) notFound(); // not your child, or not found: same answer
 
   return (
     <main className="mx-auto grid max-w-2xl gap-4 p-4 md:p-8">
       <Link href="/guardian" className="text-sm font-semibold text-brand">← My children</Link>
+
+      {timetable.shape && timetable.slots.length ? (
+        <Card>
+          <h2>Timetable</h2>
+          <TimetableGrid shape={timetable.shape} slots={timetable.slots} />
+        </Card>
+      ) : null}
 
       <Card>
         <h2>Attendance</h2>

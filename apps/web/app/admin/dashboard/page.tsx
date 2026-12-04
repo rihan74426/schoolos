@@ -20,7 +20,7 @@ const modules = [
   { title: "Exams and results", href: "/admin/exams", live: true },
   { title: "Notices and SMS", href: "/admin/communications", live: true },
   { title: "Admissions", href: "/admin/admissions", live: false },
-  { title: "Timetable", href: "/admin/academics/schedule", live: false },
+  { title: "Timetable", href: "/admin/academics/schedule", live: true },
 ];
 
 function greeting() {

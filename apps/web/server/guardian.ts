@@ -5,6 +5,7 @@ import type { ClientSession } from "mongoose";
 import { AttendanceSession, AuditEvent, Exam, Guardian, GradeLevel, Invoice, Notice, ResultSnapshot, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
+import { getTimetableForSection } from "./timetable";
 import type { Actor } from "./auth";
 
 /**
@@ -167,4 +168,16 @@ export async function listMyNotices(actor: Actor, limit = 20) {
     "title body createdAt",
   ).sort({ createdAt: -1 }).limit(limit).lean()) as unknown as Array<{ _id: unknown; title: string; body: string; createdAt: Date }>;
   return rows.map((r) => ({ id: String(r._id), title: r.title, body: r.body, at: r.createdAt.toISOString() }));
+}
+
+/** Weekly timetable of the child's current section. Passes the ownChild gate first. */
+export async function getChildTimetable(actor: Actor, studentId: string) {
+  const id = await ownChild(actor, studentId);
+  if (!id) return null;
+  const kid = (await Student.findOne({ institutionId: actor.institutionId, _id: id, status: "ACTIVE" }, "sectionId").lean()) as unknown as { sectionId?: unknown } | null;
+  if (!kid?.sectionId) return { shape: null, slots: [] };
+  const t = await getTimetableForSection(actor.institutionId, kid.sectionId);
+  if (!t) return { shape: null, slots: [] };
+  // Parents see subject and teacher name only.
+  return { shape: t.shape, slots: t.slots.map(({ weekday, period, subject, teacher }) => ({ weekday, period, subject, teacher })) };
 }

@@ -28,3 +28,4 @@ export { MarkSheet } from './MarkSheet.js';
 export { ResultSnapshot } from './ResultSnapshot.js';
 export { MarkCorrection } from './MarkCorrection.js';
 export { Notice } from './Notice.js';
+export { TimetableSlot } from './TimetableSlot.js';

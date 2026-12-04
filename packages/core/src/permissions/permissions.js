@@ -17,6 +17,7 @@ export const permissionMatrix = {
   'attendance:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'structure:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'structure:write': [...LEADERSHIP],
+  'timetable:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read (teachers see only their own classes)
   'teaching:assign': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'staff:invite': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   // Fees: leadership sets the rules (late fee, scholarship cap); accounts records money; coordinators may

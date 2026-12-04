@@ -41,6 +41,7 @@ export const institutionPolicySchema = z.object({
   calendar: z.object({
     termsPerYear: z.number().int().min(1).max(6),
     weekendDays: z.array(z.number().int().min(0).max(6)).max(6), // 0=Sun … 6=Sat
+    periodsPerDay: z.number().int().min(1).max(12).default(7), // timetable rows
   }),
   messaging: z.object({
     // Guards against a mistaken blast: one notice may SMS at most this many guardians.

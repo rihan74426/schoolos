@@ -31,6 +31,18 @@ export const DEFAULT_ABSENCE_TEMPLATES = {
   bn: 'প্রিয় অভিভাবক, {student} {date} তারিখে {school}-এ অনুপস্থিত ছিল।',
 };
 
+// No marks or grades in the SMS: it only says results exist. The guardian reads them after logging in.
+export const DEFAULT_RESULT_TEMPLATES = {
+  en: 'Dear guardian, {exam} results for {student} are now available from {school}.',
+  bn: 'প্রিয় অভিভাবক, {student}-এর {exam} পরীক্ষার ফলাফল {school} থেকে প্রকাশিত হয়েছে।',
+};
+
+// Amount is the unpaid balance, already formatted (e.g. "BDT 1,500.00").
+export const DEFAULT_FEE_REMINDER_TEMPLATES = {
+  en: 'Dear guardian, {student}: fee of {amount} is due on {date}. {school}',
+  bn: 'প্রিয় অভিভাবক, {student}-এর {amount} ফি {date} তারিখে প্রদেয়। {school}',
+};
+
 /** Fills {placeholders}; unknown placeholders are left as-is, control characters removed. */
 export function renderTemplate(template, vars) {
   return String(template)

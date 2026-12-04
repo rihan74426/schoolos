@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
 import { connectDb } from "@schoolos/db";
+import { buttonVariants, Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { previewInvitation } from "@/server/invitations";
 import { acceptInviteAction } from "./actions";
 
@@ -17,11 +19,11 @@ export default async function JoinPage(props: { params: Promise<{ token: string 
 
   if (!preview) {
     return (
-      <main className="landing">
-        <section className="panel join-card">
+      <main className="grid min-h-dvh place-items-center bg-bg p-4">
+        <Card className="mx-auto grid w-full max-w-md gap-3 p-6">
           <h1>Invitation not valid</h1>
-          <p className="muted">This link has expired, was already used, or was cancelled. Ask your school to send a new one.</p>
-        </section>
+          <p className="m-0 text-sm text-fg-muted">This link has expired, was already used, or was cancelled. Ask your school to send a new one.</p>
+        </Card>
       </main>
     );
   }
@@ -31,25 +33,30 @@ export default async function JoinPage(props: { params: Promise<{ token: string 
   const role = preview.role.replace(/_/g, " ").toLowerCase();
 
   return (
-    <main className="landing">
-      <section className="panel join-card">
+    <main className="grid min-h-dvh place-items-center bg-bg p-4">
+      <Card className="mx-auto grid w-full max-w-md gap-3 p-6">
         <p className="eyebrow">YOU ARE INVITED</p>
         <h1>Welcome to {preview.institutionName}</h1>
-        <p className="muted">
+        <p className="m-0 text-sm text-fg-muted">
           {preview.inviteeNote ? `${preview.inviteeNote} — ` : ""}you have been invited to join as <strong>{role}</strong>.
         </p>
+        {preview.children.length ? (
+          <p className="m-0 text-sm">
+            You will see: <strong>{preview.children.join(", ")}</strong>. Not your child? Do not join; tell the school office.
+          </p>
+        ) : null}
         {userId ? (
           <form action={acceptInviteAction}>
             <input type="hidden" name="token" value={token} />
-            <button className="button-link" type="submit">Join {preview.institutionName}</button>
+            <Button type="submit" className="w-full">Join {preview.institutionName}</Button>
           </form>
         ) : (
           <>
-            <Link className="button-link" href={`/sign-up?redirect_url=${back}`}>Create account to join</Link>
-            <p className="muted small">Already have an account? <Link className="text-link" href={`/sign-in?redirect_url=${back}`}>Sign in</Link></p>
+            <Link className={buttonVariants({ className: "w-full" })} href={`/sign-up?redirect_url=${back}`}>Create account to join</Link>
+            <p className="m-0 text-xs text-fg-muted">Already have an account? <Link className="text-sm font-semibold text-brand" href={`/sign-in?redirect_url=${back}`}>Sign in</Link></p>
           </>
         )}
-      </section>
+      </Card>
     </main>
   );
 }

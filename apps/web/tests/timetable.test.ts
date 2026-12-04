@@ -1,0 +1,85 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { AuditEvent, Guardian, InstitutionPolicy, Section, Staff, Student, Subject, TeachingAssignment, TimetableSlot } from "@schoolos/db";
+import { clearSlot, getMyTimetable, getSectionTimetable, setSlot } from "@/server/timetable";
+import { getChildTimetable } from "@/server/guardian";
+
+let mongo: MongoMemoryServer;
+const oid = () => new mongoose.Types.ObjectId();
+const school = oid(), other = oid(), year = oid(), teacherA = oid(), teacherB = oid(), guardianMem = oid();
+const admin = { membershipId: oid(), institutionId: school, role: "ADMIN" };
+let s1: mongoose.Types.ObjectId, s2: mongoose.Types.ObjectId, math: mongoose.Types.ObjectId, eng: mongoose.Types.ObjectId, kid: mongoose.Types.ObjectId;
+const base = (o: Record<string, unknown> = {}) => ({ sectionId: String(s1), weekday: 1, period: 1, subjectId: String(math), teacherMembershipId: String(teacherA), ...o });
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  await Promise.all([TimetableSlot, Section, Subject, TeachingAssignment, InstitutionPolicy, Guardian, Student, Staff].map((m) => m.syncIndexes()));
+  [s1, s2] = (await Section.create([{ institutionId: school, name: "A", gradeLevelId: oid(), academicYearId: year }, { institutionId: school, name: "B", gradeLevelId: oid(), academicYearId: year }])).map((s) => s._id);
+  [math, eng] = (await Subject.create([{ institutionId: school, code: "MTH", name: "Math" }, { institutionId: school, code: "ENG", name: "English" }])).map((s) => s._id);
+  await TeachingAssignment.create([
+    { institutionId: school, membershipId: teacherA, sectionId: s1, subjectId: math, academicYearId: year },
+    { institutionId: school, membershipId: teacherA, sectionId: s2, subjectId: math, academicYearId: year },
+    { institutionId: school, membershipId: teacherB, sectionId: s1, subjectId: eng, academicYearId: year },
+  ]);
+  await Staff.create({ institutionId: school, membershipId: teacherA, fullName: "Mr A", phone: "01800000001" });
+  // Weekend Fri+Sat, 3 periods.
+  await InstitutionPolicy.collection.insertOne({ institutionId: school, version: 1, policy: { calendar: { weekendDays: [5, 6], periodsPerDay: 3 } } });
+  kid = (await Student.create({ institutionId: school, studentNumber: "1", firstName: "Kid", sectionId: s1 }))._id;
+  await Guardian.create({ institutionId: school, fullName: "P", phone: "01700000005", membershipId: guardianMem, studentLinks: [{ studentId: kid, relationship: "Father" }] });
+});
+afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
+
+describe("setSlot", () => {
+  it("saves, replaces in place, and audits before/after", async () => {
+    expect(await setSlot(base(), admin)).toEqual({ ok: true });
+    expect(await setSlot(base({ subjectId: String(eng), teacherMembershipId: String(teacherB) }), admin)).toEqual({ ok: true });
+    expect(await TimetableSlot.countDocuments({ institutionId: school, sectionId: s1 })).toBe(1);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "TIMETABLE_SLOT_SET" })).toBe(2);
+    await clearSlot({ sectionId: String(s1), weekday: 1, period: 1 }, admin);
+    expect(await TimetableSlot.countDocuments({ institutionId: school })).toBe(0);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "TIMETABLE_SLOT_CLEARED" })).toBe(1);
+  });
+  it("blocks a teacher in two sections at once, but allows other times", async () => {
+    expect(await setSlot(base(), admin)).toEqual({ ok: true });
+    expect(await setSlot(base({ sectionId: String(s2) }), admin)).toMatchObject({ ok: false, error: "That teacher already has a class at that time" });
+    expect(await setSlot(base({ sectionId: String(s2), period: 2 }), admin)).toEqual({ ok: true });
+  });
+  it("enforces weekend, period count, and policy data", async () => {
+    expect(await setSlot(base({ weekday: 5 }), admin)).toMatchObject({ ok: false });
+    expect(await setSlot(base({ period: 4 }), admin)).toMatchObject({ ok: false });
+  });
+  it("teacher must hold the subject assignment for that section", async () => {
+    expect(await setSlot(base({ subjectId: String(eng), period: 3 }), admin)).toMatchObject({ ok: false });
+  });
+  it("never crosses schools", async () => {
+    expect(await setSlot(base(), { ...admin, institutionId: other })).toMatchObject({ ok: false });
+    expect(await getSectionTimetable(other, String(s1))).toBeNull();
+    expect(await clearSlot({ sectionId: String(s1), weekday: 1, period: 1 }, { ...admin, institutionId: other })).toEqual({ ok: true });
+    expect(await TimetableSlot.countDocuments({ institutionId: school, sectionId: s1, weekday: 1, period: 1 })).toBe(1);
+  });
+  it("rejects operator objects as ids", async () => {
+    expect(await setSlot(base({ sectionId: { $ne: null } }), admin)).toMatchObject({ ok: false });
+  });
+});
+
+describe("reads", () => {
+  it("section grid shows names and policy shape", async () => {
+    const t = await getSectionTimetable(school, String(s1));
+    expect(t?.shape).toEqual({ weekdays: [0, 1, 2, 3, 4], periods: 3 });
+    expect(t?.slots[0]).toMatchObject({ subject: "Math", teacher: "Mr A" });
+  });
+  it("teacher sees only their own periods", async () => {
+    const mine = await getMyTimetable({ membershipId: teacherA, institutionId: school, role: "TEACHER" });
+    expect(mine.slots).toHaveLength(2);
+    expect((await getMyTimetable({ membershipId: teacherB, institutionId: school, role: "TEACHER" })).slots).toHaveLength(0);
+  });
+  it("guardian sees own child's section only, no ids", async () => {
+    const g = { membershipId: guardianMem, institutionId: school, role: "GUARDIAN" };
+    const t = await getChildTimetable(g, String(kid));
+    expect(t?.slots).toEqual([{ weekday: 1, period: 1, subject: "Math", teacher: "Mr A" }]);
+    expect(await getChildTimetable(g, String(oid()))).toBeNull();
+    expect(await getChildTimetable({ ...g, membershipId: oid() }, String(kid))).toBeNull();
+  });
+});

@@ -17,7 +17,7 @@ const schema = new mongoose.Schema({
   consent: {
     sms: { type: Boolean, default: false },
     whatsapp: { type: Boolean, default: false },
-    source: { type: String, enum: ['VERBAL', 'WRITTEN_FORM', 'SMS_REPLY', 'OTHER'] }, // how the guardian agreed
+    source: { type: String, enum: ['VERBAL', 'WRITTEN_FORM', 'SMS_REPLY', 'APP', 'OTHER'] }, // how the guardian agreed
     recordedAt: Date,
     recordedByMembershipId: { type: mongoose.Schema.Types.ObjectId, ref: 'Membership' },
   },
@@ -26,7 +26,12 @@ const schema = new mongoose.Schema({
 
 schema.plugin(tenantPlugin);
 schema.index({ institutionId: 1, fullName: 1 });
+// Alerts, notices, reminders and the student profile all find guardians by linked student.
+schema.index({ institutionId: 1, 'studentLinks.studentId': 1 });
 // One guardian per phone per school (siblings share it). Partial: guardians without a phone are allowed.
 schema.index({ institutionId: 1, phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: 'string' } } });
+
+// One login per guardian record, and one guardian record per login per school.
+schema.index({ institutionId: 1, membershipId: 1 }, { unique: true, partialFilterExpression: { membershipId: { $type: 'objectId' } } });
 
 export const Guardian = mongoose.models.Guardian || mongoose.model('Guardian', schema);

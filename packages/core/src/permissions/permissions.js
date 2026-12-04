@@ -17,6 +17,7 @@ export const permissionMatrix = {
   'attendance:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'structure:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'structure:write': [...LEADERSHIP],
+  'timetable:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read (teachers see only their own classes)
   'teaching:assign': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'staff:invite': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   // Fees: leadership sets the rules (late fee, scholarship cap); accounts records money; coordinators may
@@ -34,6 +35,9 @@ export const permissionMatrix = {
   'exams:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'exams:approve': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'exams:publish': [...LEADERSHIP],
+  // Guardians reach only their linked children, through /guardian pages; never the admin shell.
+  'guardian:read': ['GUARDIAN'],
+  'guardian:invite': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'notices:send': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
 };
 

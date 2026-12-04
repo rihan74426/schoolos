@@ -4,7 +4,7 @@ import { tenantPlugin } from '../tenant-plugin.js';
 // One outbound message to one recipient. Created by the app (e.g. after attendance is submitted),
 // sent by a worker, so provider failures never block the action that triggered them.
 const schema = new mongoose.Schema({
-  kind: { type: String, enum: ['ABSENCE_ALERT'], required: true },
+  kind: { type: String, enum: ['ABSENCE_ALERT', 'RESULT_PUBLISHED', 'NOTICE', 'FEE_REMINDER'], required: true },
   channel: { type: String, enum: ['SMS'], default: 'SMS' },
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student' },
   guardianId: { type: mongoose.Schema.Types.ObjectId, ref: 'Guardian' },

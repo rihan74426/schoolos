@@ -154,6 +154,19 @@ describe("student lifecycle", () => {
     expect(audit.metadata.after.firstName).toBe("New");
   });
 
+  it("profile shows a guardian login only while its membership is active", async () => {
+    const made = (await createStudent({ studentNumber: "LG1", firstName: "Login", lastName: "Kid" }, sectionA, actor())) as { id: string };
+    const live = await Membership.create({ institutionId: schoolA, clerkUserId: "user_live_g", role: "GUARDIAN", active: true });
+    const gone = await Membership.create({ institutionId: schoolA, clerkUserId: "user_gone_g", role: "GUARDIAN", active: false });
+    await Guardian.create([
+      { institutionId: schoolA, fullName: "Live", phone: "01800000001", membershipId: live._id, studentLinks: [{ studentId: made.id, relationship: "Father" }] },
+      { institutionId: schoolA, fullName: "Gone", phone: "01800000002", membershipId: gone._id, studentLinks: [{ studentId: made.id, relationship: "Mother" }] },
+      { institutionId: schoolA, fullName: "None", phone: "01800000003", studentLinks: [{ studentId: made.id, relationship: "Uncle" }] },
+    ]);
+    const byName = Object.fromEntries((await getStudentProfile(actor(), made.id))!.guardians.map((g) => [g.fullName, g.loginActive]));
+    expect(byName).toEqual({ Live: true, Gone: false, None: false });
+  });
+
   it("withdraws (closing enrollment), hides from the default list, then reactivates and re-enrolls", async () => {
     const made = (await createStudent({ studentNumber: "WD1", firstName: "Leaving", lastName: "Student" }, sectionA, actor())) as { id: string };
     expect(await setStudentStatus({ studentId: made.id, status: "WITHDRAWN" }, actor(schoolB))).toMatchObject({ ok: false });

@@ -27,5 +27,5 @@ export async function acceptInviteAction(formData: FormData) {
   };
   cookieStore.set("active-school", result.institutionId, options);
   cookieStore.set("schoolos-locale", institution?.defaultLocale ?? "en", options);
-  redirect(STAFF_PROFILE_ROLES.includes(result.role) ? "/admin/welcome" : "/admin/dashboard");
+  redirect(result.role === "GUARDIAN" ? "/guardian" : STAFF_PROFILE_ROLES.includes(result.role) ? "/admin/welcome" : "/admin/dashboard");
 }

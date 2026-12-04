@@ -1,3 +1,9 @@
+import { Notice } from "@/components/ui/notice";
+import { inlineForm, plainList } from "@/lib/form-classes";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { can } from "@schoolos/core";
 import { connectDb } from "@schoolos/db";
@@ -14,9 +20,9 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
   const params = await props.params;
   const actor = await resolveActiveMembership();
   await connectDb();
-  if (!can(actor.role, "exams:read")) return <section className="panel"><p className="muted">Your role cannot view exams.</p></section>;
+  if (!can(actor.role, "exams:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view exams.</p></Card>;
   const d = await getExamDetail(actor, params.examId);
-  if (!d) return <><PageHeading title="Exam" description="" /><section className="panel"><p className="form-error">Exam not found.</p></section></>;
+  if (!d) return <><PageHeading title="Exam" description="" /><Card className="mb-4"><Notice tone="error">Exam not found.</Notice></Card></>;
   const { exam } = d;
   const draft = exam.status === "DRAFT";
   const published = exam.status === "PUBLISHED";
@@ -29,18 +35,18 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
       <p><Link href="/admin/exams">← All exams</Link>{published ? <> · <Link href={`/admin/exams/${exam.id}/results`}>Results and report cards</Link></> : null}</p>
 
       {draft && canWrite ? (
-        <section className="panel">
+        <Card className="mb-4">
           <h2>Open for marks entry</h2>
-          <p className="muted small">Check the papers below first. After opening, full marks cannot change and teachers can enter marks.</p>
+          <p className="m-0 text-xs text-fg-muted">Check the papers below first. After opening, full marks cannot change and teachers can enter marks.</p>
           <ActionForm action={openExamAction} submitLabel="Open exam"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
-        </section>
+        </Card>
       ) : null}
 
-      <section className="panel">
+      <Card className="mb-4">
         <h2>Papers</h2>
         {canWrite && !published ? (
           <>
-            <p className="muted small">Added a section or subject after setting up this exam? Sync adds the missing papers. Existing papers and marks are not touched.</p>
+            <p className="m-0 text-xs text-fg-muted">Added a section or subject after setting up this exam? Sync adds the missing papers. Existing papers and marks are not touched.</p>
             <ActionForm action={syncPapersAction} submitLabel="Sync papers"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
           </>
         ) : null}
@@ -49,10 +55,10 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
             <tr key={p.id}>
               <td>{p.section}</td><td>{p.subject}{p.isCore ? " ★" : ""}</td>
               <td>{draft && canWrite ? (
-                <ActionForm action={updateAssessmentAction} submitLabel="Save" className="inline-form">
+                <ActionForm action={updateAssessmentAction} submitLabel="Save" className={inlineForm}>
                   <input type="hidden" name="assessmentId" value={p.id} />
-                  <input name="maxMarks" type="number" min={1} max={1000} defaultValue={p.maxMarks} aria-label="Full marks" />
-                  <input name="date" type="date" defaultValue={p.date ?? ""} aria-label="Exam date" />
+                  <Input name="maxMarks" type="number" min={1} max={1000} defaultValue={p.maxMarks} aria-label="Full marks" />
+                  <Input name="date" type="date" defaultValue={p.date ?? ""} aria-label="Exam date" />
                 </ActionForm>) : p.maxMarks}</td>
               <td>{draft && canWrite ? "" : p.date ?? "—"}</td>
               <td>{p.sheetStatus ? `${p.sheetStatus.toLowerCase()} (${p.entered})` : "—"}</td>
@@ -60,39 +66,39 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
             </tr>
           ))}
         </tbody></table></div>
-        <p className="muted small">★ core subject</p>
-      </section>
+        <p className="m-0 text-xs text-fg-muted">★ core subject</p>
+      </Card>
 
       {canPublish && !published ? (
-        <section className="panel">
+        <Card className="mb-4">
           <h2>Pass rule</h2>
-          <p className="muted small">Default: a student who fails one subject fails the exam. The exam controller may choose core subjects only, or pass a named student below with a reason.</p>
+          <p className="m-0 text-xs text-fg-muted">Default: a student who fails one subject fails the exam. The exam controller may choose core subjects only, or pass a named student below with a reason.</p>
           <ActionForm action={updateExamRulesAction} submitLabel="Save rule">
             <input type="hidden" name="examId" value={exam.id} />
-            <label>Rule<select name="passRule" defaultValue={exam.passRule}><option value="ALL_SUBJECTS">Pass every subject</option><option value="CORE_ONLY">Pass core subjects only</option></select></label>
+            <label>Rule<Select name="passRule" defaultValue={exam.passRule}><option value="ALL_SUBJECTS">Pass every subject</option><option value="CORE_ONLY">Pass core subjects only</option></Select></label>
           </ActionForm>
           {!draft ? (<>
             <h3>Pass a student by decision</h3>
-            {d.overrides.length ? <ul className="plain-list">{d.overrides.map((o) => <li key={o.studentId}>{o.student}: {o.reason}
-              <ActionForm action={setPassOverrideAction} submitLabel="Remove" className="inline-form"><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="studentId" value={o.studentId} /><input type="hidden" name="remove" value="1" /><input type="hidden" name="reason" value="Removing the earlier decision" /></ActionForm></li>)}</ul> : null}
+            {d.overrides.length ? <ul className={plainList}>{d.overrides.map((o) => <li key={o.studentId}>{o.student}: {o.reason}
+              <ActionForm action={setPassOverrideAction} submitLabel="Remove" className={inlineForm}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="studentId" value={o.studentId} /><input type="hidden" name="remove" value="1" /><input type="hidden" name="reason" value="Removing the earlier decision" /></ActionForm></li>)}</ul> : null}
             <ActionForm action={setPassOverrideAction} submitLabel="Pass this student">
               <input type="hidden" name="examId" value={exam.id} />
-              <label>Student<select name="studentId" required>{d.students.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
-              <label>Reason (10+ characters)<textarea name="reason" rows={2} required minLength={10} maxLength={300} /></label>
+              <label>Student<Select name="studentId" required>{d.students.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
+              <label>Reason (10+ characters)<Textarea name="reason" rows={2} required minLength={10} maxLength={300} /></label>
             </ActionForm>
           </>) : null}
-        </section>
+        </Card>
       ) : null}
 
       {canPublish && exam.status === "APPROVED" ? (
-        <section className="panel">
+        <Card className="mb-4">
           <h2>Publish results</h2>
-          <p className="muted small">Every sheet is approved. Publishing freezes the marks, grading scheme and results. Later changes need a reason and an approved correction.</p>
+          <p className="m-0 text-xs text-fg-muted">Every sheet is approved. Publishing freezes the marks, grading scheme and results. Later changes need a reason and an approved correction.</p>
           <ActionForm action={publishExamAction} submitLabel="Publish results"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
-        </section>
+        </Card>
       ) : null}
 
-      {corrections.length ? <p className="form-hint">{corrections.length} correction(s) waiting. <Link href="/admin/exams/approvals">Review</Link></p> : null}
+      {corrections.length ? <Notice tone="hint">{corrections.length} correction(s) waiting. <Link href="/admin/exams/approvals">Review</Link></Notice> : null}
     </>
   );
 }

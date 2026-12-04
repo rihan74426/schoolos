@@ -1,4 +1,8 @@
 "use client";
+import { Notice } from "@/components/ui/notice";
+import { formGrid } from "@/lib/form-classes";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 
 import { useState, useTransition } from "react";
 import { importStudentsAction } from "@/app/admin/students/actions";
@@ -27,25 +31,25 @@ export function ImportClient({ sections }: { sections: Array<{ id: string; label
   const report = result && result.ok ? result : null;
 
   return (
-    <div className="form-grid">
+    <div className={formGrid}>
       <label className="wide">CSV file
         <input type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
       <label>Enroll everyone in
-        <select value={sectionId} onChange={(e) => { setSectionId(e.target.value); setResult(null); }}>
+        <Select value={sectionId} onChange={(e) => { setSectionId(e.target.value); setResult(null); }}>
           <option value="">Don&apos;t enroll yet</option>
           {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select>
+        </Select>
       </label>
-      <button className="button-link" type="button" disabled={!text || pending} onClick={() => run(false)}>
+      <Button type="button" disabled={!text || pending} onClick={() => run(false)}>
         {pending ? "Checking…" : "Preview"}
-      </button>
+      </Button>
 
-      {result && !result.ok ? <p role="alert" className="form-error wide">{result.error}</p> : null}
+      {result && !result.ok ? <Notice tone="error" className="md:col-span-2">{result.error}</Notice> : null}
 
       {report ? (
         <div className="wide import-report">
-          <p role="status" className={report.committed ? "form-ok" : "muted"}>
+          <p role="status" className={report.committed ? "text-ok" : "text-fg-muted"}>
             {report.committed
               ? `Imported ${report.validCount} students.${report.errors.length ? ` ${report.errors.length} problem(s) were skipped.` : ""}`
               : `${fileName}: ${report.validCount} of ${report.total} rows are ready. Rows with problems are skipped.`}
@@ -60,13 +64,13 @@ export function ImportClient({ sections }: { sections: Array<{ id: string; label
             <div className="table-scroll">
               <table><thead><tr><th>Line</th><th>ID</th><th>Student</th><th>Guardian</th></tr></thead>
                 <tbody>{report.preview.map((r) => <tr key={r.line}><td>{r.line}</td><td>{r.studentNumber}</td><td>{r.name}</td><td>{r.guardian ?? "—"}</td></tr>)}</tbody></table>
-              {report.validCount > report.preview.length ? <p className="muted small">Showing the first {report.preview.length}.</p> : null}
+              {report.validCount > report.preview.length ? <p className="m-0 text-xs text-fg-muted">Showing the first {report.preview.length}.</p> : null}
             </div>
           ) : null}
           {!report.committed && report.validCount > 0 ? (
-            <button className="button-link" type="button" disabled={pending} onClick={() => run(true)}>
+            <Button type="button" disabled={pending} onClick={() => run(true)}>
               {pending ? "Importing…" : `Import ${report.validCount} students`}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}

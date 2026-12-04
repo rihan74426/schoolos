@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feePolicySchema, formatMinor, takaToMinor } from '../index.js';
+import { feePolicySchema, formatMinor, minorToDecimal, takaToMinor } from '../index.js';
 
 describe('money helpers', () => {
   it('parses taka into integer paisa without float drift', () => {
@@ -26,5 +26,15 @@ describe('feePolicySchema', () => {
     expect(feePolicySchema.safeParse({ currency: 'BDT', lateFee: { mode: 'PERCENT_PER_DAY', percent: 101 }, scholarshipCapPercent: 0 }).success).toBe(false);
     expect(feePolicySchema.safeParse({ currency: 'BDT', lateFee: { mode: 'FLAT', flatMinor: -1 }, scholarshipCapPercent: 0 }).success).toBe(false);
     expect(feePolicySchema.safeParse({ currency: 'BDT', lateFee: { mode: 'WEIRD' }, scholarshipCapPercent: 0 }).success).toBe(false);
+  });
+});
+
+describe('minorToDecimal', () => {
+  it('writes plain decimals for spreadsheets', () => {
+    expect(minorToDecimal(150000)).toBe('1500.00');
+    expect(minorToDecimal(5)).toBe('0.05');
+    expect(minorToDecimal(0)).toBe('0.00');
+    expect(minorToDecimal(-250)).toBe('-2.50');
+    expect(() => minorToDecimal(1.5)).toThrow();
   });
 });

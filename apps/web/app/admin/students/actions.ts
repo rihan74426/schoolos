@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { authFailure, requirePermission } from "@/server/auth";
 import { addGuardian, createStudent, setGuardianConsent, enrollStudent, importStudents, setStudentStatus, updateStudent } from "@/server/students";
 import type { ImportReport } from "@/server/students";
+import { connectDb, Institution } from "@schoolos/db";
+import { createGuardianInvitation } from "@/server/invitations";
+import { appOrigin } from "@/server/origin";
+import type { InviteState } from "@/app/admin/settings/actions";
 
 export type FormState = { ok: boolean; message: string } | null;
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "");
@@ -80,4 +84,24 @@ export async function importStudentsAction(csvText: string, sectionId: string, c
 export async function setGuardianConsentAction(_: FormState, fd: FormData) {
   const sms = text(fd, "sms") === "true";
   return run((actor) => setGuardianConsent({ studentId: text(fd, "studentId"), guardianId: text(fd, "guardianId"), sms, source: text(fd, "source") }, actor), sms ? "SMS alerts enabled" : "SMS alerts turned off");
+}
+
+export async function createGuardianInviteAction(_: InviteState, fd: FormData): Promise<InviteState> {
+  try {
+    const actor = await requirePermission("guardian:invite");
+    const result = await createGuardianInvitation(text(fd, "guardianId"), actor);
+    if (!result.ok) return { ok: false, message: result.error };
+    await connectDb();
+    const school = (await Institution.findOne({ _id: actor.institutionId }).lean()) as unknown as { name: string } | null;
+    const link = `${await appOrigin()}/join/${result.token}`;
+    revalidatePath("/admin/students", "layout");
+    return {
+      ok: true,
+      message: "Link ready. It works once and expires in 7 days. Send it only to this guardian; it is not shown again.",
+      link,
+      shareText: `Assalamu alaikum. Follow your child's attendance, fees and results at ${school?.name ?? "our school"}: ${link}`,
+    };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
 }

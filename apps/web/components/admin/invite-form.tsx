@@ -1,21 +1,31 @@
 "use client";
+import { Notice } from "@/components/ui/notice";
+import { formGrid } from "@/lib/form-classes";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 import { useState } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { InviteState } from "@/app/admin/settings/actions";
 
-function Submit() {
+function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus();
-  return <button className="button-link" type="submit" disabled={pending}>{pending ? "Creating…" : "Create invite link"}</button>;
+  return <Button type="submit" disabled={pending}>{pending ? "Creating…" : label}</Button>;
 }
 
 export function InviteForm({
   action,
-  roles,
+  roles = [],
+  hidden,
+  submitLabel = "Create invite link",
 }: {
   action: (state: InviteState, formData: FormData) => Promise<InviteState>;
-  roles: string[];
+  roles?: string[];
+  /** Fixed fields (e.g. guardianId). When set, the role and note inputs are hidden. */
+  hidden?: Record<string, string>;
+  submitLabel?: string;
 }) {
   const [state, formAction] = useActionState(action, null);
   const [copied, setCopied] = useState(false);
@@ -32,27 +42,31 @@ export function InviteForm({
   }
 
   return (
-    <form action={formAction} className="form-grid">
-      <label>Role
-        <select name="role" defaultValue="TEACHER">
-          {roles.map((r) => <option key={r} value={r}>{r.replace(/_/g, " ").toLowerCase()}</option>)}
-        </select>
-      </label>
-      <label>Who is it for? (optional note)
-        <input name="inviteeNote" maxLength={80} placeholder="e.g. Maulana Karim, Class 6" />
-      </label>
-      <Submit />
-      {state ? <p role={state.ok ? "status" : "alert"} className={state.ok ? "form-ok" : "form-error"}>{state.message}</p> : null}
+    <form action={formAction} className={formGrid}>
+      {hidden ? Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />) : (
+        <>
+          <label>Role
+            <Select name="role" defaultValue="TEACHER">
+              {roles.map((r) => <option key={r} value={r}>{r.replace(/_/g, " ").toLowerCase()}</option>)}
+            </Select>
+          </label>
+          <label>Who is it for? (optional note)
+            <Input name="inviteeNote" maxLength={80} placeholder="e.g. Maulana Karim, Class 6" />
+          </label>
+        </>
+      )}
+      <Submit label={submitLabel} />
+      {state ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
       {state?.ok && state.link ? (
         <div className="wide invite-share">
-          <input readOnly value={state.link} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
+          <Input readOnly value={state.link} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
           <div className="invite-actions">
-            <button type="button" className="button-link" onClick={copy}>{copied ? "Copied" : "Copy link"}</button>
-            <a className="button-link" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(state.shareText ?? state.link)}`}>WhatsApp</a>
+            <Button type="button" onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
+            <a className={buttonVariants({ variant: "secondary" })} target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(state.shareText ?? state.link)}`}>WhatsApp</a>
             {canShare ? (
-              <button type="button" className="button-link" onClick={() => navigator.share({ text: state.shareText, url: state.link }).catch(() => null)}>
+              <Button type="button" onClick={() => navigator.share({ text: state.shareText, url: state.link }).catch(() => null)}>
                 Messenger / other apps
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>

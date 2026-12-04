@@ -26,6 +26,8 @@ const schema = new mongoose.Schema({
 
 schema.plugin(tenantPlugin);
 schema.index({ institutionId: 1, fullName: 1 });
+// Alerts, notices, reminders and the student profile all find guardians by linked student.
+schema.index({ institutionId: 1, 'studentLinks.studentId': 1 });
 // One guardian per phone per school (siblings share it). Partial: guardians without a phone are allowed.
 schema.index({ institutionId: 1, phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: 'string' } } });
 

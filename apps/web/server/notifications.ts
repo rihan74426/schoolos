@@ -109,7 +109,7 @@ export async function enqueueResultAlerts(
 }
 
 /** Send due jobs for one school. Claims are atomic, so overlapping workers never double-send a job. */
-export async function processInstitutionQueue(institutionId: unknown, opts: { now?: Date; batch?: number } = {}) {
+export async function processInstitutionQueue(institutionId: unknown, opts: { now?: Date; batch?: number; deadline?: number } = {}) {
   const now = opts.now ?? new Date();
   const batch = opts.batch ?? 50;
   const stats = { sent: 0, retried: 0, failed: 0, delivered: 0 };
@@ -123,7 +123,10 @@ export async function processInstitutionQueue(institutionId: unknown, opts: { no
   const provider = await loadProvider(institutionId);
   if (!provider) return stats;
 
+  // Stop claiming new work once the run's time budget is spent: a function killed mid-send would leave jobs SENDING.
+  const late = () => opts.deadline !== undefined && Date.now() > opts.deadline;
   for (let i = 0; i < batch; i += 1) {
+    if (late()) break;
     const job = (await NotificationJob.findOneAndUpdate(
       { institutionId, status: "QUEUED", nextAttemptAt: { $lte: now } },
       { $set: { status: "SENDING", lockedAt: now }, $inc: { attempts: 1 } },
@@ -158,6 +161,7 @@ export async function processInstitutionQueue(institutionId: unknown, opts: { no
     .limit(batch)
     .lean()) as unknown as Array<{ _id: unknown; providerId: string }>;
   for (const job of pollable) {
+    if (late()) break;
     const res = await provider.status(job.providerId);
     const set: Record<string, unknown> = { lastPolledAt: now };
     if (res.ok && res.state === "DELIVERED") Object.assign(set, { status: "DELIVERED", deliveredAt: now });
@@ -180,7 +184,7 @@ export async function processAllQueues(now = new Date(), budgetMs = 45_000) {
       totals.skipped += 1;
       continue;
     }
-    const s = await processInstitutionQueue(id, { now });
+    const s = await processInstitutionQueue(id, { now, deadline: startedAt + budgetMs });
     totals.schools += 1;
     totals.sent += s.sent;
     totals.retried += s.retried;

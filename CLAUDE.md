@@ -2,7 +2,7 @@
 
 Bangladesh-first, multi-tenant school/madrasa management SaaS. Goal: a pilot-ready MVP (one school can onboard, enroll students, take attendance, notify guardians) with **zero cross-school data leaks**. AI, hostel, ranking, and mobile are out of first-release scope.
 
-The user (NJ) is a Next.js/JavaScript developer who wants **short answers, low token use, and fixes that fit the current setup**. Always review your own output for errors. Any generic "Homy household SaaS" brief in older notes is stale — ignore it. The blueprint docx still says PostgreSQL/Prisma/Tailwind; the decision is MongoDB/Mongoose/Tailwind 3.4 + shadcn-style UI.
+The user (Raihan) is a Next.js/JavaScript developer who wants **short answers, low token use, and fixes that fit the current setup**. Always review your own output for errors. Any generic "Homy household SaaS" brief in older notes is stale — ignore it. The blueprint docx still says PostgreSQL/Prisma/Tailwind; the decision is MongoDB/Mongoose/Tailwind 3.4 + shadcn-style UI.
 
 ## Stack and layout
 
@@ -27,7 +27,7 @@ Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm -
 ## Tenancy and auth (critical)
 
 - Every tenant-owned model uses `tenantPlugin`; **every** read/update/delete filter must include a single `institutionId` (ObjectId or string). Operator objects (`$in`, `$ne`, …) as the scope are rejected. `Institution` is the tenant root. `Membership` allows only the narrow Clerk-user lookup (`clerkUserId` + `active:true`).
-- Always `findOne({ _id, institutionId })`; never `findById` on tenant data. Mongo has no foreign keys: verify related ids (section, student, subject) belong to the same institution in the service.
+- `bulkWrite` bypasses `tenantPlugin`: always include `institutionId` in every filter and add a test for it. Always `findOne({ _id, institutionId })`; never `findById` on tenant data. Mongo has no foreign keys: verify related ids (section, student, subject) belong to the same institution in the service.
 - Never trust a client-supplied institution. Resolve memberships from the Clerk identity and validate the HttpOnly `active-school` cookie against them (`resolveActiveMembership`).
 - Validate ids with `mongoose.isObjectIdOrHexString`, never `isValidObjectId`.
 - Never use `populate()` on tenant models (it queries without `institutionId` and the plugin rejects it); fetch related docs with a scoped query and join in code.

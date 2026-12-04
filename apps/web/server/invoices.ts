@@ -343,7 +343,7 @@ export async function listInvoices(actor: Actor, filter: Filter = {}) {
   if (filter.status === "OVERDUE") Object.assign(query, { status: "OPEN", dueDate: { $lt: today } });
   const q = filter.q?.trim();
   if (q) {
-    const re = new RegExp(escapeRe(q), "i");
+    const re = new RegExp(`^${escapeRe(q)}`, "i"); // prefix, so the indexes can serve it
     const ids = await Student.find({ institutionId, $or: [{ studentNumber: re }, { firstName: re }, { lastName: re }] }).select("_id").limit(200).lean();
     query.studentId = { $in: ids.map((s: { _id: unknown }) => s._id) };
   }

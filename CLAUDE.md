@@ -52,7 +52,7 @@ Done: monorepo/CI, Clerk auth + webhook, tenancy, onboarding bootstrap with pres
 Messaging done: channel config, crypto, sms.net.bd + fake adapters, guardian SMS consent (student profile), absence-alert queue, cron route, delivery log (`/admin/communications/log`). Notices to groups done (`server/notices.ts`, `/admin/communications/notices`: audience ALL/GRADE/SECTION, in-app always, SMS optional, one per opted-in phone, nonce-idempotent, cap `policy.messaging.maxRecipientsPerNotice` default 500, `NOTICE` jobs, audit `NOTICE_SENT`; guardians see them on `/guardian`). Due-date fee reminders done (`server/fee-reminders.ts`, daily `.github/workflows/fee-reminders-cron.yml` → `/api/cron/fee-reminders`; off until `policy.messaging.feeReminder.enabled`; one SMS per invoice + opted-in phone, unpaid only, `FEE_REMINDER` jobs; settings card on `/admin/communications`). Not yet: WhatsApp, per-school templates.
 Fee statements done (per-student `/admin/finance/fees/students/[studentId]`, arrears CSV `/admin/finance/fees/arrears` via `exportArrearsCsv`: `fees:read`, formula-safe cells via core `toCsv`, audit `ARREARS_EXPORTED`).
 Guardian view done (invite/link, `/guardian` pages, own SMS consent, result-published SMS).
-Next: rest of blueprint P0 (admissions, timetable UI, syllabus, exports) → Ranking is deferred (not exported from core). PDPA legal review is required before real child data.
+Next: rest of blueprint P0 (admissions, timetable UI, syllabus, exports). Ranking is deferred (not exported from core). PDPA legal review is required before real child data.
 Later (not first release): leader design studio (posters/images/sheets/video) — `docs/later-design-studio.md`; messaging providers — `docs/messaging-providers.md`.
 
 ## Conventions

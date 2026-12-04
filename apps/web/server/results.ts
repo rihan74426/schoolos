@@ -129,7 +129,7 @@ export async function publishExam(examId: string, actor: Actor): Promise<Fail | 
 // ---------- reads ----------
 
 /** null = any section; otherwise only sections the actor has an active teaching assignment for. */
-async function visibleSectionIds(actor: Actor): Promise<Set<string> | null> {
+export async function visibleSectionIds(actor: Actor): Promise<Set<string> | null> {
   if (can(actor.role, "exams:any-section")) return null;
   const ids = (await TeachingAssignment.find({ institutionId: actor.institutionId, membershipId: actor.membershipId, status: "ACTIVE" }, "sectionId").lean()) as unknown as Array<{ sectionId: unknown }>;
   return new Set(ids.map((a) => String(a.sectionId)));

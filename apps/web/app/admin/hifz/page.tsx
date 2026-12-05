@@ -59,7 +59,7 @@ export default async function HifzPage(props: { searchParams: Promise<{ section?
                       <td>{s.pages}</td>
                       <td>{s.parasDone}</td>
                       <td>{s.last ? `Para ${s.last.para}, p. ${s.last.page}` : "—"}</td>
-                      <td className="flex flex-wrap gap-1">{s.today.length ? s.today.map((k) => <Badge key={k}>{KIND_LABEL[k] ?? k}</Badge>) : <span className="text-fg-muted">—</span>}</td>
+                      <td><div className="flex flex-wrap gap-1">{s.today.length ? s.today.map((k) => <Badge key={k}>{KIND_LABEL[k] ?? k}</Badge>) : <span className="text-fg-muted">—</span>}</div></td>
                     </tr>
                   ))}
                 </tbody>

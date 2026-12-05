@@ -55,19 +55,19 @@ export default async function AdmissionsPage(props: { searchParams: Promise<{ st
             {data.applications.map((a) => {
               const moves = (nextStatuses(a.status) as string[]).filter((s) => canDecide || (s !== "ACCEPTED" && s !== "REJECTED"));
               return (
-                <li key={a.id} className="grid gap-2 rounded-xl border border-border p-3">
+                <li key={a.id} className="grid gap-2 rounded-xl border border-line p-3">
                   <p className="m-0 flex flex-wrap items-center gap-2"><strong>{a.name}</strong><Badge>{LABEL[a.status] ?? a.status}</Badge><span className="text-sm text-fg-muted">{a.className} · {a.at}</span></p>
                   <p className="m-0 text-sm text-fg-muted">{a.guardian} · {a.phone}{a.note ? ` · ${a.note}` : ""}{a.reason ? ` · Reason: ${a.reason}` : ""}</p>
                   {a.studentId ? <Link className="text-sm font-semibold text-brand" href={`/admin/students/${a.studentId}`}>Open student</Link> : null}
                   {moves.length ? (
-                    <ActionForm action={changeStatusAction} submitLabel="Update" className="grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-end">
+                    <ActionForm action={changeStatusAction} submitLabel="Update" className="grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-end [&_label]:grid [&_label]:gap-1 [&_label]:text-sm [&_label]:font-medium">
                       <input type="hidden" name="applicationId" value={a.id} />
                       <label>Move to<Select name="status" defaultValue={moves[0]}>{moves.map((s) => <option key={s} value={s}>{LABEL[s]}</option>)}</Select></label>
                       <label>Reason (needed to reject or withdraw)<Input name="reason" maxLength={300} /></label>
                     </ActionForm>
                   ) : null}
                   {a.status === "ACCEPTED" ? (
-                    <ActionForm action={convertApplicationAction} submitLabel="Create student" className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <ActionForm action={convertApplicationAction} submitLabel="Create student" className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end [&_label]:grid [&_label]:gap-1 [&_label]:text-sm [&_label]:font-medium">
                       <input type="hidden" name="applicationId" value={a.id} />
                       <label>Student number<Input name="studentNumber" maxLength={30} required /></label>
                       <label>Section (optional)<Select name="sectionId" defaultValue=""><option value="">Enrol later</option>{a.sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></label>

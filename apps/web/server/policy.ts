@@ -112,7 +112,7 @@ export async function saveGradingScheme(
   return { ok: true, key: scheme.key };
 }
 
-/** Messaging limits and fee-reminder switch, edited on their own (same version check + before/after audit). */
+/** Hifz units (pages per para, sabqi window, manzil cycle), edited on their own (version check + before/after audit). */
 export async function updateHifzPolicy(
   input: { pagesPerPara: number; sabqiDays: number; manzilCycleDays: number },
   expectedVersion: number,
@@ -125,6 +125,7 @@ export async function updateHifzPolicy(
   return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), hifz: parsed.data }, expectedVersion, actor);
 }
 
+/** Messaging limits and fee-reminder switch, edited on their own (same version check + before/after audit). */
 export async function updateMessagingPolicy(
   input: { maxRecipientsPerNotice: number; feeReminder: { enabled: boolean; daysBefore: number } },
   expectedVersion: number,

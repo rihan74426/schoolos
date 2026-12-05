@@ -14,6 +14,7 @@ describe("pdf kit", () => {
     expect(scriptRuns("Roll ১২ নাম").map((r) => r.script)).toEqual(["latin", "bn"]);
     expect(scriptRuns("ক্ষ‍ত")).toHaveLength(1);
     expect(scriptRuns("")).toEqual([]);
+    expect(scriptRuns("আসবে।").map((r) => r.script)).toEqual(["bn"]); // danda stays with the Bangla font
   });
 });
 

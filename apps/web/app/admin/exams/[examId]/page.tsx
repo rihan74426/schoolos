@@ -44,6 +44,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
 
       <Card className="mb-4">
         <h2>Papers</h2>
+        <p className="m-0 flex flex-wrap gap-3 text-sm"><a className="font-semibold text-brand" href={`/admin/exams/${exam.id}/routine`}>Exam routine (PDF)</a><a className="font-semibold text-brand" href={`/admin/exams/${exam.id}/admit-cards`}>Admit cards (PDF)</a></p>
         {canWrite && !published ? (
           <>
             <p className="m-0 text-xs text-fg-muted">Added a section or subject after setting up this exam? Sync adds the missing papers. Existing papers and marks are not touched.</p>

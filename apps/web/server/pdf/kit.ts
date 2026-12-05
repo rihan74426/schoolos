@@ -34,7 +34,7 @@ function fontBytes(rel: string): Buffer {
 
 const scriptOf = (ch: string): Script => {
   const c = ch.codePointAt(0) ?? 0;
-  if ((c >= 0x0980 && c <= 0x09ff)) return "bn";
+  if ((c >= 0x0980 && c <= 0x09ff) || c === 0x0964 || c === 0x0965) return "bn"; // danda and double danda sit in the Devanagari block
   if ((c >= 0x0600 && c <= 0x06ff) || (c >= 0x0750 && c <= 0x077f) || (c >= 0xfb50 && c <= 0xfdff) || (c >= 0xfe70 && c <= 0xfeff)) return "ar";
   return "latin";
 };

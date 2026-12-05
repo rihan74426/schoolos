@@ -15,7 +15,7 @@ import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
 
 const navigation = [
   { href: "/admin/dashboard", label: "overview", icon: "⌂", permission: null },
-  { href: "/admin/admissions", label: "admissions", icon: "↗", permission: "student:write" },
+  { href: "/admin/admissions", label: "admissions", icon: "↗", permission: "admissions:write" },
   { href: "/admin/students", label: "students", icon: "♙", permission: "student:read" },
   { href: "/admin/academics/attendance", label: "attendance", icon: "✓", permission: "attendance:submit" },
   { href: "/admin/academics/schedule", label: "timetable", icon: "▦", permission: "structure:read" },

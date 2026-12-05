@@ -19,7 +19,7 @@ const modules = [
   { title: "Fees", href: "/admin/finance/fees", live: true },
   { title: "Exams and results", href: "/admin/exams", live: true },
   { title: "Notices and SMS", href: "/admin/communications", live: true },
-  { title: "Admissions", href: "/admin/admissions", live: false },
+  { title: "Admissions", href: "/admin/admissions", live: true },
   { title: "Timetable", href: "/admin/academics/schedule", live: true },
 ];
 

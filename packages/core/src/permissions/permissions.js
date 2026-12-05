@@ -17,6 +17,8 @@ export const permissionMatrix = {
   'attendance:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'structure:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'structure:write': [...LEADERSHIP],
+  'admissions:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // enter, shortlist, withdraw, convert
+  'admissions:decide': [...LEADERSHIP], // accept or reject
   'hifz:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'], // teachers: only students in sections they are assigned to
   'hifz:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'hifz:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],

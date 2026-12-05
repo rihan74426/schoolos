@@ -55,6 +55,7 @@ Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm -
 
 ## Conventions
 
+- Fonts: Josefin Sans (Latin), Hind Siliguri (Bengali), Noto Kufi Arabic (Arabic), same in `next/font` (`app/layout.tsx`) and PDFs (`server/pdf/kit.ts` + `next.config.mjs` tracing).
 - Mobile-first, logical utilities (`ms-*`, `text-start`) or CSS logical properties so Arabic RTL works. Fonts via `next/font` with literal options (no spreads).
 - Prefer editing existing files; small, tested changes. New tenant features need tests for school isolation, role denial, bad ids and the guarded race.
 - Keep secrets in local env files; never commit `.env.local` or `*.tsbuildinfo`.

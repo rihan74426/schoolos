@@ -1,7 +1,7 @@
 const pdfFonts = [
-  "./node_modules/@fontsource/noto-sans/files/noto-sans-latin-*-normal.woff",
-  "./node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-*-normal.woff",
-  "./node_modules/@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-*-normal.woff",
+  "./node_modules/@fontsource/josefin-sans/files/josefin-sans-latin-*-normal.woff",
+  "./node_modules/@fontsource/hind-siliguri/files/hind-siliguri-bengali-*-normal.woff",
+  "./node_modules/@fontsource/noto-kufi-arabic/files/noto-kufi-arabic-arabic-*-normal.woff",
 ];
 
 /** @type {import('next').NextConfig} */

@@ -10,7 +10,9 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family:
-    var(--font-inter),
+    var(--font-latin),
+    var(--font-bengali),
+    var(--font-arabic),
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -19,10 +21,10 @@ body {
     sans-serif;
 }
 .locale-bn {
-  font-family: var(--font-bengali), var(--font-inter), sans-serif;
+  font-family: var(--font-bengali), var(--font-latin), var(--font-arabic), sans-serif;
 }
 .locale-ar {
-  font-family: var(--font-arabic), var(--font-inter), sans-serif;
+  font-family: var(--font-arabic), var(--font-latin), var(--font-bengali), sans-serif;
 }
 a {
   color: inherit;

@@ -68,7 +68,7 @@ td {
 
 
 /* Exams: report card */
-.report { max-inline-size: 42rem; margin-inline: auto; padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-family: var(--font-inter), var(--font-bengali), var(--font-arabic), sans-serif; }
+.report { max-inline-size: 42rem; margin-inline: auto; padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-family: var(--font-latin), var(--font-bengali), var(--font-arabic), sans-serif; }
 .report table { inline-size: 100%; border-collapse: collapse; }
 .report th, .report td { padding: 0.4rem 0.5rem; border: 1px solid var(--border-strong); text-align: start; }
 .report .result-pass { color: var(--ok); }

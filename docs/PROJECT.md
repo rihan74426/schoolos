@@ -38,7 +38,7 @@ pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` m
 1. **Now**: merge the branch stack (see PROGRESS), get CI green (DB tests have not run beyond the first branches).
 2. **Pilot gate (blocks any real child data)**: browser pass at 360px, dark mode and print; real sms.net.bd test; backup restore test; PDPA legal review; set `BOOTSTRAP_EMAIL` in production.
 3. **Legacy CSS cleanup**, then enable Tailwind preflight (needs a browser check, light and dark, 360px, print).
-4. **Next features**: exports (student list CSV, attendance report, fee collection report: confirm which), private file storage, then admissions documents and a public form (rate limit + captcha).
+4. **Next features** (no AI): (a) preview-deploy check of the three PDF routes; (b) teacher and class routine PDFs from `TimetableSlot` via `kit.ts`; (c) question bank + paper composer (`Question`, `Paper`, admin-set templates, totals checked in code, draft→review→approve, PDF via kit; base for later AI drafts); (d) remaining exports (arrears CSV and PDFs are done; student list CSV, attendance report, fee collection report are not).
 5. **After the pilot gate: AI engine** (design below).
 6. **Later**: hostel, ranking, leader design studio (`docs/later-design-studio.md`), more messaging providers (`docs/messaging-providers.md`), portable profiles (`docs/later-portable-profiles.md`).
 
@@ -50,5 +50,7 @@ Pipeline, same pattern as the SMS queue: action (permission) → AI service → 
 
 - Staff who is also a parent cannot use a guardian link (one membership per school). Recommendation: accept and document for the pilot.
 - Bangla wording on SMS templates and PDF labels needs review by a school.
-- Which "exports" are wanted first.
+- Hostel tracker is in the wedge list but out of first release (core has pure room rules, no model): decide before building.
+- Boys/girls branches: permissions are not branch-scoped. Sections model it for the pilot; real branch scope (unused `Campus`) is needed before a second branch shares one school.
+- Not built from the blueprint: private file storage, public admission form, Google Meet tab, library. Not built from the wedge list: OCR import, routine solver, AI engine.
 - Whether schools need Bangla digits on printed documents.

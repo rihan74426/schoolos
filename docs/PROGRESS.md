@@ -58,6 +58,8 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Manzil plan ignores weekly holidays; hifz has no lines-within-a-page tracking.
 - Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
 - `calendar.periodsPerDay` has no settings UI; no timetable-vs-syllabus warning.
+- PDF fonts are read from `node_modules` at runtime; in a pnpm monorepo the traced path may be wrong on Vercel (`next build` can pass while `/marksheet` fails). Hit all three PDF routes on a preview deploy; if fonts are missing set `outputFileTracingRoot` to the repo root.
+- Arabic-Indic digits inside Arabic PDF runs render in reversed order (bidi of whole run); no Arabic digits are printed today (digits are 0-9).
 - Legacy CSS still present: `list-row`, `panel`, `join-card`, `eyebrow`, `panel-heading`, `invite-*`, `import-report`, `table-cards`, `.report`. Preflight stays OFF until removed.
 
 ## Pilot gate (user-owned, blocks real child data)
@@ -69,14 +71,18 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - [ ] `BOOTSTRAP_EMAIL` set in production
 - [ ] CI green on the merged stack
 
-## Next (needs user choice)
+## Next
 
-1. Exports: student list CSV, attendance report, or fee collection report?
-2. Legacy CSS cleanup then Tailwind preflight.
-3. Private file storage, then admissions documents + public form (rate limit + captcha).
-4. AI engine after the gate (`docs/PROJECT.md`).
+1. Preview-deploy check of the PDF routes (user).
+2. Teacher and class routine PDFs.
+3. Question bank + paper composer (no AI).
+4. Pilot gate in parallel (user).
+5. AI skeleton after the gate: `AiJob`, `AiDraft`, `AiUsage`, fake provider, budget gateway, then syllabus wording and question drafts.
+6. Later: private storage, then public admission form and OCR import. Legacy CSS cleanup then Tailwind preflight. Remaining exports (student list, attendance, fee collection).
 
 ## Changelog
 
+- 2026-12-05: fonts switched to Josefin Sans / Hind Siliguri / Noto Kufi Arabic (UI + PDFs).
+- 2026-12-05: review fixes (admissions form labels/border colour, hifz roster cell, policy doc comment).
 - 2026-12: timetable, syllabus planner, PDFs (marksheet/admit/routine), hifz, admissions-lite, guardian hifz, docs set.
 - Earlier: foundation through exams, fees, messaging, guardian portal (see git log).

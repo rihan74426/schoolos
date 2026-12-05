@@ -1,0 +1,54 @@
+# SchoolOS: objectives and plan
+
+Single source for WHY and WHAT. Status lives in `docs/PROGRESS.md`; mechanics in `docs/MAP.md`. Update this file when scope or decisions change.
+
+## Objective
+
+A Bangladesh-first, multi-tenant school and madrasa management SaaS. First release is a **pilot-ready MVP**: one school can onboard, enroll students, take attendance, run exams and fees, and notify guardians, with **zero cross-school data leaks**. Mobile-first PWA; Bangla, English and Arabic (RTL).
+
+## Users
+
+- **Owner / principal / admin**: set up the institution, rules and money; approve and publish.
+- **Academic coordinator**: timetable, syllabus, exams, admissions entry.
+- **Teacher**: attendance, marks, hifz records, only for sections they are assigned to.
+- **Accounts**: fees and payments.
+- **Guardian**: read-only portal for their own children, own SMS consent.
+
+## Product principles
+
+1. Every institution's rules are DATA it confirms (grading, attendance, fees, hifz units). No hardcoded thresholds or religious rulings.
+2. Official outputs are never silent: published results, payments and attendance change only through audited corrections.
+3. Child data is minimal, scoped, least-privilege, audited. Demo data is synthetic. Legal review (PDPA) comes before real children's data.
+4. Each school brings its own SMS provider; guardians opt in; nothing is sent inline.
+5. AI (later) drafts, extracts, explains. A person approves. The maths is code; the language is the model. No student names go to a provider.
+6. Short, fix-in-place engineering: small tested changes that fit the current stack.
+
+## Scope
+
+**In first release**: onboarding and roles, structure (years, classes, sections, assignments), students/guardians/enrollment/CSV import, attendance, fees, exams/results/report cards, notices and SMS, timetable, syllabus/books, hifz tracker, admissions-lite, guardian portal, printable PDFs.
+
+**Out of first release**: AI engine, hostel, ranking, mobile app (`apps/mobile` frozen), WhatsApp, per-school SMS templates, public admissions form, file uploads (needs private storage), timetable solver and substitutions.
+
+## Stack decisions
+
+pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` middleware, webhook sync); MongoDB + Mongoose 8 with `tenantPlugin`; zod; Tailwind 3.4 + shadcn-style `components/ui` (preflight OFF until legacy CSS is gone); pdfkit for PDFs; GitHub Actions as scheduler (no worker). The blueprint docx still says PostgreSQL/Prisma; the decision is MongoDB/Mongoose.
+
+## Plan (order)
+
+1. **Now**: merge the branch stack (see PROGRESS), get CI green (DB tests have not run beyond the first branches).
+2. **Pilot gate (blocks any real child data)**: browser pass at 360px, dark mode and print; real sms.net.bd test; backup restore test; PDPA legal review; set `BOOTSTRAP_EMAIL` in production.
+3. **Legacy CSS cleanup**, then enable Tailwind preflight (needs a browser check, light and dark, 360px, print).
+4. **Next features**: exports (student list CSV, attendance report, fee collection report: confirm which), private file storage, then admissions documents and a public form (rate limit + captcha).
+5. **After the pilot gate: AI engine** (design below).
+6. **Later**: hostel, ranking, leader design studio (`docs/later-design-studio.md`), more messaging providers (`docs/messaging-providers.md`), portable profiles (`docs/later-portable-profiles.md`).
+
+## AI engine design (deferred)
+
+Pipeline, same pattern as the SMS queue: action (permission) → AI service → scoped source load (no student names) → provider adapter → zod-validate output → deterministic checks → `AiDraft` (DRAFT, sources, model, cost) → human edit/approve → the normal service publishes → `AuditEvent`. Models (tenant-scoped): `AiJob`, `AiDraft`, `AiUsage`. Permissions `ai:use` and `ai:approve` separate; teachers draft inside their assignments only. Per-school monthly budget enforced with an atomic guarded `$inc`. Provider keys: a platform default plus school-supplied keys, encrypted like `MessagingChannel`. First feature: wording of weekly syllabus topics on top of `planSyllabus`. Other wedges: routine builder (solver is code), OCR import (validate with side-by-side view), question composer.
+
+## Open questions
+
+- Staff who is also a parent cannot use a guardian link (one membership per school). Recommendation: accept and document for the pilot.
+- Bangla wording on SMS templates and PDF labels needs review by a school.
+- Which "exports" are wanted first.
+- Whether schools need Bangla digits on printed documents.

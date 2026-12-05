@@ -1,0 +1,82 @@
+# Progress
+
+Status only. Goals: `docs/PROJECT.md`. Update this file at the end of every feature (done list, branch row, gaps, changelog).
+
+Last updated: 2026-12-05.
+
+## Verification state (be honest)
+
+- Core tests, web typecheck and lint: pass on every branch.
+- Web PDF render tests (`pdf-marksheet`, `pdf-exam-docs`): pass locally.
+- **DB service tests have never run in the sandbox** (no MongoDB binary). They run only in CI. Treat `timetable`, `syllabus`, `marksheet-export`, `exam-documents`, `hifz`, `admissions`, `guardian-hifz` as unverified until CI is green.
+- `next build` never run in the sandbox (Google Fonts blocked); PDF font tracing on Vercel is unverified.
+- Real sms.net.bd adapter has only run against mocks.
+
+## Done
+
+| Area | State |
+|---|---|
+| Foundation | Monorepo, CI, Clerk auth + webhook, tenancy plugin, first-owner bootstrap, invites, welcome/staff profile |
+| Setup | Policy + grading engine, settings page, structure (year/class/section), teaching assignments, setup checklist |
+| Students | Students/guardians/enrollment, CSV import, edit/withdraw/reactivate, teacher scoping |
+| Attendance | Roster UI, corrections with reason + audit, dashboard "not taken today" |
+| Fees | Plans, invoices, payments, receipts, waivers, reversal/void, statements, arrears CSV |
+| Exams | Subjects, setup, marks entry, approval, publish, corrections, report card |
+| PDFs | Marksheet, admit cards, exam routine (pdfkit, en/bn) |
+| Messaging | Channel config + crypto, sms.net.bd + fake adapters, absence alerts, notices, due-date fee reminders, delivery log, cron routes |
+| Guardian portal | Link/invite, own SMS consent, children view, results, timetable, hifz |
+| Timetable | Minimal grid, teacher/section uniqueness |
+| Syllabus | Planner (`planSyllabus`), books, custom chapter marks, non-teaching weeks |
+| Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
+| Admissions-lite | Staff-entered applications, status flow, convert to student |
+| Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, slim CLAUDE.md (branch `docs/project-map`) |
+
+## Branch stack (merge in this order; retarget each PR base before deleting its base branch)
+
+| # | Branch | Tip |
+|---|---|---|
+| 1 | chore/next-16-upgrade | bd64199 |
+| 2 | feat/notices | b2c5c2d |
+| 3 | feat/fee-reminders | b112039 |
+| 4 | feat/fee-statements | 6408369 |
+| 5 | chore/hardening-2 | 71df4f9 |
+| 6 | feat/timetable | 0c82057 |
+| 7 | feat/syllabus | b23d107 |
+| 8 | fix/syllabus-review | 345f225 |
+| 9 | feat/pdf-marksheet | b3d3205 |
+| 10 | feat/pdf-admit-routine | 8820be3 |
+| 11 | feat/hifz | c03e0c3 |
+| 12 | feat/admissions | b5449c4 |
+| 13 | feat/guardian-hifz | 6e4cfc6 |
+| 14 | docs/project-map | (this PR, on top of 13) |
+
+Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
+
+## Known gaps
+
+- Admissions convert: crash between `createStudent` and marking ENROLLED leaves an orphan student; retry fails on the student number (message says so).
+- Manzil plan ignores weekly holidays; hifz has no lines-within-a-page tracking.
+- Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
+- `calendar.periodsPerDay` has no settings UI; no timetable-vs-syllabus warning.
+- Legacy CSS still present: `list-row`, `panel`, `join-card`, `eyebrow`, `panel-heading`, `invite-*`, `import-report`, `table-cards`, `.report`. Preflight stays OFF until removed.
+
+## Pilot gate (user-owned, blocks real child data)
+
+- [ ] Browser pass: 360px, dark mode, print
+- [ ] Real sms.net.bd send/status/balance test
+- [ ] Backup restore test
+- [ ] PDPA legal review
+- [ ] `BOOTSTRAP_EMAIL` set in production
+- [ ] CI green on the merged stack
+
+## Next (needs user choice)
+
+1. Exports: student list CSV, attendance report, or fee collection report?
+2. Legacy CSS cleanup then Tailwind preflight.
+3. Private file storage, then admissions documents + public form (rate limit + captcha).
+4. AI engine after the gate (`docs/PROJECT.md`).
+
+## Changelog
+
+- 2026-12: timetable, syllabus planner, PDFs (marksheet/admit/routine), hifz, admissions-lite, guardian hifz, docs set.
+- Earlier: foundation through exams, fees, messaging, guardian portal (see git log).

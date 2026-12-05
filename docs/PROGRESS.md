@@ -59,6 +59,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
 - `calendar.periodsPerDay` has no settings UI; no timetable-vs-syllabus warning.
 - PDF fonts are read from `node_modules` at runtime; in a pnpm monorepo the traced path may be wrong on Vercel (`next build` can pass while `/marksheet` fails). Hit all three PDF routes on a preview deploy; if fonts are missing set `outputFileTracingRoot` to the repo root.
+- Arabic-Indic digits inside Arabic PDF runs render in reversed order (bidi of whole run); no Arabic digits are printed today (digits are 0-9).
 - Legacy CSS still present: `list-row`, `panel`, `join-card`, `eyebrow`, `panel-heading`, `invite-*`, `import-report`, `table-cards`, `.report`. Preflight stays OFF until removed.
 
 ## Pilot gate (user-owned, blocks real child data)
@@ -81,6 +82,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-05: fonts switched to Josefin Sans / Hind Siliguri / Noto Kufi Arabic (UI + PDFs).
 - 2026-12-05: review fixes (admissions form labels/border colour, hifz roster cell, policy doc comment).
 - 2026-12: timetable, syllabus planner, PDFs (marksheet/admit/routine), hifz, admissions-lite, guardian hifz, docs set.
 - Earlier: foundation through exams, fees, messaging, guardian portal (see git log).

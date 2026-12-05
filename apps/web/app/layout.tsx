@@ -6,12 +6,12 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import type { Viewport } from "next";
-import { Inter, Noto_Naskh_Arabic, Noto_Sans_Bengali } from "next/font/google";
+import { Hind_Siliguri, Josefin_Sans, Noto_Kufi_Arabic } from "next/font/google";
 import { localeDirections, locales } from "@schoolos/i18n";
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-inter", display: "swap" });
-const bengali = Noto_Sans_Bengali({ subsets: ["bengali"], weight: ["400", "600"], variable: "--font-bengali", display: "swap", preload: false });
-const arabic = Noto_Naskh_Arabic({ subsets: ["arabic"], weight: ["400", "600"], variable: "--font-arabic", display: "swap", preload: false });
+const latin = Josefin_Sans({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-latin", display: "swap" });
+const bengali = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "600", "700"], variable: "--font-bengali", display: "swap", preload: false });
+const arabic = Noto_Kufi_Arabic({ subsets: ["arabic"], variable: "--font-arabic", display: "swap", preload: false });
 
 export const viewport: Viewport = {
   themeColor: [
@@ -47,7 +47,7 @@ export default async function RootLayout({
     <ClerkProvider>
       <html lang={locale} dir={localeDirections[locale]} data-theme={theme}>
         <body
-          className={`locale-${locale} ${inter.variable} ${bengali.variable} ${arabic.variable}`}
+          className={`locale-${locale} ${latin.variable} ${bengali.variable} ${arabic.variable}`}
         >{children}</body>
       </html>
     </ClerkProvider>

@@ -28,7 +28,7 @@ const config = {
       boxShadow: { card: "var(--shadow)" },
       backgroundImage: { grad: "var(--grad)" },
       transitionTimingFunction: { brand: "var(--ease)" },
-      fontFamily: { sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontFamily: { sans: ["var(--font-latin)", "var(--font-bengali)", "var(--font-arabic)", "ui-sans-serif", "system-ui", "sans-serif"] },
       keyframes: { "page-in": { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "none" } } },
       animation: { "page-in": "page-in 0.25s var(--ease)" },
       minHeight: { tap: "44px" },

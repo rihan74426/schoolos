@@ -11,9 +11,9 @@ type Weight = "regular" | "bold";
 type Script = "bn" | "ar" | "latin";
 
 const FONT_FILES: Record<Script, Record<Weight, string>> = {
-  latin: { regular: "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff", bold: "@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff" },
-  bn: { regular: "@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff", bold: "@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-700-normal.woff" },
-  ar: { regular: "@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff", bold: "@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-700-normal.woff" },
+  latin: { regular: "@fontsource/josefin-sans/files/josefin-sans-latin-400-normal.woff", bold: "@fontsource/josefin-sans/files/josefin-sans-latin-700-normal.woff" },
+  bn: { regular: "@fontsource/hind-siliguri/files/hind-siliguri-bengali-400-normal.woff", bold: "@fontsource/hind-siliguri/files/hind-siliguri-bengali-700-normal.woff" },
+  ar: { regular: "@fontsource/noto-kufi-arabic/files/noto-kufi-arabic-arabic-400-normal.woff", bold: "@fontsource/noto-kufi-arabic/files/noto-kufi-arabic-arabic-700-normal.woff" },
 };
 
 const fontCache = new Map<string, Buffer>();

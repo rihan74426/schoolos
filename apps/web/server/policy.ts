@@ -113,6 +113,18 @@ export async function saveGradingScheme(
 }
 
 /** Messaging limits and fee-reminder switch, edited on their own (same version check + before/after audit). */
+export async function updateHifzPolicy(
+  input: { pagesPerPara: number; sabqiDays: number; manzilCycleDays: number },
+  expectedVersion: number,
+  actor: Actor,
+): Promise<Fail | { ok: true; version: number }> {
+  const parsed = institutionPolicySchema.shape.hifz.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid hifz settings" };
+  const current = await getInstitutionPolicy(actor.institutionId);
+  if (!current) return { ok: false, error: "Policy not found" };
+  return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), hifz: parsed.data }, expectedVersion, actor);
+}
+
 export async function updateMessagingPolicy(
   input: { maxRecipientsPerNotice: number; feeReminder: { enabled: boolean; daysBefore: number } },
   expectedVersion: number,

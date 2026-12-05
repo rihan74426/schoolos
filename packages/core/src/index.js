@@ -18,5 +18,6 @@ export { daysLate, invoiceSummary, remainingDiscountMinor, parseFeeLines, PAYMEN
 export { EXAM_STATUSES, EXAM_TRANSITIONS, canExamTransition, SHEET_STATUSES, ENTRY_STATUSES, PASS_RULES, examStatusFromSheets, markError, maxMarksSchema, examInputSchema, markEntrySchema, saveMarksSchema, reasonSchema, sheetReturnSchema, passOverrideSchema, correctionRequestSchema, assessmentUpdateSchema, subjectInputSchema, classSubjectInputSchema, computeResult } from './exams/exam-rules.js';
 export { noticeInputSchema, noticeAudienceSchema, parseAudienceValue } from './notices/notice.js';
 export { toCsv, csvCell } from './export/csv.js';
+export { HIFZ_KINDS, HIFZ_PARAS, HIFZ_RATINGS, HIFZ_POLICY_DEFAULTS, hifzPolicySchema, hifzEntryInputSchema, hifzProgress, sabqiPlan, manzilPlan, compressPages, addDays, pageKey } from './hifz/hifz.js';
 export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate, weeksBetween, distributeMarks, planSyllabus } from './syllabus/syllabus.js';
 export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';

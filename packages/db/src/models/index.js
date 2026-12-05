@@ -31,3 +31,4 @@ export { Notice } from './Notice.js';
 export { TimetableSlot } from './TimetableSlot.js';
 export { Book } from './Book.js';
 export { Syllabus } from './Syllabus.js';
+export { HifzEntry } from './HifzEntry.js';

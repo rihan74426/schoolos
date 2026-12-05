@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hifzPolicySchema } from '../hifz/hifz.js';
 import { gradingPresets } from '../grading/grading-schemes.js';
 
 const pct = z.number().min(0).max(100);
@@ -49,6 +50,7 @@ export const institutionPolicySchema = z.object({
     // Due-date SMS: off until the school turns it on. Sent once per invoice, daysBefore the due date (0 = on the day).
     feeReminder: z.object({ enabled: z.boolean().default(false), daysBefore: z.number().int().min(0).max(14).default(3) }).default({ enabled: false, daysBefore: 3 }),
   }).default({ maxRecipientsPerNotice: 500, feeReminder: { enabled: false, daysBefore: 3 } }),
+  hifz: hifzPolicySchema.default({ pagesPerPara: 20, sabqiDays: 7, manzilCycleDays: 7 }),
   gradingSchemeKey: z.string().min(1).max(40),
 });
 

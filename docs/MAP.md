@@ -1,0 +1,75 @@
+# Project map
+
+Read this first, then open only the files for the area you touch. Rules that apply everywhere: `CLAUDE.md`. Per-domain invariants: `docs/DOMAIN-RULES.md`. Goals and plan: `docs/PROJECT.md`. What is done and open: `docs/PROGRESS.md`.
+
+## Request flow (every feature follows it)
+
+```
+page / form  →  app/**/actions.ts  (requirePermission, thin)
+             →  server/<domain>.ts (zod validate, scoped query, audit, withOptionalTransaction)
+             →  @schoolos/db models (tenantPlugin: every filter has institutionId)
+rules/maths/schemas/permissions live in @schoolos/core (no DB, no Next)
+```
+
+Downloads (PDF/CSV) and cron are `route.ts` files that call the same services.
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| `apps/web` | Next.js 16 App Router, TypeScript. `app/` routes, `server/` services (`server-only`), `components/admin` + `components/ui`, `tests/` service tests |
+| `packages/core` | Plain JS (ESM). zod schemas, permission matrix, pure rules, policy schema. `src/index.js` is the only export surface |
+| `packages/db` | Plain JS. Mongoose models in `src/models`, `tenant-plugin.js`, `connectDb`, `withOptionalTransaction` |
+| `packages/i18n` | en/bn/ar message tables (nav labels only so far) |
+| `apps/mobile` | Expo scaffold, FROZEN. Do not touch |
+| `docs/` | This map, rules, plan, progress, specs, later-scope notes |
+| `.github/workflows` | `ci.yml`, `notifications-cron.yml`, `fee-reminders-cron.yml` |
+
+## Domains → where things live
+
+Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.js`; service = `apps/web/server/<file>.ts`; routes under `apps/web/app/`.
+
+| Domain | Core | Models | Service | Routes |
+|---|---|---|---|---|
+| Auth, tenancy, roles | `permissions` | Institution, Membership, Invitation, AuditEvent | `auth.ts`, `bootstrap.ts`, `invitations.ts`, `staff.ts` | `/sign-in`, `/onboarding`, `/join/[token]`, `/admin/select-school`, `/admin/welcome`, `/api/webhooks/clerk` |
+| Policy and setup | `policy`, `setup`, `grading`, `schemas.js` | InstitutionPolicy, GradingScheme | `policy.ts`, `setup.ts`, `dashboard.ts` | `/admin/settings`, `/admin/dashboard` |
+| Structure | `structure` | AcademicYear, Campus, GradeLevel, Section, TeachingAssignment | `structure.ts` | `/admin/settings` |
+| Students, guardians | `students` | Student, Guardian, Enrollment | `students.ts` | `/admin/students`, `/admin/students/[studentId]`, `/admin/students/import` |
+| Admissions (lite) | `admissions` | Application | `admissions.ts` | `/admin/admissions` |
+| Attendance | `attendance` | AttendanceSession | `attendance.ts` | `/admin/academics/attendance` |
+| Timetable | `timetable` | TimetableSlot | `timetable.ts` | `/admin/academics/schedule` |
+| Syllabus, books | `syllabus` | Syllabus, Book | `syllabus.ts` | `/admin/academics/syllabus` |
+| Exams, marks, results | `exams` | Subject, ClassSubject, Exam, Assessment, MarkSheet, ResultSnapshot, MarkCorrection | `subjects.ts`, `exams.ts`, `results.ts` | `/admin/exams/**` |
+| Exam PDFs | | | `marksheet-export.ts`, `exam-documents.ts`, `pdf/` | `/admin/exams/[examId]/{marksheet,admit-cards,routine}` |
+| Fees | `fees`, `export` | FeePlan, Invoice, Payment, Counter | `fees.ts`, `invoices.ts` | `/admin/finance/fees/**` |
+| Messaging | `messaging`, `notices` | MessagingChannel, NotificationJob, Notice | `messaging.ts`, `messaging/`, `notifications.ts`, `notices.ts`, `fee-reminders.ts`, `cron-auth.ts` | `/admin/communications/**`, `/api/cron/*` |
+| Hifz | `hifz` | HifzEntry | `hifz.ts` | `/admin/hifz/**` |
+| Guardian portal | | | `guardian.ts` | `/guardian`, `/guardian/[studentId]` |
+| Deferred stubs | `hostel`, `ranking`, `scheduling` | | | `/admin/hostel`, `/admin/reports`, `/admin/academics/grading` (ComingSoon) |
+
+Other helpers: `server/dates.ts` (`todayInDhaka`, `isRealSchoolDate`), `server/origin.ts`, `components/admin/action-form.tsx` (form + `{ok,message}` state), `admin-shell.tsx` (nav; each item has a permission), `timetable-grid.tsx`, `session-buttons.tsx`.
+
+## Permissions
+
+All in `packages/core/src/permissions/permissions.js` (`permissionMatrix`, `can(role, action)`). Roles: OWNER, ADMIN, PRINCIPAL, VICE_PRINCIPAL (leadership), ACADEMIC_COORDINATOR, TEACHER, ACCOUNTS, GUARDIAN, STUDENT. A test asserts GUARDIAN holds no admin permission. Teachers are limited by `TeachingAssignment`, not by the matrix alone.
+
+## Policy (data, not code)
+
+`InstitutionPolicy.policy` blocks: `attendance`, `fees`, `hostel`, `ranking`, `calendar` (`weekendDays`, `periodsPerDay`), `messaging` (`maxRecipientsPerNotice`, `feeReminder`), `hifz` (`pagesPerPara`, `sabqiDays`, `manzilCycleDays`), `gradingSchemeKey`. Schema: `packages/core/src/policy/institution-policy.js`. Updaters in `server/policy.ts` are versioned and audited. A policy saved before a block existed falls back to schema defaults.
+
+## Add a feature: checklist
+
+1. Branch off the current stack head (`CLAUDE.md` workflow).
+2. Core: schema + pure rules + tests; export from `packages/core/src/index.js`; add permission keys.
+3. DB: model with `tenantPlugin`, unique/partial indexes for every "only once" rule; export from `models/index.js`.
+4. Service: zod parse → scoped lookups of every related id → guarded writes → `AuditEvent` in the same `withOptionalTransaction`.
+5. Action (permission) and page; nav item + i18n label if it is a top-level page; `ComingSoon` removal.
+6. Tests: pure ones in core; service tests in `apps/web/tests` must cover school isolation, role denial, bad/operator ids, and the race the index guards.
+7. PDF route? register it in `next.config.mjs` `outputFileTracingIncludes`.
+8. Typecheck + lint + tests; update `docs/PROGRESS.md`, this map if you added a model/route/service, `docs/DOMAIN-RULES.md` for new invariants.
+
+## Tests
+
+- `pnpm --filter @schoolos/core test` (pure, runs anywhere).
+- Web non-DB tests (PDF render, crypto, cron-route) run anywhere; DB service tests use `mongodb-memory-server` and need a downloaded Mongo binary, so they run in CI only when the sandbox has no network.
+- `apps/web/tests/server-only-stub.ts` lets services import `server-only` under vitest.

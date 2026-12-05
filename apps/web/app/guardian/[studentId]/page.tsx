@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { dataTable, tableWrap } from "@/lib/form-classes";
 import { requireGuardian } from "@/server/auth";
-import { getChildAttendance, getChildInvoices, getChildResults, getChildTimetable } from "@/server/guardian";
+import { getChildAttendance, getChildInvoices, getChildHifz, getChildResults, getChildTimetable } from "@/server/guardian";
 import { TimetableGrid } from "@/components/admin/timetable-grid";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +16,14 @@ export default async function ChildPage(props: { params: Promise<{ studentId: st
   const { studentId } = await props.params;
   await connectDb();
   const actor = await requireGuardian();
-  const [attendance, invoices, results, timetable] = await Promise.all([
+  const [attendance, invoices, results, timetable, hifz] = await Promise.all([
     getChildAttendance(actor, studentId),
     getChildInvoices(actor, studentId),
     getChildResults(actor, studentId),
     getChildTimetable(actor, studentId),
+    getChildHifz(actor, studentId),
   ]);
-  if (!attendance || !invoices || !results || !timetable) notFound(); // not your child, or not found: same answer
+  if (!attendance || !invoices || !results || !timetable || !hifz) notFound(); // not your child, or not found: same answer
 
   return (
     <main className="mx-auto grid max-w-2xl gap-4 p-4 md:p-8">
@@ -32,6 +33,18 @@ export default async function ChildPage(props: { params: Promise<{ studentId: st
         <Card>
           <h2>Timetable</h2>
           <TimetableGrid shape={timetable.shape} slots={timetable.slots} />
+        </Card>
+      ) : null}
+
+      {hifz.recent.length ? (
+        <Card>
+          <h2>Hifz</h2>
+          <p className="m-0 mb-2 text-sm text-fg-muted">{hifz.pagesMemorized} pages memorized · {hifz.parasCompleted} paras complete{hifz.last ? ` · latest: para ${hifz.last.para}, page ${hifz.last.page}` : ""}</p>
+          <ul className="m-0 grid list-none gap-1 p-0 text-sm">
+            {hifz.recent.slice(0, 10).map((r, i) => (
+              <li key={i}>{r.date} · {r.kind === "SABAQ" ? "Sabaq" : r.kind === "SABQI" ? "Sabqi" : "Manzil"} · para {r.para}, {r.fromPage === r.toPage ? `page ${r.fromPage}` : `pages ${r.fromPage}–${r.toPage}`}{r.mistakes !== null ? ` · ${r.mistakes} mistakes` : ""}{r.rating ? ` · ${r.rating[0] + r.rating.slice(1).toLowerCase()}` : ""}</li>
+            ))}
+          </ul>
         </Card>
       ) : null}
 

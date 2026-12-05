@@ -1,10 +1,11 @@
 import "server-only";
 import { isObjectIdOrHexString } from "mongoose";
-import { invoiceSummary } from "@schoolos/core";
+import { hifzProgress, invoiceSummary } from "@schoolos/core";
 import type { ClientSession } from "mongoose";
-import { AttendanceSession, AuditEvent, Exam, Guardian, GradeLevel, Invoice, Notice, ResultSnapshot, Section, Student, withOptionalTransaction } from "@schoolos/db";
+import { AttendanceSession, AuditEvent, Exam, Guardian, HifzEntry, GradeLevel, Invoice, Notice, ResultSnapshot, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
+import { hifzSettings } from "./hifz";
 import { getTimetableForSection } from "./timetable";
 import type { Actor } from "./auth";
 
@@ -180,4 +181,26 @@ export async function getChildTimetable(actor: Actor, studentId: string) {
   if (!t) return { shape: null, slots: [] };
   // Parents see subject and teacher name only.
   return { shape: t.shape, slots: t.slots.map(({ weekday, period, subject, teacher }) => ({ weekday, period, subject, teacher })) };
+}
+
+/**
+ * Hifz progress and the latest register rows for the guardian's own child. Teacher notes never leave:
+ * only date, kind, where, mistakes and quality. Progress counts SABAQ pages only (same rule as staff).
+ */
+export async function getChildHifz(actor: Actor, studentId: string) {
+  const id = await ownChild(actor, studentId);
+  if (!id) return null;
+  const { institutionId } = actor;
+  const [settings, sabaq, recent] = await Promise.all([
+    hifzSettings(institutionId),
+    HifzEntry.find({ institutionId, studentId: id, kind: "SABAQ" }, "date para fromPage toPage").limit(3000).lean() as unknown as Promise<Array<{ date: string; para: number; fromPage: number; toPage: number }>>,
+    HifzEntry.find({ institutionId, studentId: id }, "date kind para fromPage toPage mistakes rating").sort({ date: -1, createdAt: -1 }).limit(30).lean() as unknown as Promise<Array<{ date: string; kind: string; para: number; fromPage: number; toPage: number; mistakes?: number; rating?: string }>>,
+  ]);
+  const p = hifzProgress(sabaq, settings.pagesPerPara);
+  return {
+    pagesMemorized: p.pagesMemorized,
+    parasCompleted: p.completedParas.length,
+    last: p.last,
+    recent: recent.map((r) => ({ date: r.date, kind: r.kind, para: r.para, fromPage: r.fromPage, toPage: r.toPage, mistakes: r.mistakes ?? null, rating: r.rating ?? "" })),
+  };
 }

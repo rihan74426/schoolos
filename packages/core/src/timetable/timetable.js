@@ -15,6 +15,7 @@ export const timetableSlotInputSchema = z.object({
   period: z.number().int().min(1).max(12),
   subjectId: objectId,
   teacherMembershipId: objectId.optional(), // must hold an active assignment for this section and subject
+  joint: z.boolean().optional(), // same teacher and subject taught to several sections at once (needs a teacher)
 });
 
 export const timetableSlotKeySchema = timetableSlotInputSchema.pick({ sectionId: true, weekday: true, period: true });

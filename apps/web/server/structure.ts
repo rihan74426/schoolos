@@ -4,6 +4,7 @@ import type { ClientSession } from "mongoose";
 import {
   academicYearInputSchema,
   gradeLevelInputSchema,
+  gradeLevelDepartmentSchema,
   sectionInputSchema,
   teachingAssignmentInputSchema,
 } from "@schoolos/core";
@@ -58,7 +59,7 @@ export async function listStructure(institutionId: unknown) {
   ]);
   return { years, gradeLevels, sections, assignments, teachers } as unknown as {
     years: Array<{ _id: unknown; name: string; startsOn: string; endsOn: string; isCurrent: boolean }>;
-    gradeLevels: Array<{ _id: unknown; name: string; sortOrder: number }>;
+    gradeLevels: Array<{ _id: unknown; name: string; sortOrder: number; department?: string }>;
     sections: Array<{ _id: unknown; name: string; gradeLevelId: unknown; academicYearId: unknown }>;
     assignments: Array<{ _id: unknown; membershipId: unknown; sectionId: unknown; subjectId?: unknown }>;
     teachers: Array<{ _id: unknown; clerkUserId: string }>;
@@ -126,6 +127,23 @@ export async function createGradeLevel(input: unknown, actor: Actor): Promise<Ok
     if (isDuplicate(e)) return { ok: false, error: DUPLICATE };
     throw e;
   }
+}
+
+/** Set or clear the department a class belongs to (used to group routines). Before/after audited. */
+export async function setGradeLevelDepartment(input: unknown, actor: Actor): Promise<Ok | Fail> {
+  const parsed = gradeLevelDepartmentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid department" };
+  const { gradeLevelId, department } = parsed.data;
+  return withOptionalTransaction(async (txn: ClientSession | null) => {
+    const before = (await GradeLevel.findOneAndUpdate(
+      { _id: gradeLevelId, institutionId: actor.institutionId },
+      department ? { $set: { department } } : { $unset: { department: "" } },
+      { new: false, ...(txn ? { session: txn } : {}) },
+    ).lean()) as unknown as { department?: string } | null;
+    if (!before) return { ok: false as const, error: "Class not found" };
+    await audit(actor, "GRADE_LEVEL_DEPARTMENT_SET", "GradeLevel", gradeLevelId, { before: before.department ?? null, after: department || null }, txn);
+    return { ok: true as const, id: gradeLevelId };
+  });
 }
 
 export async function createSection(input: unknown, actor: Actor): Promise<Ok | Fail> {

@@ -8,6 +8,7 @@ import {
   assignTeacher,
   createAcademicYear,
   createGradeLevel,
+  setGradeLevelDepartment,
   createSection,
   endTeacherAssignment,
   setCurrentAcademicYear,
@@ -73,8 +74,12 @@ export async function setCurrentYearAction(_: FormState, fd: FormData) {
 
 export async function createGradeLevelAction(_: FormState, fd: FormData) {
   return run("structure:write", (actor) => createGradeLevel({
-    name: text(fd, "name"), sortOrder: Number(fd.get("sortOrder") || 0),
+    name: text(fd, "name"), sortOrder: Number(fd.get("sortOrder") || 0), department: text(fd, "department") || undefined,
   }, actor), "Grade level added");
+}
+
+export async function setDepartmentAction(_: FormState, fd: FormData) {
+  return run("structure:write", (actor) => setGradeLevelDepartment({ gradeLevelId: text(fd, "gradeLevelId"), department: text(fd, "department") }, actor), "Department saved");
 }
 
 export async function createSectionAction(_: FormState, fd: FormData) {

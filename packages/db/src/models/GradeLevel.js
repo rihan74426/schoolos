@@ -4,6 +4,7 @@ import { tenantPlugin } from '../tenant-plugin.js';
 const schema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   sortOrder: { type: Number, default: 0 },
+  department: { type: String, trim: true },
   status: { type: String, enum: ['DRAFT', 'ACTIVE', 'ARCHIVED'], default: 'ACTIVE' },
 }, { timestamps: true });
 

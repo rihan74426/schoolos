@@ -22,4 +22,9 @@ describe('timetable rules', () => {
     expect(g.get('1:2')).toMatchObject({ x: 'a' });
     expect(g.get('2:2')).toBeUndefined();
   });
+
+  it('accepts a joint flag', () => {
+    expect(timetableSlotInputSchema.safeParse({ ...base, teacherMembershipId: hex, joint: true }).success).toBe(true);
+    expect(timetableSlotInputSchema.safeParse({ ...base, joint: 'yes' }).success).toBe(false);
+  });
 });

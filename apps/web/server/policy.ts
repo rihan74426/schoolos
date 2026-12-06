@@ -8,6 +8,7 @@ import {
   AuditEvent,
   GradingScheme,
   InstitutionPolicy,
+  TimetableSlot,
   withOptionalTransaction,
 } from "@schoolos/db";
 import type { Actor } from "./auth";
@@ -110,6 +111,22 @@ export async function saveGradingScheme(
     );
   });
   return { ok: true, key: scheme.key };
+}
+
+/** Periods per day and optional period times (printed on routines). Cannot shrink below a period already in use. */
+export async function updateCalendarPolicy(
+  input: { periodsPerDay: number; periodTimes: string[] },
+  expectedVersion: number,
+  actor: Actor,
+): Promise<Fail | { ok: true; version: number }> {
+  const current = await getInstitutionPolicy(actor.institutionId);
+  if (!current) return { ok: false, error: "Policy not found" };
+  const calendar = { ...((current.policy as { calendar?: Record<string, unknown> }).calendar ?? {}), ...input };
+  const parsed = institutionPolicySchema.shape.calendar.safeParse(calendar);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid calendar settings" };
+  const last = (await TimetableSlot.findOne({ institutionId: actor.institutionId }).sort({ period: -1 }).select("period").lean()) as unknown as { period: number } | null;
+  if (last && parsed.data.periodsPerDay < last.period) return { ok: false, error: `Period ${last.period} is already in the timetable. Clear it before reducing periods.` };
+  return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), calendar: parsed.data }, expectedVersion, actor);
 }
 
 /** Hifz units (pages per para, sabqi window, manzil cycle), edited on their own (version check + before/after audit). */

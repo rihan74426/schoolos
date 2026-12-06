@@ -10,15 +10,17 @@ const schema = new mongoose.Schema({
   period: { type: Number, required: true, min: 1, max: 12 },
   subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
   teacherMembershipId: { type: mongoose.Schema.Types.ObjectId, ref: 'Membership' },
+  // Joint class: one teacher, one subject, several sections at the same time (common in madrasas). Always stored explicitly.
+  joint: { type: Boolean, default: false },
 }, { timestamps: true });
 
 schema.plugin(tenantPlugin);
 // A section has one subject per weekday+period.
 schema.index({ institutionId: 1, sectionId: 1, weekday: 1, period: 1 }, { unique: true });
-// A teacher cannot be in two sections at the same time.
+// A teacher cannot be in two sections at the same time, except joint classes (the service checks those).
 schema.index(
   { institutionId: 1, academicYearId: 1, teacherMembershipId: 1, weekday: 1, period: 1 },
-  { unique: true, partialFilterExpression: { teacherMembershipId: { $type: 'objectId' } } },
+  { unique: true, partialFilterExpression: { teacherMembershipId: { $type: 'objectId' }, joint: false } },
 );
 
 export const TimetableSlot = mongoose.models.TimetableSlot || mongoose.model('TimetableSlot', schema);

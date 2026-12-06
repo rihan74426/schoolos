@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AuditEvent, Guardian, InstitutionPolicy, Section, Staff, Student, Subject, TeachingAssignment, TimetableSlot } from "@schoolos/db";
+import { AcademicYear, AuditEvent, Guardian, InstitutionPolicy, Section, Staff, Student, Subject, TeachingAssignment, TimetableSlot } from "@schoolos/db";
 import { clearSlot, getMyTimetable, getSectionTimetable, setSlot } from "@/server/timetable";
 import { getChildTimetable } from "@/server/guardian";
 
@@ -43,7 +43,7 @@ describe("setSlot", () => {
   });
   it("blocks a teacher in two sections at once, but allows other times", async () => {
     expect(await setSlot(base(), admin)).toEqual({ ok: true });
-    expect(await setSlot(base({ sectionId: String(s2) }), admin)).toMatchObject({ ok: false, error: "That teacher already has a class at that time" });
+    expect(await setSlot(base({ sectionId: String(s2) }), admin)).toMatchObject({ ok: false, error: expect.stringContaining("already has a class at that time") });
     expect(await setSlot(base({ sectionId: String(s2), period: 2 }), admin)).toEqual({ ok: true });
   });
   it("enforces weekend, period count, and policy data", async () => {
@@ -95,5 +95,51 @@ describe("routine pdf scope", () => {
     const { exportClassRoutinePdf } = await import("@/server/routine-documents");
     expect(await exportClassRoutinePdf({ ...admin, institutionId: other }, String(s1))).toMatchObject({ ok: false, error: "Section not found" });
     expect(await exportClassRoutinePdf(admin, "not-an-id")).toMatchObject({ ok: false, error: "Section not found" });
+  });
+});
+
+describe("joint classes", () => {
+  const joint = (o: Record<string, unknown> = {}) => base({ joint: true, ...o });
+  it("lets one teacher take the same subject in two sections together, and nothing else", async () => {
+    await TimetableSlot.collection.deleteMany({});
+    expect(await setSlot(joint({ weekday: 2, period: 3 }), admin)).toEqual({ ok: true });
+    // A plain slot in another section at the same time is still a clash.
+    expect(await setSlot(base({ sectionId: String(s2), weekday: 2, period: 3 }), admin)).toMatchObject({ ok: false });
+    expect(await setSlot(joint({ sectionId: String(s2), weekday: 2, period: 3 }), admin)).toEqual({ ok: true });
+    const rows = await TimetableSlot.find({ institutionId: school, weekday: 2, period: 3 }).lean();
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.joint === true)).toBe(true);
+  });
+  it("rejects a joint partner with a different subject or a plain slot already there", async () => {
+    await TimetableSlot.collection.deleteMany({});
+    expect(await setSlot(base({ weekday: 3, period: 1 }), admin)).toEqual({ ok: true }); // plain, s1
+    expect(await setSlot(joint({ sectionId: String(s2), weekday: 3, period: 1 }), admin)).toMatchObject({ ok: false });
+  });
+  it("ignores joint when there is no teacher", async () => {
+    await TimetableSlot.collection.deleteMany({});
+    expect(await setSlot({ sectionId: String(s1), weekday: 0, period: 1, subjectId: String(math), joint: true }, admin)).toEqual({ ok: true });
+    const one = (await TimetableSlot.findOne({ institutionId: school, weekday: 0, period: 1 }).lean()) as unknown as { joint?: boolean } | null;
+    expect(one?.joint).toBe(false);
+  });
+});
+
+describe("routine pdf exports", () => {
+  it("builds the three documents for the current year and refuses other roles", async () => {
+    const { exportClassRoutinePdf, exportDepartmentRoutinePdf, exportTeacherRoutinePdf } = await import("@/server/routine-documents");
+    await TimetableSlot.collection.deleteMany({});
+    await AcademicYear.create({ _id: year, institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true, status: "ACTIVE" });
+    await setSlot(base({ weekday: 1, period: 1 }), admin);
+    await setSlot(base({ weekday: 2, period: 1 }), admin);
+    const isPdf = (r: { ok: boolean; pdf?: Buffer }) => r.ok && r.pdf?.subarray(0, 5).toString() === "%PDF-";
+    expect(isPdf(await exportClassRoutinePdf(admin, "all", "2026-12-01"))).toBe(true);
+    expect(isPdf(await exportClassRoutinePdf(admin, String(s1)))).toBe(true);
+    expect(isPdf(await exportTeacherRoutinePdf(admin))).toBe(true);
+    expect(isPdf(await exportTeacherRoutinePdf(admin, String(teacherA)))).toBe(true);
+    expect(isPdf(await exportTeacherRoutinePdf({ membershipId: teacherA, institutionId: school, role: "TEACHER" }))).toBe(true);
+    expect(isPdf(await exportDepartmentRoutinePdf(admin, "all"))).toBe(true);
+    expect(await exportDepartmentRoutinePdf({ ...admin, role: "TEACHER" }, "all")).toMatchObject({ ok: false });
+    expect(await exportDepartmentRoutinePdf(admin, "nope")).toMatchObject({ ok: false, error: "Department not found" });
+    // Another school sees nothing of this one.
+    expect(await exportClassRoutinePdf({ ...admin, institutionId: other }, "all")).toMatchObject({ ok: false });
   });
 });

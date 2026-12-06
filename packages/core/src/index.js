@@ -8,7 +8,7 @@ export * from './schemas.js';
 export { gradingPresets, gradingSchemeSchema, gradeBandSchema, validateGradingScheme, percentOf, gradeFor, gradeMarks } from './grading/grading-schemes.js';
 export { feePolicySchema, institutionPolicySchema, policyPresets, buildInitialPolicy, lateFeeFromPolicy, attendanceStanding } from './policy/institution-policy.js';
 export { ROLES, permissionMatrix, can, rolesFor, invitableRoles, STAFF_PROFILE_ROLES } from './permissions/permissions.js';
-export { academicYearInputSchema, gradeLevelInputSchema, sectionInputSchema, teachingAssignmentInputSchema, parseBandLines } from './structure/structure-schemas.js';
+export { academicYearInputSchema, gradeLevelInputSchema, gradeLevelDepartmentSchema, sectionInputSchema, teachingAssignmentInputSchema, parseBandLines } from './structure/structure-schemas.js';
 export { setupProgress, setupStepDefs } from './setup/setup-progress.js';
 export { staffProfileInputSchema, normalizeBdPhone } from './staff/staff-profile.js';
 export { guardianInputSchema, studentInputSchema, enrollmentInputSchema, studentUpdateSchema, studentStatusSchema, guardianLinkInputSchema, parseCsv, validateStudentImport, IMPORT_COLUMNS, IMPORT_TEMPLATE, MAX_IMPORT_ROWS } from './students/student-schemas.js';

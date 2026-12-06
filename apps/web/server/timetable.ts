@@ -53,16 +53,20 @@ export async function getSectionTimetable(institutionId: unknown, sectionId: str
   return { shape: await timetableShape(institutionId), slots: await decorate(institutionId, rows) };
 }
 
-/** A teacher's own week across sections. Scoped to the actor's membership, never a client-supplied id. */
-export async function getMyTimetable(actor: Actor) {
-  const { institutionId } = actor;
-  const rows = (await TimetableSlot.find({ institutionId, teacherMembershipId: actor.membershipId }).lean()) as unknown as SlotRow[];
-  const sectionIds = [...new Set(rows.map((r) => String(r.sectionId)))];
-  const sections = sectionIds.length ? ((await Section.find({ institutionId, _id: { $in: sectionIds } }).lean()) as unknown as Array<{ _id: unknown; name: string; gradeLevelId: unknown; academicYearId: unknown }>) : [];
+/** One teacher's week, optionally limited to some sections (e.g. the current year). Always scoped by institution. */
+export async function getTeacherTimetable(institutionId: unknown, membershipId: unknown, sectionIds?: string[]) {
+  const rows = (await TimetableSlot.find({ institutionId, teacherMembershipId: membershipId, ...(sectionIds ? { sectionId: { $in: sectionIds } } : {}) }).lean()) as unknown as SlotRow[];
+  const used = [...new Set(rows.map((r) => String(r.sectionId)))];
+  const sections = used.length ? ((await Section.find({ institutionId, _id: { $in: used } }).lean()) as unknown as Array<{ _id: unknown; name: string; gradeLevelId: unknown; academicYearId: unknown }>) : [];
   const levels = sections.length ? ((await GradeLevel.find({ institutionId, _id: { $in: sections.map((s) => s.gradeLevelId) } }).lean()) as unknown as Array<{ _id: unknown; name: string }>) : [];
   const lvl = new Map(levels.map((l) => [String(l._id), l.name]));
   const label = new Map(sections.map((s) => [String(s._id), `${lvl.get(String(s.gradeLevelId)) ?? "Class"} – ${s.name}`]));
   return { shape: await timetableShape(institutionId), slots: await decorate(institutionId, rows, (r) => ({ section: label.get(String(r.sectionId)) ?? "—" })) };
+}
+
+/** A teacher's own week across sections. Scoped to the actor's membership, never a client-supplied id. */
+export async function getMyTimetable(actor: Actor) {
+  return getTeacherTimetable(actor.institutionId, actor.membershipId);
 }
 
 /** Parent view of their own child's section. The caller must have passed the guardian ownChild gate. */

@@ -83,3 +83,17 @@ describe("reads", () => {
     expect(await getChildTimetable({ ...g, membershipId: oid() }, String(kid))).toBeNull();
   });
 });
+
+describe("routine pdf scope", () => {
+  const teacher = { membershipId: teacherA, institutionId: school, role: "TEACHER" };
+  it("teachers cannot download class routines or another teacher's routine", async () => {
+    const { exportClassRoutinePdf, exportTeacherRoutinePdf } = await import("@/server/routine-documents");
+    expect(await exportClassRoutinePdf(teacher, "all")).toMatchObject({ ok: false });
+    expect(await exportTeacherRoutinePdf(teacher, String(teacherB))).toMatchObject({ ok: false, error: "Teachers can download only their own routine" });
+  });
+  it("other schools' sections and bad ids are not found", async () => {
+    const { exportClassRoutinePdf } = await import("@/server/routine-documents");
+    expect(await exportClassRoutinePdf({ ...admin, institutionId: other }, String(s1))).toMatchObject({ ok: false, error: "Section not found" });
+    expect(await exportClassRoutinePdf(admin, "not-an-id")).toMatchObject({ ok: false, error: "Section not found" });
+  });
+});

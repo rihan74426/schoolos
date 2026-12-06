@@ -23,7 +23,7 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
   // Teachers see their own week. Everyone else with structure:read picks a section.
   if (actor.role === "TEACHER") {
     const mine = await getMyTimetable(actor);
-    return <>{heading}<Card>{mine.slots.length ? <TimetableGrid shape={mine.shape} slots={mine.slots} /> : <p className="m-0 text-sm text-fg-muted">No periods are scheduled for you yet.</p>}</Card></>;
+    return <>{heading}<Card>{mine.slots.length ? <><TimetableGrid shape={mine.shape} slots={mine.slots} /><p className="mb-0 mt-3 text-sm"><a className="font-semibold text-brand" href="/admin/academics/schedule/teacher-pdf">Download my routine (PDF)</a></p></> : <p className="m-0 text-sm text-fg-muted">No periods are scheduled for you yet.</p>}</Card></>;
   }
 
   const sections = await listCurrentSections(actor);
@@ -43,6 +43,11 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
           </label>
           <Button type="submit">Open</Button>
         </form>
+        <p className="mb-0 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {chosen ? <a className="font-semibold text-brand" href={`/admin/academics/schedule/class-pdf?section=${chosen}`}>This class (PDF)</a> : null}
+          <a className="font-semibold text-brand" href="/admin/academics/schedule/class-pdf?section=all">All classes (PDF)</a>
+          <a className="font-semibold text-brand" href="/admin/academics/schedule/teacher-pdf?teacher=all">All teachers (PDF)</a>
+        </p>
       </Card>
       {tt ? (
         <>

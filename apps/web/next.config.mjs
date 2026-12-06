@@ -10,9 +10,10 @@ const nextConfig = {
   transpilePackages: ["@schoolos/core", "@schoolos/i18n"],
   serverExternalPackages: ["@schoolos/db", "mongoose", "mongodb", "pdfkit"],
   // PDF fonts are read from disk at runtime, so they must be traced into the serverless bundle.
-  outputFileTracingIncludes: Object.fromEntries(
-    ["marksheet", "routine", "admit-cards"].map((doc) => [`/admin/exams/[examId]/${doc}`, pdfFonts]),
-  ),
+  outputFileTracingIncludes: Object.fromEntries([
+    ...["marksheet", "routine", "admit-cards"].map((doc) => [`/admin/exams/[examId]/${doc}`, pdfFonts]),
+    ...["class-pdf", "teacher-pdf"].map((doc) => [`/admin/academics/schedule/${doc}`, pdfFonts]),
+  ]),
 };
 
 export default nextConfig;

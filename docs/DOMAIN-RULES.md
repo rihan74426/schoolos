@@ -43,6 +43,7 @@ Detailed invariants per domain. Read only the section for the area you are touch
 
 ## Syllabus and books
 
+- **Routine PDFs**: `GET /admin/academics/schedule/class-pdf?section=<id|all>` and `teacher-pdf[?teacher=<membershipId|all>]` (`server/routine-documents.ts`, landscape page per section/teacher via `pdf/week-grid.ts`). Current-year ACTIVE sections only. Teachers get only their own teacher routine (another id is refused) and no class routine. No student data, not audited. Max 80 sheets.
 - **Syllabus**: `Syllabus` (one per current year × class × subject; chapters `{title, periods}`, dates inside the year, `periodsPerWeek`, optional `totalMarks`) and `Book` (per class × subject). The subject must be mapped to the class (`ClassSubject`). The weekly plan is never stored: core `planSyllabus` lays chapters across `weeksBetween` and `distributeMarks` splits marks (largest remainder, sums exact); a plan that does not fit is saved and flagged with a shortfall. `syllabus:write` = leadership + ACADEMIC_COORDINATOR; read `structure:read`. Audit `SYLLABUS_SAVED`, `BOOK_ADDED`. No model calls; any AI wording must sit on top of this planner as a human-approved draft.
 
 ## PDF documents

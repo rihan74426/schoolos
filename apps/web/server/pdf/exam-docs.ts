@@ -1,16 +1,16 @@
 import "server-only";
-import { cell, finish, newPdf, pageNumbers } from "./kit";
+import { cell, finish, newPdf, pageNumbers, topLogo, type PdfLogo } from "./kit";
 import { labelsFor, weekdayOf } from "./labels";
 
 export type Paper = { section: string; subject: string; maxMarks: number; date: string | null };
-type Head = { school: string; examName: string; term?: string; className: string; locale?: string };
+type Head = { school: string; examName: string; term?: string; className: string; locale?: string; logo?: PdfLogo };
 
 const examLine = (h: Head) => `${h.examName}${h.term ? ` (${h.term})` : ""} · ${h.className}`;
 
 /** Exam routine: one row per subject and date; sections that share a paper are merged ("All" when every section). */
 export async function renderRoutine(h: Head & { papers: Paper[]; sectionCount: number }): Promise<Buffer> {
   const L = labelsFor(h.locale);
-  const doc = newPdf({ margin: 36 });
+  const doc = newPdf({ margin: 36, logo: h.logo });
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
   const bottom = doc.page.height - doc.page.margins.bottom - 14;
@@ -26,6 +26,7 @@ export async function renderRoutine(h: Head & { papers: Paper[]; sectionCount: n
 
   const header = (): number => {
     let y = doc.page.margins.top;
+    topLogo(doc, left, y, 40);
     cell(doc, h.school, left, y, usable, { size: 16, weight: "bold", align: "center" }); y += 22;
     cell(doc, L.routine, left, y, usable, { size: 12, weight: "bold", align: "center" }); y += 17;
     cell(doc, examLine(h), left, y, usable, { size: 10, align: "center" }); y += 24;
@@ -54,7 +55,7 @@ export type AdmitStudent = { name: string; roll: string; section: string; papers
 /** Admit cards, two per A4 page with a cut line. Each card lists the papers of the student's own section. */
 export async function renderAdmitCards(h: Head & { students: AdmitStudent[] }): Promise<Buffer> {
   const L = labelsFor(h.locale);
-  const doc = newPdf({ margin: 30 });
+  const doc = newPdf({ margin: 30, logo: h.logo });
   const left = doc.page.margins.left;
   const w = doc.page.width - left - doc.page.margins.right;
   const cardH = (doc.page.height - doc.page.margins.top - doc.page.margins.bottom - 16) / 2;
@@ -64,6 +65,7 @@ export async function renderAdmitCards(h: Head & { students: AdmitStudent[] }): 
     doc.save().lineWidth(0.8).rect(left, top, w, cardH).stroke("#444").restore();
     const x = left + 12, iw = w - 24;
     let y = top + 10;
+    topLogo(doc, x, y, 30);
     cell(doc, h.school, x, y, iw, { size: 14, weight: "bold", align: "center" }); y += 19;
     cell(doc, `${L.admitCard} — ${examLine(h)}`, x, y, iw, { size: 9.5, weight: "bold", align: "center" }); y += 22;
     cell(doc, `${L.name}: ${s.name}`, x, y, iw * 0.62, { size: 10, weight: "bold" });

@@ -129,6 +129,19 @@ export async function updateCalendarPolicy(
   return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), calendar: parsed.data }, expectedVersion, actor);
 }
 
+/** Default logo placement on printed documents (before/after audited like other policy). */
+export async function updateBrandingPolicy(
+  input: { logoPlacement: string },
+  expectedVersion: number,
+  actor: Actor,
+): Promise<Fail | { ok: true; version: number }> {
+  const parsed = institutionPolicySchema.shape.branding.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Choose a placement" };
+  const current = await getInstitutionPolicy(actor.institutionId);
+  if (!current) return { ok: false, error: "Policy not found" };
+  return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), branding: parsed.data }, expectedVersion, actor);
+}
+
 /** Hifz units (pages per para, sabqi window, manzil cycle), edited on their own (version check + before/after audit). */
 export async function updateHifzPolicy(
   input: { pagesPerPara: number; sabqiDays: number; manzilCycleDays: number },

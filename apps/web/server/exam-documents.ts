@@ -4,6 +4,7 @@ import { can } from "@schoolos/core";
 import { Assessment, AuditEvent, Exam, GradeLevel, Institution, Section, Student, Subject } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { visibleSectionIds } from "./results";
+import { resolveLogo } from "./logo";
 import { renderAdmitCards, renderRoutine, type Paper } from "./pdf/exam-docs";
 
 type Fail = { ok: false; error: string };
@@ -39,16 +40,16 @@ async function loadExam(actor: Actor, examId: string, section?: string) {
 }
 
 /** Exam routine PDF. Holds no student data, so it is not audited. */
-export async function exportRoutinePdf(actor: Actor, examId: string, section?: string): Promise<Fail | { ok: true; pdf: Buffer }> {
+export async function exportRoutinePdf(actor: Actor, examId: string, section?: string, logo?: string): Promise<Fail | { ok: true; pdf: Buffer }> {
   const d = await loadExam(actor, examId, section);
   if (!d.ok) return d;
   const sectionCount = new Set(d.papers.map((p) => p.sectionId)).size;
   const papers: Paper[] = d.papers.map(({ section: s, subject, maxMarks, date }) => ({ section: s, subject, maxMarks, date }));
-  return { ok: true, pdf: await renderRoutine({ ...d.head, papers, sectionCount }) };
+  return { ok: true, pdf: await renderRoutine({ ...d.head, logo: await resolveLogo(actor.institutionId, logo), papers, sectionCount }) };
 }
 
 /** Admit cards for ACTIVE students in the visible sections that have papers. Contains student names: audited. */
-export async function exportAdmitCardsPdf(actor: Actor, examId: string, section?: string): Promise<Fail | { ok: true; pdf: Buffer; students: number }> {
+export async function exportAdmitCardsPdf(actor: Actor, examId: string, section?: string, logo?: string): Promise<Fail | { ok: true; pdf: Buffer; students: number }> {
   const d = await loadExam(actor, examId, section);
   if (!d.ok) return d;
   const { institutionId } = actor;
@@ -61,7 +62,7 @@ export async function exportAdmitCardsPdf(actor: Actor, examId: string, section?
   const students = kids
     .map((k) => ({ name: fullName(k), roll: k.studentNumber, section: secName.get(String(k.sectionId)) as string, papers: [...(bySection.get(String(k.sectionId)) ?? [])].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.subject.localeCompare(b.subject)).map((p) => ({ subject: p.subject, date: p.date })) }))
     .sort((a, b) => a.section.localeCompare(b.section) || a.roll.localeCompare(b.roll, undefined, { numeric: true }));
-  const pdf = await renderAdmitCards({ ...d.head, students });
+  const pdf = await renderAdmitCards({ ...d.head, logo: await resolveLogo(actor.institutionId, logo), students });
   await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "ADMIT_CARDS_EXPORTED", entityType: "Exam", entityId: examId, metadata: { section: section ?? null, students: students.length } });
   return { ok: true, pdf, students: students.length };
 }

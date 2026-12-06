@@ -68,11 +68,36 @@ export function scriptRuns(text: string): Array<{ script: Script; text: string }
 }
 
 export type Pdf = PDFKit.PDFDocument;
+/** Institution logo for one document. TOP = small mark in the header, WATERMARK = faint centred mark, BOTH = each. */
+export type PdfLogo = { bytes: Buffer; placement: "NONE" | "TOP" | "WATERMARK" | "BOTH" };
+const logos = new WeakMap<Pdf, PdfLogo>();
 
-export function newPdf(opts: { landscape?: boolean; margin?: number } = {}): Pdf {
+function watermark(doc: Pdf, logo: PdfLogo) {
+  try {
+    const side = Math.min(doc.page.width, doc.page.height) * 0.55;
+    doc.save().opacity(0.07).image(logo.bytes, (doc.page.width - side) / 2, (doc.page.height - side) / 2, { fit: [side, side], align: "center", valign: "center" }).restore();
+  } catch { /* an unreadable image must never break a document */ }
+}
+
+/** Header logo at the given spot (no-op unless the placement includes TOP). Call once per header. Returns the width used (0 when nothing drawn) so left-aligned text can shift. */
+export function topLogo(doc: Pdf, x: number, y: number, size = 40): number {
+  const logo = logos.get(doc);
+  if (!logo || (logo.placement !== "TOP" && logo.placement !== "BOTH")) return 0;
+  try { doc.image(logo.bytes, x, y, { fit: [size, size] }); return size + 8; } catch { return 0; /* see watermark */ }
+}
+
+export function newPdf(opts: { landscape?: boolean; margin?: number; logo?: PdfLogo } = {}): Pdf {
   const doc = new PDFDocument({ size: "A4", layout: opts.landscape ? "landscape" : "portrait", margin: opts.margin ?? 28, bufferPages: true, info: { Producer: "SchoolOS" } });
   for (const script of Object.keys(FONT_FILES) as Script[]) {
     for (const weight of ["regular", "bold"] as Weight[]) doc.registerFont(`${script}-${weight}`, fontBytes(FONT_FILES[script][weight]));
+  }
+  const logo = opts.logo && opts.logo.placement !== "NONE" ? opts.logo : undefined;
+  if (logo) {
+    logos.set(doc, logo);
+    if (logo.placement === "WATERMARK" || logo.placement === "BOTH") {
+      watermark(doc, logo); // first page; later pages as they are added
+      doc.on("pageAdded", () => watermark(doc, logo));
+    }
   }
   return doc;
 }

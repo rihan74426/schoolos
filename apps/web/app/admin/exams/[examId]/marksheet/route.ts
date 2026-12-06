@@ -12,7 +12,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ examId: string 
     const actor = await requirePermission("exams:read");
     const { examId } = await ctx.params;
     const section = new URL(req.url).searchParams.get("section") ?? undefined;
-    const r = await exportMarksheetPdf(actor, examId, section || undefined);
+    const r = await exportMarksheetPdf(actor, examId, section || undefined, new URL(req.url).searchParams.get("logo") || undefined);
     if (!r.ok) return Response.json({ error: r.error }, { status: 404 });
     return new Response(new Uint8Array(r.pdf), {
       headers: {

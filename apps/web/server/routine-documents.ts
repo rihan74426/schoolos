@@ -3,6 +3,7 @@ import { isObjectIdOrHexString } from "mongoose";
 import { can } from "@schoolos/core";
 import { AcademicYear, GradeLevel, Institution, Section, Staff, Subject, TimetableSlot } from "@schoolos/db";
 import type { Actor } from "./auth";
+import { resolveLogo } from "./logo";
 import { timetableShape } from "./timetable";
 import { labelsFor, weekOrder, type Labels } from "./pdf/labels";
 import { renderClassRoutines, renderMaster, renderTeacherSheet, renderTeacherWeek, type ClassSheet, type MasterGroup, type TeacherGroup } from "./pdf/routines";
@@ -80,7 +81,7 @@ function groupDays<T>(days: number[], L: Labels, build: (d: number) => T | null)
 }
 
 /** Student routine, one block per class: subject only, ditto for a repeated subject, columns trimmed to the periods the class uses. */
-export async function exportClassRoutinePdf(actor: Actor, section: string, effect?: string): Promise<Fail | Done> {
+export async function exportClassRoutinePdf(actor: Actor, section: string, effect?: string, logo?: string): Promise<Fail | Done> {
   if (!can(actor.role, "structure:read") || actor.role === "TEACHER") return { ok: false, error: "Your role cannot download class routines" };
   const ctx = await load(actor.institutionId);
   if (!ctx) return NO_YEAR;
@@ -91,14 +92,14 @@ export async function exportClassRoutinePdf(actor: Actor, section: string, effec
     const slots = ctx.slots.filter((x) => x.sectionId === s.id).map((x) => ({ weekday: x.weekday, period: x.period, subject: x.subject }));
     return { title: s.label, weekdays: ctx.shape.weekdays, periods: slots.length ? Math.max(...slots.map((x) => x.period)) : ctx.shape.periods, slots };
   });
-  return { ok: true, pdf: await renderClassRoutines({ school: ctx.school, locale: ctx.locale, effect, sheets }) };
+  return { ok: true, pdf: await renderClassRoutines({ school: ctx.school, locale: ctx.locale, effect, logo: await resolveLogo(actor.institutionId, logo), sheets }) };
 }
 
 /**
  * Teacher routines. A teacher gets their own week. Others pass a teacher membership id (that teacher's week) or "all"/nothing
  * (every teacher on one sheet, days that print the same merged). `department` limits the sheet to that department's classes.
  */
-export async function exportTeacherRoutinePdf(actor: Actor, teacher?: string, o: { department?: string; effect?: string } = {}): Promise<Fail | Done> {
+export async function exportTeacherRoutinePdf(actor: Actor, teacher?: string, o: { department?: string; effect?: string; logo?: string } = {}): Promise<Fail | Done> {
   if (!can(actor.role, "structure:read")) return { ok: false, error: "Your role cannot download routines" };
   const own = actor.role === "TEACHER";
   if (own && teacher && teacher !== String(actor.membershipId)) return { ok: false, error: "Teachers can download only their own routine" };
@@ -117,7 +118,7 @@ export async function exportTeacherRoutinePdf(actor: Actor, teacher?: string, o:
     const cells = new Map<string, typeof mine>();
     for (const x of mine) cells.set(`${x.weekday}:${x.period}`, [...(cells.get(`${x.weekday}:${x.period}`) ?? []), x]);
     const sheet = { title: mine[0].teacher || "Teacher", weekdays: ctx.shape.weekdays, periods: ctx.shape.periods, slots: [...cells.values()].map((l) => ({ weekday: l[0].weekday, period: l[0].period, subject: l[0].subject, classes: classesAt(l) })) };
-    return { ok: true, pdf: await renderTeacherWeek({ school: ctx.school, locale: ctx.locale, effect: o.effect, times: ctx.shape.times, sheets: [sheet] }) };
+    return { ok: true, pdf: await renderTeacherWeek({ school: ctx.school, locale: ctx.locale, effect: o.effect, logo: await resolveLogo(actor.institutionId, o.logo), times: ctx.shape.times, sheets: [sheet] }) };
   }
 
   const names = [...new Set(slots.map((x) => x.teacherId))].map((id) => ({ id, name: slots.find((x) => x.teacherId === id)?.teacher || "—" })).sort((a, b) => a.name.localeCompare(b.name));
@@ -134,11 +135,11 @@ export async function exportTeacherRoutinePdf(actor: Actor, teacher?: string, o:
   });
   if (!groups.length) return { ok: false, error: "No periods scheduled" };
   const out: TeacherGroup[] = groups.map((g) => ({ title: g.title, periods: ctx.shape.periods, rows: g.value }));
-  return { ok: true, pdf: await renderTeacherSheet({ school: ctx.school, locale: ctx.locale, effect: o.effect, times: ctx.shape.times, groups: out }) };
+  return { ok: true, pdf: await renderTeacherSheet({ school: ctx.school, locale: ctx.locale, effect: o.effect, logo: await resolveLogo(actor.institutionId, o.logo), times: ctx.shape.times, groups: out }) };
 }
 
 /** Department masters for leadership: per department and day (identical days merged), one row per class, subject over teacher. */
-export async function exportDepartmentRoutinePdf(actor: Actor, department: string, effect?: string): Promise<Fail | Done> {
+export async function exportDepartmentRoutinePdf(actor: Actor, department: string, effect?: string, logo?: string): Promise<Fail | Done> {
   if (!can(actor.role, "timetable:write")) return { ok: false, error: "Your role cannot download department routines" };
   const ctx = await load(actor.institutionId);
   if (!ctx) return NO_YEAR;
@@ -162,7 +163,7 @@ export async function exportDepartmentRoutinePdf(actor: Actor, department: strin
     for (const g of merged) groups.push({ department: label, title: g.title, periods: ctx.shape.periods, rows: g.value });
   }
   if (!groups.length) return { ok: false, error: "No periods scheduled" };
-  return { ok: true, pdf: await renderMaster({ school: ctx.school, locale: ctx.locale, effect, times: ctx.shape.times, groups }) };
+  return { ok: true, pdf: await renderMaster({ school: ctx.school, locale: ctx.locale, effect, logo: await resolveLogo(actor.institutionId, logo), times: ctx.shape.times, groups }) };
 }
 
 /** Departments for the download form: [value, label]. */

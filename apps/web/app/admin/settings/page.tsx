@@ -15,6 +15,7 @@ import { PageHeading } from "@/components/admin/page-heading";
 import { ActionForm } from "@/components/admin/action-form";
 import { resolveActiveMembership } from "@/server/auth";
 import { getInstitutionPolicy } from "@/server/policy";
+import { logoStatus } from "@/server/logo";
 import { listStructure } from "@/server/structure";
 import { listSubjects } from "@/server/subjects";
 import {
@@ -25,6 +26,9 @@ import {
   unmapSubjectAction,
   createGradeLevelAction,
   setDepartmentAction,
+  uploadLogoAction,
+  removeLogoAction,
+  saveBrandingAction,
   createGradingSchemeAction,
   createSectionAction,
   createInviteAction,
@@ -93,6 +97,7 @@ export default async function SettingsPage() {
   const sectionLabel = new Map(data.sections.map((s) => [String(s._id), `${levelName.get(String(s.gradeLevelId)) ?? "?"} – ${s.name} (${yearName.get(String(s.academicYearId)) ?? "?"})`]));
   const teacherLabel = new Map(data.teachers.map((t) => [String(t._id), staffName.get(String(t._id)) ?? names.get(t.clerkUserId) ?? `Teacher …${t.clerkUserId.slice(-6)}`]));
   const policy = policyDoc?.policy as Policy | undefined;
+  const logo = canPolicy ? await logoStatus(actor.institutionId) : null;
   const late = policy?.fees.lateFee;
 
   return (
@@ -222,6 +227,32 @@ export default async function SettingsPage() {
             </ActionForm>
           ) : <Notice tone="hint">Needs at least one section and one staff member with the Teacher role.</Notice>
         ) : null}
+      </Card>
+
+      <Card className="mb-4 scroll-mt-16" id="branding">
+        <h2>Logo and letterhead</h2>
+        {canPolicy && policyDoc ? (
+          <div className="grid gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              {/* eslint-disable-next-line @next/next/no-img-element -- authenticated same-origin route, not an optimizable remote image */}
+              {logo ? <img src={`/api/logo?v=${logo.sha256.slice(0, 12)}`} alt="School logo" className="h-16 w-16 rounded-lg border border-line object-contain" /> : <p className="m-0 text-sm text-fg-muted">No logo yet.</p>}
+              {logo ? <p className="m-0 text-sm text-fg-muted">{logo.width}×{logo.height}px · {Math.round(logo.size / 1024)} KB</p> : null}
+            </div>
+            <ActionForm action={uploadLogoAction} submitLabel={logo ? "Replace logo" : "Upload logo"}>
+              <label>PNG or JPEG, up to 400 KB, 48–2000 px<Input type="file" name="logo" accept="image/png,image/jpeg" required /></label>
+            </ActionForm>
+            {logo ? <ActionForm action={removeLogoAction} submitLabel="Remove logo"><span className="text-sm text-fg-muted">Printed documents go back to text only.</span></ActionForm> : null}
+            <ActionForm action={saveBrandingAction} submitLabel="Save placement">
+              <input type="hidden" name="version" value={policyDoc.version} />
+              <label>Default on printed documents
+                <Select name="logoPlacement" defaultValue={(policy as unknown as { branding?: { logoPlacement?: string } }).branding?.logoPlacement ?? "TOP"}>
+                  <option value="TOP">Top of the page</option><option value="WATERMARK">Faint watermark</option><option value="BOTH">Top and watermark</option><option value="NONE">No logo</option>
+                </Select>
+              </label>
+            </ActionForm>
+            <p className="m-0 text-sm text-fg-muted">Each print can override this. Every routine, marksheet, admit card and later notices, pads, question papers and sheets follow it.</p>
+          </div>
+        ) : <p className="m-0 text-sm text-fg-muted">Only owners and admins can change the logo.</p>}
       </Card>
 
       <Card className="mb-4 scroll-mt-16" id="rules">

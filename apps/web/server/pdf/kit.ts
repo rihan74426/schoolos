@@ -8,11 +8,12 @@ import PDFDocument from "pdfkit";
  * so text is split into runs and each run uses the right font. Single-line cells only (no wrapping).
  */
 type Weight = "regular" | "bold";
-type Script = "bn" | "ar" | "latin";
+type Script = "bn" | "ar" | "latin" | "bnp"; // bnp: ASCII punctuation next to Bangla, taken from Hind Siliguri so it sits on the Bangla baseline
 
 const FONT_FILES: Record<Script, Record<Weight, string>> = {
   latin: { regular: "@fontsource/josefin-sans/files/josefin-sans-latin-400-normal.woff", bold: "@fontsource/josefin-sans/files/josefin-sans-latin-700-normal.woff" },
   bn: { regular: "@fontsource/hind-siliguri/files/hind-siliguri-bengali-400-normal.woff", bold: "@fontsource/hind-siliguri/files/hind-siliguri-bengali-700-normal.woff" },
+  bnp: { regular: "@fontsource/hind-siliguri/files/hind-siliguri-latin-400-normal.woff", bold: "@fontsource/hind-siliguri/files/hind-siliguri-latin-700-normal.woff" },
   ar: { regular: "@fontsource/noto-kufi-arabic/files/noto-kufi-arabic-arabic-400-normal.woff", bold: "@fontsource/noto-kufi-arabic/files/noto-kufi-arabic-arabic-700-normal.woff" },
 };
 
@@ -40,16 +41,29 @@ const scriptOf = (ch: string): Script => {
 };
 
 /** Split into same-script runs. Joiners and spaces stay with the run they follow so words keep their shape. */
+const PUNCT = /^[.,:;+\-–—/()!?'"“”‘’%]$/;
 export function scriptRuns(text: string): Array<{ script: Script; text: string }> {
+  const chars = [...text];
+  const base = chars.map(scriptOf);
+  const isBn = (i: number) => i >= 0 && i < chars.length && base[i] === "bn";
+  const scripts: Script[] = chars.map((ch, i) => {
+    if (!PUNCT.test(ch)) return base[i];
+    // Punctuation follows the Bangla text around it; elsewhere it stays with the Latin font.
+    let j = i - 1;
+    while (j >= 0 && (chars[j] === " " || PUNCT.test(chars[j]))) j--;
+    let k = i + 1;
+    while (k < chars.length && (chars[k] === " " || PUNCT.test(chars[k]))) k++;
+    return isBn(j) || isBn(k) ? "bnp" : "latin";
+  });
   const runs: Array<{ script: Script; text: string }> = [];
-  for (const ch of text) {
+  chars.forEach((ch, i) => {
     const joiner = ch === "‌" || ch === "‍";
     const neutral = ch === " " && runs.length > 0;
-    const script = joiner || neutral ? runs[runs.length - 1].script : scriptOf(ch);
+    const script = joiner || neutral ? runs[runs.length - 1].script : scripts[i];
     const last = runs[runs.length - 1];
     if (last && last.script === script) last.text += ch;
     else runs.push({ script, text: ch });
-  }
+  });
   return runs;
 }
 
@@ -92,6 +106,26 @@ export function cell(doc: Pdf, text: string, x: number, y: number, width: number
     doc.text(r.text, cx, y, { lineBreak: false });
     cx += doc.widthOfString(r.text);
   }
+}
+
+/** Text wrapped on spaces into a box, vertically centred. Overflow ends the last line with an ellipsis. */
+export function wrapCell(doc: Pdf, text: string, x: number, y: number, width: number, height: number, o: { size?: number; weight?: Weight; align?: "left" | "center" | "right" } = {}) {
+  const size = o.size ?? 9;
+  const weight = o.weight ?? "regular";
+  const lh = size * 1.3;
+  const maxLines = Math.max(1, Math.floor(height / lh));
+  const lines: string[] = [];
+  let cur = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (!cur || textWidth(doc, next, size, weight) <= width) cur = next;
+    else { lines.push(cur); cur = word; }
+  }
+  if (cur) lines.push(cur);
+  const shown = lines.slice(0, maxLines);
+  if (lines.length > maxLines) shown[maxLines - 1] = `${shown[maxLines - 1]}…`;
+  const top = y + (height - shown.length * lh) / 2;
+  shown.forEach((line, i) => cell(doc, line, x, top + i * lh, width, { size, weight, align: o.align ?? "center" }));
 }
 
 /** Stamp "Page n of N" on every page. Call once, after all content. */

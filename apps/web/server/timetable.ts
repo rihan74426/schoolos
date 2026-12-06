@@ -13,12 +13,12 @@ const DEFAULT_PERIODS = 7;
 
 /** School days and period count come from policy (data), with safe fallbacks when no policy exists yet. */
 export async function timetableShape(institutionId: unknown) {
-  const p = (await getInstitutionPolicy(institutionId))?.policy as { calendar?: { weekendDays?: number[]; periodsPerDay?: number } } | undefined;
+  const p = (await getInstitutionPolicy(institutionId))?.policy as { calendar?: { weekendDays?: number[]; periodsPerDay?: number; periodTimes?: string[] } } | undefined;
   const periods = p?.calendar?.periodsPerDay ?? DEFAULT_PERIODS;
-  return { weekdays: schoolWeekdays(p?.calendar?.weekendDays ?? []), periods: Math.min(Math.max(periods, 1), 12) };
+  return { weekdays: schoolWeekdays(p?.calendar?.weekendDays ?? []), periods: Math.min(Math.max(periods, 1), 12), times: p?.calendar?.periodTimes ?? [] };
 }
 
-type SlotRow = { _id: unknown; weekday: number; period: number; subjectId: unknown; teacherMembershipId?: unknown; sectionId?: unknown };
+type SlotRow = { _id: unknown; weekday: number; period: number; subjectId: unknown; teacherMembershipId?: unknown; sectionId?: unknown; joint?: boolean };
 
 async function names(institutionId: unknown, subjectIds: unknown[], teacherIds: unknown[]) {
   const [subjects, staff] = await Promise.all([
@@ -40,6 +40,7 @@ async function decorate(institutionId: unknown, rows: SlotRow[], extra?: (r: Slo
     subject: n.subject.get(String(r.subjectId)) ?? "—",
     teacherMembershipId: r.teacherMembershipId ? String(r.teacherMembershipId) : "",
     teacher: r.teacherMembershipId ? n.teacher.get(String(r.teacherMembershipId)) ?? "" : "",
+    joint: r.joint === true,
     ...(extra ? extra(r) : {}),
   }));
 }
@@ -82,6 +83,7 @@ export async function setSlot(input: unknown, actor: Actor): Promise<Ok | Fail> 
   const parsed = timetableSlotInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid timetable entry" };
   const { sectionId, weekday, period, subjectId, teacherMembershipId } = parsed.data;
+  const joint = Boolean(parsed.data.joint && teacherMembershipId); // joint needs a teacher
   const { institutionId } = actor;
   const [section, shape] = await Promise.all([
     Section.findOne({ _id: sectionId, institutionId, status: "ACTIVE" }).lean() as unknown as Promise<{ academicYearId: unknown } | null>,
@@ -95,6 +97,12 @@ export async function setSlot(input: unknown, actor: Actor): Promise<Ok | Fail> 
     // The teacher must actually teach this subject in this section (active assignment).
     const ok = await TeachingAssignment.exists({ institutionId, membershipId: teacherMembershipId, sectionId, subjectId, status: "ACTIVE" });
     if (!ok) return { ok: false, error: "That teacher is not assigned to this subject in this section" };
+    // Same teacher at the same time elsewhere is allowed only as a joint class: both rows joint, same subject.
+    // (Plain slots are also guarded by a unique index; joint rows are checked here.)
+    const clashes = (await TimetableSlot.find({ institutionId, academicYearId: section.academicYearId, teacherMembershipId, weekday, period, sectionId: { $ne: sectionId } }, "subjectId joint").lean()) as unknown as Array<{ subjectId: unknown; joint?: boolean }>;
+    if (clashes.length && !(joint && clashes.every((c) => c.joint === true && String(c.subjectId) === subjectId))) {
+      return { ok: false, error: "That teacher already has a class at that time. To teach two sections together, mark both as a joint class with the same subject." };
+    }
   }
   const key = { institutionId, academicYearId: section.academicYearId, sectionId, weekday, period };
   try {
@@ -102,13 +110,13 @@ export async function setSlot(input: unknown, actor: Actor): Promise<Ok | Fail> 
       const opts = txn ? { session: txn } : {};
       const before = (await TimetableSlot.findOneAndUpdate(
         key,
-        teacherMembershipId ? { $set: { subjectId, teacherMembershipId } } : { $set: { subjectId }, $unset: { teacherMembershipId: "" } },
+        teacherMembershipId ? { $set: { subjectId, teacherMembershipId, joint } } : { $set: { subjectId, joint: false }, $unset: { teacherMembershipId: "" } },
         { upsert: true, new: false, ...opts },
-      ).lean()) as unknown as { _id: unknown; subjectId: unknown; teacherMembershipId?: unknown } | null;
+      ).lean()) as unknown as { _id: unknown; subjectId: unknown; teacherMembershipId?: unknown; joint?: boolean } | null;
       await audit(actor, "TIMETABLE_SLOT_SET", `${sectionId}:${weekday}:${period}`, {
         sectionId, weekday, period,
-        before: before ? { subjectId: String(before.subjectId), teacherMembershipId: before.teacherMembershipId ? String(before.teacherMembershipId) : null } : null,
-        after: { subjectId, teacherMembershipId: teacherMembershipId ?? null },
+        before: before ? { subjectId: String(before.subjectId), teacherMembershipId: before.teacherMembershipId ? String(before.teacherMembershipId) : null, joint: before.joint === true } : null,
+        after: { subjectId, teacherMembershipId: teacherMembershipId ?? null, joint },
       }, txn);
     });
     return { ok: true };

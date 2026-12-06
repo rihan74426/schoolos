@@ -37,7 +37,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Students, guardians | `students` | Student, Guardian, Enrollment | `students.ts` | `/admin/students`, `/admin/students/[studentId]`, `/admin/students/import` |
 | Admissions (lite) | `admissions` | Application | `admissions.ts` | `/admin/admissions` |
 | Attendance | `attendance` | AttendanceSession | `attendance.ts` | `/admin/academics/attendance` |
-| Timetable | `timetable` | TimetableSlot | `timetable.ts`, `routine-documents.ts`, `pdf/week-grid.ts` | `/admin/academics/schedule` (+ `class-pdf`, `teacher-pdf`) |
+| Timetable | `timetable` | TimetableSlot | `timetable.ts`, `routine-documents.ts`, `pdf/routines.ts` | `/admin/academics/schedule` (+ `class-pdf`, `teacher-pdf`, `department-pdf`) |
 | Syllabus, books | `syllabus` | Syllabus, Book | `syllabus.ts` | `/admin/academics/syllabus` |
 | Exams, marks, results | `exams` | Subject, ClassSubject, Exam, Assessment, MarkSheet, ResultSnapshot, MarkCorrection | `subjects.ts`, `exams.ts`, `results.ts` | `/admin/exams/**` |
 | Exam PDFs | | | `marksheet-export.ts`, `exam-documents.ts`, `pdf/` | `/admin/exams/[examId]/{marksheet,admit-cards,routine}` |

@@ -9,7 +9,11 @@ import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { listCurrentSections } from "@/server/students";
 import { getMyTimetable, getSectionTimetable, sectionChoices } from "@/server/timetable";
-import { clearSlotAction, setSlotAction } from "./actions";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { getInstitutionPolicy } from "@/server/policy";
+import { routineDepartments } from "@/server/routine-documents";
+import { clearSlotAction, saveCalendarAction, setSlotAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +31,8 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
   }
 
   const sections = await listCurrentSections(actor);
+  const [departments, policyDoc] = await Promise.all([routineDepartments(actor.institutionId), can(actor.role, "settings:write") ? getInstitutionPolicy(actor.institutionId) : Promise.resolve(null)]);
+  const cal = (policyDoc?.policy as { calendar?: { periodsPerDay?: number; periodTimes?: string[] } } | undefined)?.calendar;
   const chosen = sections.find((s) => s.id === section)?.id ?? "";
   const [tt, choices] = chosen ? await Promise.all([getSectionTimetable(actor.institutionId, chosen), canEdit ? sectionChoices(actor.institutionId, chosen) : Promise.resolve([])]) : [null, []];
 
@@ -43,12 +49,34 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
           </label>
           <Button type="submit">Open</Button>
         </form>
-        <p className="mb-0 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {chosen ? <a className="font-semibold text-brand" href={`/admin/academics/schedule/class-pdf?section=${chosen}`}>This class (PDF)</a> : null}
-          <a className="font-semibold text-brand" href="/admin/academics/schedule/class-pdf?section=all">All classes (PDF)</a>
-          <a className="font-semibold text-brand" href="/admin/academics/schedule/teacher-pdf?teacher=all">All teachers (PDF)</a>
-        </p>
       </Card>
+      <Card className="mb-4">
+        <h2>Print routines (PDF)</h2>
+        <form method="get" className="grid gap-3 md:grid-cols-2">
+          <label className="grid gap-1 text-sm font-medium text-fg">Class (student routine)
+            <Select name="section" defaultValue="all"><option value="all">All classes</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium text-fg">Department (teachers and master)
+            <Select name="department" defaultValue="all"><option value="all">All departments</option>{departments.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium text-fg">Effect from (optional)<Input type="date" name="effect" /></label>
+          <div className="flex flex-wrap items-end gap-2">
+            <Button type="submit" formAction="/admin/academics/schedule/class-pdf" variant="secondary">Student routine</Button>
+            <Button type="submit" formAction="/admin/academics/schedule/teacher-pdf" variant="secondary">Teachers, all together</Button>
+            {canEdit ? <Button type="submit" formAction="/admin/academics/schedule/department-pdf" variant="secondary">Department master</Button> : null}
+          </div>
+        </form>
+      </Card>
+      {cal && policyDoc ? (
+        <Card className="mb-4">
+          <h2>Periods and times</h2>
+          <ActionForm action={saveCalendarAction} submitLabel="Save periods">
+            <input type="hidden" name="version" value={policyDoc.version} />
+            <label>Periods per day<Input type="number" name="periodsPerDay" min={1} max={12} defaultValue={cal.periodsPerDay ?? 7} required /></label>
+            <label className="wide">Period times, one per line (optional)<Textarea name="periodTimes" rows={4} defaultValue={(cal.periodTimes ?? []).join("\n")} placeholder="8.00-8.40" /></label>
+          </ActionForm>
+        </Card>
+      ) : null}
       {tt ? (
         <>
           <Card className="mb-4"><TimetableGrid shape={tt.shape} slots={tt.slots} /></Card>
@@ -68,6 +96,7 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
                     <label className="wide">Subject and teacher
                       <Select name="choice" required>{choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</Select>
                     </label>
+                    <label className="wide flex items-center gap-2"><input type="checkbox" name="joint" /> Joint class: this teacher takes this subject with another section at the same time</label>
                   </ActionForm>
                 )}
               </Card>

@@ -17,3 +17,13 @@ describe('structure schemas', () => {
     expect(parseBandLines('')).toHaveProperty('error');
   });
 });
+
+describe('department', () => {
+  it('is optional, trimmed and capped on a class; has its own setter schema', async () => {
+    const { gradeLevelInputSchema, gradeLevelDepartmentSchema } = await import('./structure-schemas.js');
+    expect(gradeLevelInputSchema.parse({ name: 'Class 1' }).department).toBeUndefined();
+    expect(gradeLevelInputSchema.parse({ name: 'Class 1', department: '  Hifz ' }).department).toBe('Hifz');
+    expect(gradeLevelInputSchema.safeParse({ name: 'X', department: 'x'.repeat(41) }).success).toBe(false);
+    expect(gradeLevelDepartmentSchema.safeParse({ gradeLevelId: 'a'.repeat(24), department: '' }).success).toBe(true);
+  });
+});

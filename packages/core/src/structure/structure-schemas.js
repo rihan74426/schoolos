@@ -16,7 +16,10 @@ export const academicYearInputSchema = z.object({
 export const gradeLevelInputSchema = z.object({
   name: z.string().trim().min(1).max(60),
   sortOrder: z.number().int().min(0).max(1000).default(0),
+  department: z.string().trim().max(40).optional(), // groups classes on department routines, e.g. Hifz, Kitab, Nurani
 });
+
+export const gradeLevelDepartmentSchema = z.object({ gradeLevelId: objectId, department: z.string().trim().max(40) });
 
 export const sectionInputSchema = z.object({
   academicYearId: objectId,

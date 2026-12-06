@@ -25,7 +25,7 @@ Last updated: 2026-12-05.
 | PDFs | Marksheet, admit cards, exam routine (pdfkit, en/bn) |
 | Messaging | Channel config + crypto, sms.net.bd + fake adapters, absence alerts, notices, due-date fee reminders, delivery log, cron routes |
 | Guardian portal | Link/invite, own SMS consent, children view, results, timetable, hifz |
-| Timetable | Minimal grid, teacher/section uniqueness; class and teacher routine PDFs (`/admin/academics/schedule/{class-pdf,teacher-pdf}`) |
+| Timetable | Minimal grid, teacher/section uniqueness; routine PDFs in the school's own layouts: student class routine, teachers all-together, department master (`/admin/academics/schedule/{class-pdf,teacher-pdf,department-pdf}`); joint classes; periods + times setting; class departments |
 | Syllabus | Planner (`planSyllabus`), books, custom chapter marks, non-teaching weeks |
 | Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
 | Admissions-lite | Staff-entered applications, status flow, convert to student |
@@ -50,7 +50,8 @@ Last updated: 2026-12-05.
 | 13 | feat/guardian-hifz | 6e4cfc6 |
 | 14 | docs/project-map | b5be080 |
 | 15 | fix/review-small | 4e713e2 |
-| 16 | feat/routine-pdf | (this PR) |
+| 16 | feat/routine-pdf | 0e7213d |
+| 17 | feat/routine-sheets | (this PR) |
 
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
@@ -59,10 +60,11 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Admissions convert: crash between `createStudent` and marking ENROLLED leaves an orphan student; retry fails on the student number (message says so).
 - Manzil plan ignores weekly holidays; hifz has no lines-within-a-page tracking.
 - Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
-- `calendar.periodsPerDay` has no settings UI; no timetable-vs-syllabus warning.
+- No timetable-vs-syllabus warning.
 - PDF fonts are read from `node_modules` at runtime; in a pnpm monorepo the traced path may be wrong on Vercel (`next build` can pass while `/marksheet` fails). Hit all three PDF routes on a preview deploy; if fonts are missing set `outputFileTracingRoot` to the repo root.
 - Josefin Sans prints old-style (lowered) digits; check readability of marks and dates in the browser/print pass, swap the Latin font if a school dislikes it.
-- Routine PDFs: service scope tests (`timetable.test.ts`) run in CI only; no positive-path DB test for the PDF export yet.
+- Routine PDFs and joint-class service tests (`timetable.test.ts`) run in CI only. Existing timetable slots lack `joint`: re-save them or backfill before the teacher index protects them. Joint clash check is not atomic.
+- Routines print no school logo (needs file storage) and no "Prepared by"; period times are one list for all classes.
 - Arabic-Indic digits inside Arabic PDF runs render in reversed order (bidi of whole run); no Arabic digits are printed today (digits are 0-9).
 - Legacy CSS still present: `list-row`, `panel`, `join-card`, `eyebrow`, `panel-heading`, `invite-*`, `import-report`, `table-cards`, `.report`. Preflight stays OFF until removed.
 
@@ -86,7 +88,8 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
-- 2026-12-05: class and teacher routine PDFs.
+- 2026-12-06: routine PDFs redone from the school's samples (student / teachers / department master), joint classes, period times, class departments, punctuation font fix.
+- 2026-12-05: first class and teacher routine PDFs.
 - 2026-12-05: fonts switched to Josefin Sans / Hind Siliguri / Noto Kufi Arabic (UI + PDFs).
 - 2026-12-05: review fixes (admissions form labels/border colour, hifz roster cell, policy doc comment).
 - 2026-12: timetable, syllabus planner, PDFs (marksheet/admit/routine), hifz, admissions-lite, guardian hifz, docs set.

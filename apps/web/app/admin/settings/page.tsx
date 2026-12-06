@@ -24,6 +24,7 @@ import {
   setSubjectCoreAction,
   unmapSubjectAction,
   createGradeLevelAction,
+  setDepartmentAction,
   createGradingSchemeAction,
   createSectionAction,
   createInviteAction,
@@ -130,7 +131,14 @@ export default async function SettingsPage() {
           <ActionForm action={createGradeLevelAction} submitLabel="Add class">
             <label>Class name<Input name="name" required maxLength={60} placeholder="Class 6 / Hifz" /></label>
             <label>Order<Input type="number" name="sortOrder" min={0} defaultValue={data.gradeLevels.length + 1} /></label>
+            <label>Department (optional)<Input name="department" maxLength={40} placeholder="Hifz / Kitab / Nurani" /></label>
           </ActionForm>
+          {data.gradeLevels.length ? (
+            <ActionForm action={setDepartmentAction} submitLabel="Save department">
+              <label>Class<Select name="gradeLevelId" required>{data.gradeLevels.map((g) => <option key={String(g._id)} value={String(g._id)}>{g.name}{g.department ? ` (${g.department})` : ""}</option>)}</Select></label>
+              <label>Department (blank clears)<Input name="department" maxLength={40} /></label>
+            </ActionForm>
+          ) : null}
           {data.years.length && data.gradeLevels.length ? (
             <ActionForm action={createSectionAction} submitLabel="Add section">
               <label>Year<Select name="academicYearId" required>{data.years.map((y) => <option key={String(y._id)} value={String(y._id)}>{y.name}</option>)}</Select></label>

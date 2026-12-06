@@ -11,7 +11,7 @@ export async function GET(req: Request) {
     await connectDb();
     const actor = await requirePermission("timetable:write");
     const url = new URL(req.url);
-    const r = await exportDepartmentRoutinePdf(actor, url.searchParams.get("department") || "all", url.searchParams.get("effect") || undefined);
+    const r = await exportDepartmentRoutinePdf(actor, url.searchParams.get("department") || "all", url.searchParams.get("effect") || undefined, url.searchParams.get("logo") || undefined);
     if (!r.ok) return Response.json({ error: r.error }, { status: 404 });
     return new Response(new Uint8Array(r.pdf), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="department-routine.pdf"', "Cache-Control": "no-store" },

@@ -59,6 +59,9 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
           <label className="grid gap-1 text-sm font-medium text-fg">Department (teachers and master)
             <Select name="department" defaultValue="all"><option value="all">All departments</option>{departments.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
           </label>
+          <label className="grid gap-1 text-sm font-medium text-fg">Logo
+            <Select name="logo" defaultValue=""><option value="">School default</option><option value="top">Top</option><option value="watermark">Watermark</option><option value="both">Top and watermark</option><option value="none">None</option></Select>
+          </label>
           <label className="grid gap-1 text-sm font-medium text-fg">Effect from (optional)<Input type="date" name="effect" /></label>
           <div className="flex flex-wrap items-end gap-2">
             <Button type="submit" formAction="/admin/academics/schedule/class-pdf" variant="secondary">Student routine</Button>

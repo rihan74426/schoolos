@@ -1,5 +1,5 @@
 import "server-only";
-import { cell, finish, newPdf, pageNumbers } from "./kit";
+import { cell, finish, newPdf, pageNumbers, topLogo, type PdfLogo } from "./kit";
 
 export type MarksheetRow = {
   studentNumber: string;
@@ -22,13 +22,14 @@ export type MarksheetInput = {
   version: number;
   publishedOn: string; // YYYY-MM-DD
   rows: MarksheetRow[];
+  logo?: PdfLogo;
 };
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, "").replace(/\.$/, ""));
 
 /** Class marksheet: one row per student, one column per subject, landscape, header repeated on every page. */
 export async function renderMarksheet(data: MarksheetInput): Promise<Buffer> {
-  const doc = newPdf({ landscape: true, margin: 28 });
+  const doc = newPdf({ landscape: true, margin: 28, logo: data.logo });
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
   const bottom = doc.page.height - doc.page.margins.bottom - 14;
@@ -42,9 +43,10 @@ export async function renderMarksheet(data: MarksheetInput): Promise<Buffer> {
 
   const header = (first: boolean): number => {
     let y = doc.page.margins.top;
-    cell(doc, data.school, left, y, usable, { size: 15, weight: "bold" });
+    const off = topLogo(doc, left, y, 34);
+    cell(doc, data.school, left + off, y, usable - off, { size: 15, weight: "bold" });
     y += 20;
-    cell(doc, `Marksheet — ${data.examName}${data.term ? ` (${data.term})` : ""} · ${data.className}`, left, y, usable, { size: 10, weight: "bold" });
+    cell(doc, `Marksheet — ${data.examName}${data.term ? ` (${data.term})` : ""} · ${data.className}`, left + off, y, usable - off, { size: 10, weight: "bold" });
     y += 14;
     if (first) {
       const passed = data.rows.filter((r) => r.passed).length;

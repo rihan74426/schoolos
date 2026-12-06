@@ -27,6 +27,7 @@ Last updated: 2026-12-05.
 | Guardian portal | Link/invite, own SMS consent, children view, results, timetable, hifz |
 | Timetable | Minimal grid, teacher/section uniqueness; routine PDFs in the school's own layouts: student class routine, teachers all-together, department master (`/admin/academics/schedule/{class-pdf,teacher-pdf,department-pdf}`); joint classes; periods + times setting; class departments |
 | Syllabus | Planner (`planSyllabus`), books, custom chapter marks, non-teaching weeks |
+| Branding | School logo upload (PNG/JPEG), default placement, per-print override (top / watermark / both / none) on all PDFs built so far |
 | Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
 | Admissions-lite | Staff-entered applications, status flow, convert to student |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, slim CLAUDE.md (branch `docs/project-map`) |
@@ -51,7 +52,8 @@ Last updated: 2026-12-05.
 | 14 | docs/project-map | b5be080 |
 | 15 | fix/review-small | 4e713e2 |
 | 16 | feat/routine-pdf | 0e7213d |
-| 17 | feat/routine-sheets | (this PR) |
+| 17 | feat/routine-sheets | f990f9a |
+| 18 | feat/logo | (this PR) |
 
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
@@ -64,7 +66,9 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - PDF fonts are read from `node_modules` at runtime; in a pnpm monorepo the traced path may be wrong on Vercel (`next build` can pass while `/marksheet` fails). Hit all three PDF routes on a preview deploy; if fonts are missing set `outputFileTracingRoot` to the repo root.
 - Josefin Sans prints old-style (lowered) digits; check readability of marks and dates in the browser/print pass, swap the Latin font if a school dislikes it.
 - Routine PDFs and joint-class service tests (`timetable.test.ts`) run in CI only. Existing timetable slots lack `joint`: re-save them or backfill before the teacher index protects them. Joint clash check is not atomic.
-- Routines print no school logo (needs file storage) and no "Prepared by"; period times are one list for all classes.
+- Routines print no "Prepared by"; period times are one list for all classes.
+- Logo lives in MongoDB (400 KB cap), not file storage; move behind `server/logo.ts` when private storage exists. Logo is not yet on in-app notices or the guardian portal header (no notice/pad/question/sheet generators exist yet; they must follow the CLAUDE.md branding rule). The settings `/api/logo` route redirects instead of 401 when the user has no active school.
+- Logo tests: render tests run locally; `logo.test.ts` (service, isolation, audit) needs MongoDB, CI only.
 - Arabic-Indic digits inside Arabic PDF runs render in reversed order (bidi of whole run); no Arabic digits are printed today (digits are 0-9).
 - Legacy CSS still present: `list-row`, `panel`, `join-card`, `eyebrow`, `panel-heading`, `invite-*`, `import-report`, `table-cards`, `.report`. Preflight stays OFF until removed.
 
@@ -88,6 +92,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-06: school logo storage + placement on every PDF; rule added to CLAUDE.md.
 - 2026-12-06: routine PDFs redone from the school's samples (student / teachers / department master), joint classes, period times, class departments, punctuation font fix.
 - 2026-12-05: first class and teacher routine PDFs.
 - 2026-12-05: fonts switched to Josefin Sans / Hind Siliguri / Noto Kufi Arabic (UI + PDFs).

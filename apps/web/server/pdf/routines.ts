@@ -1,5 +1,5 @@
 import "server-only";
-import { cell, finish, newPdf, pageNumbers, wrapCell, type Pdf } from "./kit";
+import { cell, finish, newPdf, pageNumbers, topLogo, wrapCell, type Pdf, type PdfLogo } from "./kit";
 import { effectDate, labelsFor, num, ordinal, weekOrder, type Labels } from "./labels";
 
 /** Student-facing and teacher-facing routine documents, in the layouts schools already print. */
@@ -22,9 +22,9 @@ export type ClassSheet = { title: string; weekdays: number[]; periods: number; s
  * Weekly class routine for students: rows = days (Saturday first), columns = periods, subject only.
  * A subject equal to the day above prints as a ditto mark. Two or more classes share a page.
  */
-export async function renderClassRoutines(h: { school: string; locale?: string; effect?: string; sheets: ClassSheet[] }): Promise<Buffer> {
+export async function renderClassRoutines(h: { school: string; locale?: string; logo?: PdfLogo; effect?: string; sheets: ClassSheet[] }): Promise<Buffer> {
   const L = labelsFor(h.locale);
-  const doc = newPdf({ margin: 36 });
+  const doc = newPdf({ margin: 36, logo: h.logo });
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
   const bottom = doc.page.height - doc.page.margins.bottom - 14;
@@ -34,6 +34,7 @@ export async function renderClassRoutines(h: { school: string; locale?: string; 
     const days = weekOrder(sheet.weekdays);
     const blockH = 66 + headH + days.length * rowH + 40;
     if (i > 0 && y + blockH > bottom) { doc.addPage(); y = doc.page.margins.top; }
+    topLogo(doc, left, y, 48);
     cell(doc, h.school, left, y, usable, { size: 17, weight: "bold", align: "center" });
     cell(doc, L.weekly, left, y + 24, usable, { size: 10, align: "center" });
     cell(doc, `${L.classColon} ${sheet.title}`, left, y + 42, usable, { size: 10.5, align: "center" });
@@ -77,9 +78,9 @@ export type TeacherGroup = { title: string; periods: number; rows: Array<{ name:
  * Teachers' routine, everything together: rows = teachers, each period split into subject | class.
  * Days that print identically are merged into one page whose title lists them.
  */
-export async function renderTeacherSheet(h: { school: string; locale?: string; effect?: string; times?: string[]; groups: TeacherGroup[] }): Promise<Buffer> {
+export async function renderTeacherSheet(h: { school: string; locale?: string; logo?: PdfLogo; effect?: string; times?: string[]; groups: TeacherGroup[] }): Promise<Buffer> {
   const L = labelsFor(h.locale);
-  const doc = newPdf({ landscape: true, margin: 24 });
+  const doc = newPdf({ landscape: true, margin: 24, logo: h.logo });
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
   const bottom = doc.page.height - doc.page.margins.bottom - 16;
@@ -89,6 +90,7 @@ export async function renderTeacherSheet(h: { school: string; locale?: string; e
     if (!first) doc.addPage();
     first = false;
     let y = doc.page.margins.top;
+    topLogo(doc, left, y, 36);
     cell(doc, h.school, left, y, usable, { size: 16, weight: "bold", align: "center" });
     cell(doc, `${L.teachersRoutine}: ${title}`, left, y + 21, usable, { size: 10, align: "center" });
     return y + 40;
@@ -135,9 +137,9 @@ export type MasterCell = { subject: string; teacher?: string } | null;
 export type MasterGroup = { department: string; title: string; periods: number; rows: Array<{ label: string; cells: MasterCell[] }> };
 
 /** Department master for leadership: rows = classes of one department, columns = periods, subject over teacher. One group per day or merged days. */
-export async function renderMaster(h: { school: string; locale?: string; effect?: string; times?: string[]; groups: MasterGroup[] }): Promise<Buffer> {
+export async function renderMaster(h: { school: string; locale?: string; logo?: PdfLogo; effect?: string; times?: string[]; groups: MasterGroup[] }): Promise<Buffer> {
   const L = labelsFor(h.locale);
-  const doc = newPdf({ landscape: true, margin: 24 });
+  const doc = newPdf({ landscape: true, margin: 24, logo: h.logo });
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
   const bottom = doc.page.height - doc.page.margins.bottom - 16;
@@ -147,6 +149,7 @@ export async function renderMaster(h: { school: string; locale?: string; effect?
     if (!first) doc.addPage();
     first = false;
     const y = doc.page.margins.top;
+    topLogo(doc, left, y, 36);
     cell(doc, h.school, left, y, usable, { size: 16, weight: "bold", align: "center" });
     cell(doc, `${L.departmentRoutine}: ${g.department} (${g.title})`, left, y + 21, usable, { size: 10, align: "center" });
     return y + 40;
@@ -188,15 +191,16 @@ export async function renderMaster(h: { school: string; locale?: string; effect?
 }
 
 /** Single teacher's own week: rows = days, columns = periods; subject over class. */
-export async function renderTeacherWeek(h: { school: string; locale?: string; effect?: string; times?: string[]; sheets: Array<{ title: string; weekdays: number[]; periods: number; slots: Array<{ weekday: number; period: number; subject: string; classes: string }> }> }): Promise<Buffer> {
+export async function renderTeacherWeek(h: { school: string; locale?: string; logo?: PdfLogo; effect?: string; times?: string[]; sheets: Array<{ title: string; weekdays: number[]; periods: number; slots: Array<{ weekday: number; period: number; subject: string; classes: string }> }> }): Promise<Buffer> {
   const L = labelsFor(h.locale);
-  const doc = newPdf({ landscape: true, margin: 30 });
+  const doc = newPdf({ landscape: true, margin: 30, logo: h.logo });
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
   const dayW = 80, headH = 34, rowH = 46;
   h.sheets.forEach((s, i) => {
     if (i > 0) doc.addPage();
     let y = doc.page.margins.top;
+    topLogo(doc, left, y, 36);
     cell(doc, h.school, left, y, usable, { size: 16, weight: "bold", align: "center" });
     cell(doc, `${L.teacherRoutine}: ${s.title}`, left, y + 21, usable, { size: 10.5, align: "center" });
     y += 44;

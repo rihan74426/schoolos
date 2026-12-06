@@ -1,9 +1,10 @@
 "use server";
 
 import { authFailure, requirePermission } from "@/server/auth";
-import { saveGradingScheme, updateInstitutionPolicy } from "@/server/policy";
+import { saveGradingScheme, updateBrandingPolicy, updateInstitutionPolicy } from "@/server/policy";
+import { removeLogo, saveLogo } from "@/server/logo";
 import { revalidatePath } from "next/cache";
-import { feePolicySchema, parseBandLines, takaToMinor } from "@schoolos/core";
+import { feePolicySchema, LOGO_MAX_BYTES, parseBandLines, takaToMinor } from "@schoolos/core";
 import {
   assignTeacher,
   createAcademicYear,
@@ -59,6 +60,21 @@ async function run(
     const failure = authFailure(error);
     return { ok: false, message: failure.error };
   }
+}
+
+export async function uploadLogoAction(_: FormState, fd: FormData) {
+  const file = fd.get("logo");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose an image file" };
+  if (file.size > LOGO_MAX_BYTES) return { ok: false, message: `Logo is too large (limit ${LOGO_MAX_BYTES / 1024} KB)` };
+  return run("policy:write", async (actor) => saveLogo(actor, new Uint8Array(await file.arrayBuffer())), "Logo saved");
+}
+
+export async function removeLogoAction(_: FormState, _fd: FormData) {
+  return run("policy:write", (actor) => removeLogo(actor), "Logo removed");
+}
+
+export async function saveBrandingAction(_: FormState, fd: FormData) {
+  return run("policy:write", (actor) => updateBrandingPolicy({ logoPlacement: text(fd, "logoPlacement") }, num(fd, "version"), actor), "Placement saved");
 }
 
 export async function createYearAction(_: FormState, fd: FormData) {

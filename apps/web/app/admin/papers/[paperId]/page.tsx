@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { getPaper } from "@/server/papers";
-import { approvePaperAction, clonePaperAction, deletePaperAction, returnPaperAction, savePaperAction, submitPaperAction } from "../actions";
+import { listBank } from "@/server/question-bank";
+import { approvePaperAction, bankPaperAction, clonePaperAction, deletePaperAction, returnPaperAction, savePaperAction, submitPaperAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
   const r = await getPaper(actor, paperId);
   if (!r) notFound();
   const { paper, writable, check } = r;
+  const bank = writable ? await listBank(actor, { gradeLevelId: String(paper.gradeLevelId), subjectId: String(paper.subjectId) }) : [];
   const approver = can(actor.role, "papers:approve");
   const idField = <input type="hidden" name="id" value={paperId} />;
   const pdf = `/admin/papers/${paperId}/pdf`;
@@ -29,7 +31,7 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
       <Card className="mb-4">
         {writable ? (
           <ActionForm action={savePaperAction} submitLabel="Save draft" className="grid gap-4">
-            <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable />
+            <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable bank={bank as never} />
           </ActionForm>
         ) : <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable={false} />}
       </Card>
@@ -48,6 +50,7 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
             <ActionForm action={returnPaperAction} submitLabel={paper.status === "APPROVED" ? "Reopen" : "Return"} className="flex flex-wrap items-end gap-2">{idField}<Input name="reason" required minLength={5} placeholder="Reason" /></ActionForm>
           ) : null}
           {can(actor.role, "papers:write") ? <ActionForm action={clonePaperAction} submitLabel="Copy as new draft" className="flex">{idField}</ActionForm> : null}
+          {paper.status === "APPROVED" && can(actor.role, "papers:write") ? <ActionForm action={bankPaperAction} submitLabel="Add questions to bank" className="flex">{idField}</ActionForm> : null}
           {paper.status === "DRAFT" && writable ? <ActionForm action={deletePaperAction} submitLabel="Delete draft" className="flex">{idField}</ActionForm> : null}
         </div>
       </Card>

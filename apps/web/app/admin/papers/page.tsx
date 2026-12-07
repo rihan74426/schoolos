@@ -21,6 +21,7 @@ export default async function PapersPage() {
   return (
     <>
       <PageHeading title="Question papers" description="Write, check the marks, review and approve. Printing is allowed only for approved papers." />
+      <p className="mb-3 mt-0 text-sm"><Link className="font-semibold text-brand" href="/admin/papers/bank">Question bank</Link></p>
       {choices ? (
         <Card className="mb-4">
           <ActionForm action={createPaperAction} submitLabel="Create paper" className="grid gap-3 md:grid-cols-4">

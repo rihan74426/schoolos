@@ -25,7 +25,9 @@ const HELP: Record<Kind, string> = {
 };
 const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
 
-export function PaperEditor({ initial, id, version, writable }: { initial: Content; id: string; version: number; writable: boolean }) {
+type BankQ = { id: string; kind: Kind; item: EditItem };
+
+export function PaperEditor({ initial, id, version, writable, bank = [] }: { initial: Content; id: string; version: number; writable: boolean; bank?: BankQ[] }) {
   const [meta, setMeta] = useState({ examName: initial.header.examName, durationMinutes: String(initial.durationMinutes), fullMarks: String(initial.fullMarks), showPartMarks: initial.showPartMarks });
   const [secs, setSecs] = useState<Sec[]>(initial.sections.map((s) => ({
     heading: s.heading ?? "", title: s.title, instruction: s.instruction ?? "", passage: s.passage ?? "", kind: s.kind, numbering: s.numbering ?? "",
@@ -69,6 +71,14 @@ export function PaperEditor({ initial, id, version, writable }: { initial: Conte
           </div>
           <label className="grid gap-1 text-sm font-medium">Instruction (optional)<Input value={s.instruction} onChange={(e) => set(i, { instruction: e.target.value })} /></label>
           <label className="grid gap-1 text-sm font-medium">Passage (optional)<Textarea rows={2} value={s.passage} onChange={(e) => set(i, { passage: e.target.value })} /></label>
+          {writable && bank.some((b) => b.kind === s.kind) ? (
+            <label className="grid gap-1 text-sm font-medium">Add from question bank
+              <Select value="" onChange={(e) => { const q = bank.find((b) => b.id === e.target.value); if (q) set(i, { text: s.text.trim() ? `${s.text.trimEnd()}${s.kind === "CREATIVE" ? "\n\n" : "\n"}${formatItems(s.kind, [q.item])}` : formatItems(s.kind, [q.item]) }); }}>
+                <option value="">Choose a question…</option>
+                {bank.filter((b) => b.kind === s.kind).map((b) => <option key={b.id} value={b.id}>{b.item.text.slice(0, 80)}</option>)}
+              </Select>
+            </label>
+          ) : null}
           <label className="grid gap-1 text-sm font-medium">Questions<Textarea rows={6} value={s.text} onChange={(e) => set(i, { text: e.target.value })} /><span className="text-xs font-normal text-fg-muted">{HELP[s.kind]}</span></label>
           <button type="button" className="justify-self-start text-sm font-semibold text-err" onClick={() => setSecs((all) => all.filter((_, k) => k !== i))}>Remove section</button>
         </fieldset>

@@ -35,3 +35,4 @@ export { Book } from './Book.js';
 export { Syllabus } from './Syllabus.js';
 export { HifzEntry } from './HifzEntry.js';
 export { Application } from './Application.js';
+export { Question } from './Question.js';

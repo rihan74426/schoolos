@@ -16,7 +16,7 @@ type PaperRow = {
 const anySubject = (actor: Actor) => can(actor.role, "papers:any-subject");
 
 /** Can this actor write papers for this class and subject? Teachers need an active assignment for it. */
-async function mayWrite(actor: Actor, gradeLevelId: unknown, subjectId: unknown): Promise<boolean> {
+export async function mayWrite(actor: Actor, gradeLevelId: unknown, subjectId: unknown): Promise<boolean> {
   if (!can(actor.role, "papers:write")) return false;
   if (anySubject(actor)) return true;
   const sections = (await Section.find({ institutionId: actor.institutionId, gradeLevelId }, "_id").lean()) as unknown as Array<{ _id: unknown }>;
@@ -25,7 +25,7 @@ async function mayWrite(actor: Actor, gradeLevelId: unknown, subjectId: unknown)
 }
 
 /** A paper this actor may see: any-subject roles see all, others only what they wrote. Else null (not found). */
-async function loadScoped(actor: Actor, id: string): Promise<PaperRow | null> {
+export async function loadScoped(actor: Actor, id: string): Promise<PaperRow | null> {
   if (!can(actor.role, "papers:read") || !isObjectIdOrHexString(id)) return null;
   const p = (await Paper.findOne({ _id: id, institutionId: actor.institutionId }).lean()) as unknown as PaperRow | null;
   if (!p) return null;

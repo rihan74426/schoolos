@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authFailure, requirePermission } from "@/server/auth";
+import { archiveQuestion, saveToBank } from "@/server/question-bank";
 import { approvePaper, clonePaper, createPaper, deletePaper, returnPaper, savePaper, submitPaper } from "@/server/papers";
 
 type FormState = { ok: boolean; message: string } | null;
@@ -79,4 +80,28 @@ export async function deletePaperAction(_: FormState, fd: FormData): Promise<For
     return { ok: false, message: authFailure(error).error };
   }
   redirect("/admin/papers");
+}
+
+export async function bankPaperAction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requirePermission("papers:write");
+    const r = await saveToBank(actor, text(fd, "id"));
+    if (!r.ok) return { ok: false, message: r.error };
+    revalidatePath("/admin/papers/bank");
+    return { ok: true, message: `${r.added} added, ${r.existing} already in the bank` };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
+}
+
+export async function archiveQuestionAction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requirePermission("papers:approve");
+    const r = await archiveQuestion(actor, text(fd, "id"));
+    if (!r.ok) return { ok: false, message: r.error };
+    revalidatePath("/admin/papers/bank");
+    return { ok: true, message: "Removed from the bank" };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
 }

@@ -31,6 +31,7 @@ Last updated: 2026-12-07.
 | Question papers | Composer (no AI): bn/en/ar, written (2-column landscape) and oral (4-up) layouts, MCQ/fill/true-false/short/long/creative/oral, "answer any N", marks checked in code, DRAFT→REVIEW→APPROVED, PDF with logo, quick-entry editor (`/admin/papers`) |
 | Question bank | Questions banked from APPROVED papers (idempotent by hash), browse/search per class+subject, insert into a draft section, remove (approvers) |
 | Paper templates | School structure (language, layout, time, marks, sections) saved from any paper by leadership/coordinator; new papers start from it, teachers fill questions |
+| Exports | Arrears CSV, student list CSV (`/admin/students/export`, leadership/coordinator, audited) |
 | Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
 | Admissions-lite | Staff-entered applications, status flow, convert to student |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, slim CLAUDE.md (branch `docs/project-map`) |
@@ -59,12 +60,14 @@ Last updated: 2026-12-07.
 | 18 | feat/logo | 2f6c2bb |
 | 19 | feat/papers | 22144ff |
 | 20 | feat/question-bank | 27fcabd |
-| 21 | feat/paper-templates | (this PR) |
+| 21 | feat/paper-templates | 0d545ef |
+| 22 | feat/export-students | (this PR) |
 
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
 ## Known gaps
 
+- Student export: `student-export.test.ts` is CI only; capped at 5000 rows (flagged `truncated` in the audit, not in the file); the search box is not applied.
 - Admissions convert: crash between `createStudent` and marking ENROLLED leaves an orphan student; retry fails on the student number (message says so).
 - Manzil plan ignores weekly holidays; hifz has no lines-within-a-page tracking.
 - Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
@@ -96,10 +99,11 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 3. ~~Paper composer~~ (done, `feat/papers`). Question bank done (`feat/question-bank`). Paper templates done (`feat/paper-templates`).
 4. Pilot gate in parallel (user).
 5. AI skeleton after the gate: `AiJob`, `AiDraft`, `AiUsage`, fake provider, budget gateway, then syllabus wording and question drafts.
-6. Later: private storage, then public admission form and OCR import. Legacy CSS cleanup then Tailwind preflight. Remaining exports (student list, attendance, fee collection).
+6. Later: private storage, then public admission form and OCR import. Legacy CSS cleanup then Tailwind preflight. Remaining exports (attendance report, fee collection report).
 
 ## Changelog
 
+- 2026-12-07: student list CSV export.
 - 2026-12-07: paper templates (save structure from a paper, create from template).
 - 2026-12-07: question bank (bank from approved papers, insert into drafts).
 - 2026-12-07: question paper composer, PDF (bn/en/ar, written + oral), approval flow.

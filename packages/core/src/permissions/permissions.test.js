@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { can, invitableRoles, permissionMatrix, rolesFor } from './permissions.js';
 
 describe('permissions', () => {
+  it('student export is leadership and coordinators only', () => {
+    expect(can('PRINCIPAL', 'student:export')).toBe(true);
+    for (const r of ['TEACHER', 'ACCOUNTS', 'GUARDIAN', 'STUDENT']) expect(can(r, 'student:export')).toBe(false);
+  });
   it('paper templates and approval are for leadership and coordinators, not teachers', () => {
     for (const a of ['papers:template', 'papers:approve']) {
       expect(can('PRINCIPAL', a)).toBe(true);

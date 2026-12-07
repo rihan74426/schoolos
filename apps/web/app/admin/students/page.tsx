@@ -74,6 +74,7 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
           </EmptyState>
         )}
         <Pager page={list.page} pages={pages} href={link} />
+        {can(actor.role, "student:export") ? <a className="text-sm font-semibold text-brand" href={`/admin/students/export?${new URLSearchParams({ ...(searchParams.section ? { section: searchParams.section } : {}), status: searchParams.status ?? "ACTIVE" })}`} download>Download class list (CSV, ignores the search box)</a> : null}
       </Card>
 
       {canWrite ? (

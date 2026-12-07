@@ -22,6 +22,10 @@ export const permissionMatrix = {
   'hifz:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'], // teachers: only students in sections they are assigned to
   'hifz:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'hifz:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
+  'papers:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'], // teachers: only papers they wrote
+  'papers:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'], // teachers: only subjects and classes they are assigned to
+  'papers:any-subject': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
+  'papers:approve': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'syllabus:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read
   'timetable:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read (teachers see only their own classes)
   'teaching:assign': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],

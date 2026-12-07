@@ -36,3 +36,4 @@ export { Syllabus } from './Syllabus.js';
 export { HifzEntry } from './HifzEntry.js';
 export { Application } from './Application.js';
 export { Question } from './Question.js';
+export { PaperTemplate } from './PaperTemplate.js';

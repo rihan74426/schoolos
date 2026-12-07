@@ -26,6 +26,7 @@ export const permissionMatrix = {
   'papers:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'], // teachers: only subjects and classes they are assigned to
   'papers:any-subject': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'papers:approve': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
+  'papers:template': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // the school's standard paper structures
   'syllabus:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read
   'timetable:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read (teachers see only their own classes)
   'teaching:assign': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],

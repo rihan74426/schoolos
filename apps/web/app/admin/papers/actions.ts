@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authFailure, requirePermission } from "@/server/auth";
 import { archiveQuestion, saveToBank } from "@/server/question-bank";
-import { approvePaper, clonePaper, createPaper, deletePaper, returnPaper, savePaper, submitPaper } from "@/server/papers";
+import { approvePaper, archiveTemplate, clonePaper, createTemplateFromPaper, createPaper, deletePaper, returnPaper, savePaper, submitPaper } from "@/server/papers";
 
 type FormState = { ok: boolean; message: string } | null;
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "");
@@ -15,7 +15,7 @@ export async function createPaperAction(_: FormState, fd: FormData): Promise<For
     const actor = await requirePermission("papers:write");
     const r = await createPaper(actor, {
       gradeLevelId: text(fd, "gradeLevelId"), subjectId: text(fd, "subjectId"), lang: text(fd, "lang"), layout: text(fd, "layout"),
-      examName: text(fd, "examName"), durationMinutes: Number(fd.get("durationMinutes")), fullMarks: Number(fd.get("fullMarks")),
+      examName: text(fd, "examName"), templateId: text(fd, "templateId") || undefined, durationMinutes: Number(fd.get("durationMinutes")), fullMarks: Number(fd.get("fullMarks")),
     });
     if (!r.ok) return { ok: false, message: r.error };
     id = r.id;
@@ -101,6 +101,30 @@ export async function archiveQuestionAction(_: FormState, fd: FormData): Promise
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath("/admin/papers/bank");
     return { ok: true, message: "Removed from the bank" };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
+}
+
+export async function saveTemplateAction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requirePermission("papers:template");
+    const r = await createTemplateFromPaper(actor, text(fd, "id"), text(fd, "name"));
+    if (!r.ok) return { ok: false, message: r.error };
+    revalidatePath("/admin/papers");
+    return { ok: true, message: "Template saved" };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
+}
+
+export async function archiveTemplateAction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requirePermission("papers:template");
+    const r = await archiveTemplate(actor, text(fd, "id"));
+    if (!r.ok) return { ok: false, message: r.error };
+    revalidatePath("/admin/papers");
+    return { ok: true, message: "Template removed" };
   } catch (error) {
     return { ok: false, message: authFailure(error).error };
   }

@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { getPaper } from "@/server/papers";
 import { listBank } from "@/server/question-bank";
-import { approvePaperAction, bankPaperAction, clonePaperAction, deletePaperAction, returnPaperAction, savePaperAction, submitPaperAction } from "../actions";
+import { approvePaperAction, bankPaperAction, clonePaperAction, deletePaperAction, returnPaperAction, saveTemplateAction, savePaperAction, submitPaperAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +44,7 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
           <button type="submit" className="text-sm font-semibold text-brand">{paper.status === "APPROVED" ? "Download PDF" : "Preview draft PDF"}</button>
         </form>
         <div className="flex flex-wrap gap-3">
+          {can(actor.role, "papers:template") ? <ActionForm action={saveTemplateAction} submitLabel="Save structure as template" className="flex flex-wrap items-end gap-2">{idField}<Input name="name" required minLength={2} maxLength={120} placeholder="Template name" /></ActionForm> : null}
           {paper.status === "DRAFT" && writable ? <ActionForm action={submitPaperAction} submitLabel="Send for review" className="flex">{idField}</ActionForm> : null}
           {paper.status === "REVIEW" && approver && check.ok ? <ActionForm action={approvePaperAction} submitLabel="Approve" className="flex">{idField}</ActionForm> : null}
           {paper.status !== "DRAFT" && approver ? (

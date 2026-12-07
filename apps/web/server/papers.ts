@@ -2,7 +2,7 @@ import "server-only";
 import { isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
 import { can, checkPaper, paperContentSchema, PAPER_LANGS, PAPER_LAYOUTS } from "@schoolos/core";
-import { AuditEvent, GradeLevel, Institution, Paper, Section, Subject, TeachingAssignment, withOptionalTransaction } from "@schoolos/db";
+import { AuditEvent, GradeLevel, Institution, Paper, PaperTemplate, Section, Subject, TeachingAssignment, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { resolveLogo } from "./logo";
 import { renderPaper, type PaperDoc } from "./pdf/paper";
@@ -62,7 +62,7 @@ export async function getPaper(actor: Actor, id: string) {
   return { paper: p, className: n.level.get(String(p.gradeLevelId)) ?? "", subjectName: n.subject.get(String(p.subjectId)) ?? "", check: checkPaper(p.content), writable };
 }
 
-export async function createPaper(actor: Actor, input: { gradeLevelId: string; subjectId: string; lang: string; layout: string; examName: string; durationMinutes: number; fullMarks: number }): Promise<Fail | { ok: true; id: string }> {
+export async function createPaper(actor: Actor, input: { gradeLevelId: string; subjectId: string; lang: string; layout: string; examName: string; durationMinutes: number; fullMarks: number; templateId?: string }): Promise<Fail | { ok: true; id: string }> {
   const { institutionId } = actor;
   if (!isObjectIdOrHexString(input.gradeLevelId) || !isObjectIdOrHexString(input.subjectId)) return { ok: false, error: "Choose a class and a subject" };
   if (!(PAPER_LANGS as string[]).includes(input.lang) || !(PAPER_LAYOUTS as string[]).includes(input.layout)) return { ok: false, error: "Invalid language or layout" };
@@ -73,9 +73,15 @@ export async function createPaper(actor: Actor, input: { gradeLevelId: string; s
   ]);
   if (!level || !subject) return { ok: false, error: "Class or subject not found" };
   if (!(await mayWrite(actor, input.gradeLevelId, input.subjectId))) return { ok: false, error: "You can write papers only for subjects you teach in that class" };
+  let base: { lang: string; layout: string; durationMinutes: number; fullMarks: number; showPartMarks?: boolean; sections: unknown[] } = { lang: input.lang, layout: input.layout, durationMinutes: input.durationMinutes, fullMarks: input.fullMarks, sections: [] };
+  if (input.templateId) {
+    if (!isObjectIdOrHexString(input.templateId)) return { ok: false, error: "Template not found" };
+    const t = (await PaperTemplate.findOne({ _id: input.templateId, institutionId, status: "ACTIVE" }).lean()) as unknown as { structure: typeof base } | null;
+    if (!t) return { ok: false, error: "Template not found" };
+    base = t.structure; // the school's structure wins over the form's language, layout, time and marks
+  }
   const content = paperContentSchema.safeParse({
-    lang: input.lang, layout: input.layout, durationMinutes: input.durationMinutes, fullMarks: input.fullMarks,
-    header: { schoolName: inst?.name ?? "", examName: input.examName, className: level.name, subjectName: subject.name }, sections: [],
+    ...base, header: { schoolName: inst?.name ?? "", examName: input.examName, className: level.name, subjectName: subject.name },
   });
   if (!content.success) return { ok: false, error: content.error.issues[0]?.message ?? "Invalid paper" };
   return withOptionalTransaction(async (txn: ClientSession | null) => {
@@ -176,4 +182,43 @@ export async function paperChoices(actor: Actor) {
     Subject.find({ institutionId }, "name").sort({ name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
   ]);
   return { levels: levels.map((l) => ({ id: String(l._id), name: l.name })), subjects: subjects.map((s) => ({ id: String(s._id), name: s.name })) };
+}
+
+const emptied = (c: ReturnType<typeof paperContentSchema.parse>) => ({ ...c, header: { ...c.header, examName: "", className: "", subjectName: "", schoolName: "" }, sections: c.sections.map((x) => ({ ...x, items: [] })) });
+
+/** Save a paper's structure (no questions, no names) as a school template. Needs papers:template and access to that paper. */
+export async function createTemplateFromPaper(actor: Actor, paperId: string, name: string): Promise<Fail | { ok: true; id: string }> {
+  if (!can(actor.role, "papers:template")) return { ok: false, error: "Your role cannot manage paper templates" };
+  const title = name.trim();
+  if (title.length < 2 || title.length > 120) return { ok: false, error: "Give the template a name (2 to 120 characters)" };
+  const p = await loadScoped(actor, paperId);
+  if (!p) return { ok: false, error: "Paper not found" };
+  const structure = paperContentSchema.safeParse(emptied(p.content));
+  if (!structure.success) return { ok: false, error: "Paper structure is invalid" };
+  try {
+    return await withOptionalTransaction(async (txn: ClientSession | null) => {
+      const [row] = await PaperTemplate.create([{ institutionId: actor.institutionId, name: title, structure: structure.data, createdByMembershipId: actor.membershipId }], txn ? { session: txn } : {});
+      await AuditEvent.create([{ institutionId: actor.institutionId, actorMembershipId: actor.membershipId, action: "PAPER_TEMPLATE_CREATED", entityType: "PaperTemplate", entityId: String(row._id), metadata: { name: title, sections: structure.data.sections.length, fullMarks: structure.data.fullMarks } }], txn ? { session: txn } : {});
+      return { ok: true as const, id: String(row._id) };
+    });
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) return { ok: false, error: "A template with this name already exists" };
+    throw e;
+  }
+}
+
+export async function listTemplates(actor: Actor) {
+  if (!can(actor.role, "papers:write")) return [];
+  const rows = (await PaperTemplate.find({ institutionId: actor.institutionId, status: "ACTIVE" }).sort({ name: 1 }).lean()) as unknown as Array<{ _id: unknown; name: string; structure: ReturnType<typeof paperContentSchema.parse> }>;
+  return rows.map((t) => ({ id: String(t._id), name: t.name, lang: t.structure.lang, layout: t.structure.layout, fullMarks: t.structure.fullMarks, sections: t.structure.sections.length }));
+}
+
+export async function archiveTemplate(actor: Actor, id: string): Promise<Fail | { ok: true }> {
+  if (!can(actor.role, "papers:template") || !isObjectIdOrHexString(id)) return { ok: false, error: "Template not found" };
+  return withOptionalTransaction(async (txn: ClientSession | null) => {
+    const r = await PaperTemplate.updateOne({ _id: id, institutionId: actor.institutionId, status: "ACTIVE" }, { $set: { status: "ARCHIVED" } }, txn ? { session: txn } : {});
+    if (r.modifiedCount === 0) return { ok: false as const, error: "Template not found" };
+    await AuditEvent.create([{ institutionId: actor.institutionId, actorMembershipId: actor.membershipId, action: "PAPER_TEMPLATE_ARCHIVED", entityType: "PaperTemplate", entityId: id, metadata: {} }], txn ? { session: txn } : {});
+    return { ok: true as const };
+  });
 }

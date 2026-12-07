@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { can, invitableRoles, permissionMatrix, rolesFor } from './permissions.js';
 
 describe('permissions', () => {
+  it('paper templates and approval are for leadership and coordinators, not teachers', () => {
+    for (const a of ['papers:template', 'papers:approve']) {
+      expect(can('PRINCIPAL', a)).toBe(true);
+      expect(can('ACADEMIC_COORDINATOR', a)).toBe(true);
+      expect(can('TEACHER', a)).toBe(false);
+      expect(can('GUARDIAN', a)).toBe(false);
+    }
+  });
   it('grants by role and denies unknown actions/roles', () => {
     expect(can('TEACHER', 'attendance:submit')).toBe(true);
     expect(can('TEACHER', 'attendance:any-section')).toBe(false);

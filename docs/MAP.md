@@ -45,6 +45,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Fees | `fees`, `export` | FeePlan, Invoice, Payment, Counter | `fees.ts`, `invoices.ts` | `/admin/finance/fees/**` |
 | Messaging | `messaging`, `notices` | MessagingChannel, NotificationJob, Notice | `messaging.ts`, `messaging/`, `notifications.ts`, `notices.ts`, `fee-reminders.ts`, `cron-auth.ts` | `/admin/communications/**`, `/api/cron/*` |
 | Question papers | `papers` | Paper | `papers.ts`, `pdf/paper.ts`, `lib/paper-text.ts`, `components/admin/paper-editor.tsx` | `/admin/papers`, `/admin/papers/[paperId]` (+ `pdf`) |
+| Paper templates | `papers` | PaperTemplate | `papers.ts` | `/admin/papers` |
 | Question bank | `papers` | Question | `question-bank.ts` | `/admin/papers/bank` |
 | Hifz | `hifz` | HifzEntry | `hifz.ts` | `/admin/hifz/**` |
 | Guardian portal | | | `guardian.ts` | `/guardian`, `/guardian/[studentId]` |

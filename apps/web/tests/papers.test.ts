@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AuditEvent, GradeLevel, Institution, InstitutionPolicy, Paper, Section, Subject, TeachingAssignment } from "@schoolos/db";
-import { approvePaper, clonePaper, createPaper, deletePaper, exportPaperPdf, getPaper, listPapers, returnPaper, savePaper, submitPaper } from "@/server/papers";
+import { AuditEvent, GradeLevel, Institution, InstitutionPolicy, Paper, PaperTemplate, Section, Subject, TeachingAssignment } from "@schoolos/db";
+import { approvePaper, archiveTemplate, clonePaper, createPaper, createTemplateFromPaper, listTemplates, deletePaper, exportPaperPdf, getPaper, listPapers, returnPaper, savePaper, submitPaper } from "@/server/papers";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -19,7 +19,7 @@ const body = (over = {}) => ({
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
-  await Promise.all([Paper, AuditEvent, GradeLevel, Subject, Section, TeachingAssignment, Institution, InstitutionPolicy].map((m) => m.syncIndexes()));
+  await Promise.all([Paper, PaperTemplate, AuditEvent, GradeLevel, Subject, Section, TeachingAssignment, Institution, InstitutionPolicy].map((m) => m.syncIndexes()));
   level = oid(); subject = oid(); otherSubject = oid();
   await GradeLevel.collection.insertOne({ _id: level, institutionId: school, name: "Five", sortOrder: 1 });
   await Subject.collection.insertMany([{ _id: subject, institutionId: school, name: "Fiqh" }, { _id: otherSubject, institutionId: school, name: "Hadith" }]);
@@ -87,5 +87,41 @@ describe("papers", () => {
     const c = await clonePaper(admin, id);
     expect(c).toMatchObject({ ok: true });
     expect(await clonePaper(foreign, id)).toMatchObject({ ok: false });
+  });
+});
+
+describe("paper templates", () => {
+  const structure = body({ fullMarks: 6, durationMinutes: 90, sections: [{ title: "Short", kind: "SHORT", marksEach: 2, answerCount: 3, items: [{ text: "q1" }, { text: "q2" }, { text: "q3" }, { text: "q4" }] }] });
+  it("saves structure without questions or names; teachers cannot", async () => {
+    const id = await make();
+    const v = (await Paper.findOne({ _id: id }).lean() as unknown as { version: number }).version;
+    await savePaper(teacher, id, v, structure);
+    expect(await createTemplateFromPaper(teacher, id, "Annual")).toMatchObject({ ok: false });
+    expect(await createTemplateFromPaper(admin, id, "x")).toMatchObject({ ok: false });
+    const t = await createTemplateFromPaper(admin, id, "Annual");
+    expect(t).toMatchObject({ ok: true });
+    expect(await createTemplateFromPaper(admin, id, "annual")).toMatchObject({ ok: false }); // same name, any case
+    const row = await PaperTemplate.findOne({ institutionId: school, name: "Annual" }).lean() as unknown as { structure: { sections: Array<{ items: unknown[] }>; header: { className: string } } };
+    expect(row.structure.sections[0].items).toEqual([]);
+    expect(row.structure.header.className).toBe("");
+  });
+  it("creating from a template copies the structure over the form values; other schools cannot use it", async () => {
+    const [t] = await listTemplates(admin);
+    const made = await createPaper(teacher, input({ templateId: t.id, fullMarks: 99, durationMinutes: 5 }));
+    expect(made).toMatchObject({ ok: true });
+    const g = await getPaper(teacher, (made as { id: string }).id);
+    expect(g?.paper.content).toMatchObject({ fullMarks: 6, durationMinutes: 90, header: { className: "Five", subjectName: "Fiqh" } });
+    expect(g?.paper.content.sections).toHaveLength(1);
+    expect(g?.check.ok).toBe(false); // empty until questions are added
+    expect(await createPaper(foreign, input({ templateId: t.id }))).toMatchObject({ ok: false });
+    expect(await createPaper(teacher, input({ templateId: "bad" }))).toMatchObject({ ok: false });
+    expect(await listTemplates(foreign)).toEqual([]);
+  });
+  it("archive needs role and school; archived template is unusable", async () => {
+    const [t] = await listTemplates(admin);
+    expect(await archiveTemplate(teacher, t.id)).toMatchObject({ ok: false });
+    expect(await archiveTemplate(foreign, t.id)).toMatchObject({ ok: false });
+    expect(await archiveTemplate(admin, t.id)).toMatchObject({ ok: true });
+    expect(await createPaper(teacher, input({ templateId: t.id }))).toMatchObject({ ok: false });
   });
 });

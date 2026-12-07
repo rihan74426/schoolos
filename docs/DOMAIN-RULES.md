@@ -65,3 +65,4 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Status DRAFT → REVIEW → APPROVED. Edits only in DRAFT, guarded by `version`. Return/reopen needs a reason (≥5 chars) and is audited (`PAPER_RETURNED`/`PAPER_REOPENED`). Only APPROVED prints; a draft preview is marked as a draft.
 - Teachers write only for a subject they actively teach in that class (`TeachingAssignment`) and see only their own papers; `papers:any-subject` roles see all. Approval needs `papers:approve`.
 - The MCQ answer key is stored but never printed. Every export is audited (`PAPER_EXPORTED`). Logo follows the branding rule.
+- Question bank: only APPROVED papers can be banked (reviewed content). Banking upserts by hash (kind + normalised text + options) under a unique index, so repeats and races store one copy; marks are not banked. Bank reads need write access to that class and subject. Removing needs `papers:approve` and is audited.

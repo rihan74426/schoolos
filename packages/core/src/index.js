@@ -8,6 +8,7 @@ export * from './schemas.js';
 export { gradingPresets, gradingSchemeSchema, gradeBandSchema, validateGradingScheme, percentOf, gradeFor, gradeMarks } from './grading/grading-schemes.js';
 export { feePolicySchema, institutionPolicySchema, policyPresets, buildInitialPolicy, lateFeeFromPolicy, attendanceStanding } from './policy/institution-policy.js';
 export { ROLES, permissionMatrix, can, rolesFor, invitableRoles, STAFF_PROFILE_ROLES } from './permissions/permissions.js';
+export { PAPER_LANGS, PAPER_LAYOUTS, PAPER_STATUSES, QUESTION_KINDS, NUMBERINGS, paperItemSchema, paperSectionSchema, paperContentSchema, itemMarks, sectionTotal, checkPaper, splitDuration } from './papers/papers.js';
 export { inspectLogo, placementFromParam, LOGO_MAX_BYTES, LOGO_MIN_PX, LOGO_MAX_PX, LOGO_PLACEMENTS } from './branding/logo.js';
 export { academicYearInputSchema, gradeLevelInputSchema, gradeLevelDepartmentSchema, sectionInputSchema, teachingAssignmentInputSchema, parseBandLines } from './structure/structure-schemas.js';
 export { setupProgress, setupStepDefs } from './setup/setup-progress.js';

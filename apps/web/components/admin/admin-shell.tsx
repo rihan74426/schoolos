@@ -22,6 +22,7 @@ const navigation = [
   { href: "/admin/hifz", label: "hifz", icon: "❖", permission: "hifz:read" },
   { href: "/admin/academics/syllabus", label: "syllabus", icon: "☰", permission: "structure:read" },
   { href: "/admin/finance/fees", label: "fees", icon: "$", permission: "fees:read" },
+  { href: "/admin/papers", label: "papers", icon: "✎", permission: "papers:read" },
   { href: "/admin/exams", label: "exams", icon: "▤", permission: "exams:read" },
   { href: "/admin/communications", label: "notices", icon: "✉", permission: "notices:send" },
   { href: "/admin/settings", label: "institutionSetup", icon: "⚙", permission: "structure:read" },

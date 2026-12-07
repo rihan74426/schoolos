@@ -1,0 +1,91 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { AuditEvent, GradeLevel, Institution, InstitutionPolicy, Paper, Section, Subject, TeachingAssignment } from "@schoolos/db";
+import { approvePaper, clonePaper, createPaper, deletePaper, exportPaperPdf, getPaper, listPapers, returnPaper, savePaper, submitPaper } from "@/server/papers";
+
+let mongo: MongoMemoryServer;
+const oid = () => new mongoose.Types.ObjectId();
+const school = oid(), other = oid();
+const mk = (role: string, institutionId = school) => ({ membershipId: oid(), institutionId, role });
+const admin = mk("ADMIN"), teacher = mk("TEACHER"), stranger = mk("TEACHER"), foreign = mk("ADMIN", other), guardian = mk("GUARDIAN");
+let level: mongoose.Types.ObjectId, subject: mongoose.Types.ObjectId, otherSubject: mongoose.Types.ObjectId;
+
+const body = (over = {}) => ({
+  lang: "en", layout: "WRITTEN", header: { schoolName: "S", examName: "E", className: "Five", subjectName: "Fiqh" }, durationMinutes: 60, fullMarks: 4, showPartMarks: false,
+  sections: [{ title: "Short", kind: "SHORT", marksEach: 2, items: [{ text: "a" }, { text: "b" }] }], ...over,
+});
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  await Promise.all([Paper, AuditEvent, GradeLevel, Subject, Section, TeachingAssignment, Institution, InstitutionPolicy].map((m) => m.syncIndexes()));
+  level = oid(); subject = oid(); otherSubject = oid();
+  await GradeLevel.collection.insertOne({ _id: level, institutionId: school, name: "Five", sortOrder: 1 });
+  await Subject.collection.insertMany([{ _id: subject, institutionId: school, name: "Fiqh" }, { _id: otherSubject, institutionId: school, name: "Hadith" }]);
+  const sec = oid();
+  await Section.collection.insertOne({ _id: sec, institutionId: school, gradeLevelId: level, name: "A", status: "ACTIVE" });
+  await TeachingAssignment.collection.insertOne({ institutionId: school, membershipId: teacher.membershipId, sectionId: sec, subjectId: subject, status: "ACTIVE" });
+  await InstitutionPolicy.collection.insertOne({ institutionId: school, version: 1, policy: {} });
+}, 120_000);
+afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
+
+const input = (over = {}) => ({ gradeLevelId: String(level), subjectId: String(subject), lang: "en", layout: "WRITTEN", examName: "E", durationMinutes: 60, fullMarks: 4, ...over });
+const make = async (who = teacher) => { const r = await createPaper(who, input()); if (!r.ok) throw new Error(r.error); return r.id; };
+
+describe("papers", () => {
+  it("teacher writes only for an assigned subject; admin for any", async () => {
+    expect(await createPaper(teacher, input({ subjectId: String(otherSubject) }))).toMatchObject({ ok: false });
+    expect(await createPaper(stranger, input())).toMatchObject({ ok: false });
+    expect(await createPaper(admin, input({ subjectId: String(otherSubject) }))).toMatchObject({ ok: true });
+    expect(await createPaper(guardian, input())).toMatchObject({ ok: false });
+  });
+  it("rejects bad ids and a class from another school", async () => {
+    expect(await createPaper(admin, input({ gradeLevelId: "nope" }))).toMatchObject({ ok: false });
+    expect(await createPaper(foreign, input())).toMatchObject({ ok: false });
+  });
+  it("school isolation: another school cannot read, save, export or list it", async () => {
+    const id = await make();
+    expect(await getPaper(foreign, id)).toBeNull();
+    expect(await savePaper(foreign, id, 1, body())).toMatchObject({ ok: false });
+    expect(await exportPaperPdf(foreign, id, { draft: true })).toMatchObject({ ok: false });
+    expect(await listPapers(foreign)).toEqual([]);
+    expect(await getPaper(admin, "bad")).toBeNull();
+  });
+  it("a teacher sees only own papers; admin sees all", async () => {
+    await make();
+    expect((await listPapers(stranger)).length).toBe(0);
+    expect((await listPapers(admin)).length).toBeGreaterThan(0);
+  });
+  it("save is guarded by version; stale save fails", async () => {
+    const id = await make();
+    const doc = await Paper.findOne({ _id: id, institutionId: school }).lean() as unknown as { version: number };
+    const [a, b] = await Promise.all([savePaper(teacher, id, doc.version, body()), savePaper(teacher, id, doc.version, body())]);
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+  });
+  it("submit needs passing marks; approve needs role; only approved prints", async () => {
+    const id = await make();
+    expect(await submitPaper(teacher, id)).toMatchObject({ ok: false }); // no sections, marks 0 of 4
+    const v = (await Paper.findOne({ _id: id }).lean() as unknown as { version: number }).version;
+    expect(await savePaper(teacher, id, v, body())).toMatchObject({ ok: true });
+    expect(await submitPaper(teacher, id)).toMatchObject({ ok: true });
+    expect(await savePaper(teacher, id, v + 1, body())).toMatchObject({ ok: false }); // locked in REVIEW
+    expect(await approvePaper(teacher, id)).toMatchObject({ ok: false });
+    expect(await exportPaperPdf(admin, id)).toMatchObject({ ok: false });
+    expect(await approvePaper(admin, id)).toMatchObject({ ok: true });
+    const pdf = await exportPaperPdf(teacher, id);
+    expect(pdf.ok && pdf.pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(await approvePaper(admin, id)).toMatchObject({ ok: false }); // already approved
+    expect(await returnPaper(admin, id, "no")).toMatchObject({ ok: false });
+    expect(await returnPaper(admin, id, "fix section two")).toMatchObject({ ok: true });
+    expect(await deletePaper(teacher, id)).toMatchObject({ ok: true });
+    const actions = (await AuditEvent.find({ institutionId: school, entityId: id }).lean() as unknown as Array<{ action: string }>).map((e) => e.action);
+    expect(actions).toEqual(expect.arrayContaining(["PAPER_CREATED", "PAPER_SUBMITTED", "PAPER_APPROVED", "PAPER_EXPORTED", "PAPER_REOPENED"]));
+  });
+  it("clone makes a new draft owned by the actor", async () => {
+    const id = await make();
+    const c = await clonePaper(admin, id);
+    expect(c).toMatchObject({ ok: true });
+    expect(await clonePaper(foreign, id)).toMatchObject({ ok: false });
+  });
+});

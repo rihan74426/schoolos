@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Update this file at the end of every feature (done list, branch row, gaps, changelog).
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-07.
 
 ## Verification state (be honest)
 
@@ -28,6 +28,7 @@ Last updated: 2026-12-05.
 | Timetable | Minimal grid, teacher/section uniqueness; routine PDFs in the school's own layouts: student class routine, teachers all-together, department master (`/admin/academics/schedule/{class-pdf,teacher-pdf,department-pdf}`); joint classes; periods + times setting; class departments |
 | Syllabus | Planner (`planSyllabus`), books, custom chapter marks, non-teaching weeks |
 | Branding | School logo upload (PNG/JPEG), default placement, per-print override (top / watermark / both / none) on all PDFs built so far |
+| Question papers | Composer (no AI): bn/en/ar, written (2-column landscape) and oral (4-up) layouts, MCQ/fill/true-false/short/long/creative/oral, "answer any N", marks checked in code, DRAFT→REVIEW→APPROVED, PDF with logo, quick-entry editor (`/admin/papers`) |
 | Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
 | Admissions-lite | Staff-entered applications, status flow, convert to student |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, slim CLAUDE.md (branch `docs/project-map`) |
@@ -53,7 +54,8 @@ Last updated: 2026-12-05.
 | 15 | fix/review-small | 4e713e2 |
 | 16 | feat/routine-pdf | 0e7213d |
 | 17 | feat/routine-sheets | f990f9a |
-| 18 | feat/logo | (this PR) |
+| 18 | feat/logo | 2f6c2bb |
+| 19 | feat/papers | (this PR) |
 
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
@@ -72,6 +74,8 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Arabic-Indic digits inside Arabic PDF runs render in reversed order (bidi of whole run); no Arabic digits are printed today (digits are 0-9).
 - Legacy CSS still present: `list-row`, `panel`, `join-card`, `eyebrow`, `panel-heading`, `invite-*`, `import-report`, `table-cards`, `.report`. Preflight stays OFF until removed.
 
+- Papers: `papers.test.ts` (service, isolation, transitions, race) runs in CI only; render tests run locally. Layout checked by eye against six sample papers only for bn written; en/ar/oral not compared visually. No reusable question bank or admin-set paper templates yet (structure is typed per paper; Clone covers reuse). Answer key (`correctIndex`) is stored but there is no answer-sheet PDF. Paper is not linked to an exam (`examId` unused). Digits in the exam name/subject print as typed.
+
 ## Pilot gate (user-owned, blocks real child data)
 
 - [ ] Browser pass: 360px, dark mode, print
@@ -85,13 +89,14 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 1. Preview-deploy check of the PDF routes (user).
 2. ~~Teacher and class routine PDFs~~ (done, on `feat/routine-pdf`).
-3. Question bank + paper composer (no AI).
+3. ~~Paper composer~~ (done, `feat/papers`). Next: reusable question bank + admin-set paper templates.
 4. Pilot gate in parallel (user).
 5. AI skeleton after the gate: `AiJob`, `AiDraft`, `AiUsage`, fake provider, budget gateway, then syllabus wording and question drafts.
 6. Later: private storage, then public admission form and OCR import. Legacy CSS cleanup then Tailwind preflight. Remaining exports (student list, attendance, fee collection).
 
 ## Changelog
 
+- 2026-12-07: question paper composer, PDF (bn/en/ar, written + oral), approval flow.
 - 2026-12-06: school logo storage + placement on every PDF; rule added to CLAUDE.md.
 - 2026-12-06: routine PDFs redone from the school's samples (student / teachers / department master), joint classes, period times, class departments, punctuation font fix.
 - 2026-12-05: first class and teacher routine PDFs.

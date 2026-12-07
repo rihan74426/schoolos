@@ -13,6 +13,7 @@ const nextConfig = {
   // PDF fonts are read from disk at runtime, so they must be traced into the serverless bundle.
   outputFileTracingIncludes: Object.fromEntries([
     ...["marksheet", "routine", "admit-cards"].map((doc) => [`/admin/exams/[examId]/${doc}`, pdfFonts]),
+    ["/admin/papers/[paperId]/pdf", pdfFonts],
     ...["class-pdf", "teacher-pdf", "department-pdf"].map((doc) => [`/admin/academics/schedule/${doc}`, pdfFonts]),
   ]),
 };

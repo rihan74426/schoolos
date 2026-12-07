@@ -59,3 +59,9 @@ Detailed invariants per domain. Read only the section for the area you are touch
 ## Admissions (lite)
 
 - **Admissions (lite)**: staff-entered `Application` (child, class applied for, one guardian, note; no documents or photos until private file storage exists, and no public form). Flow APPLIED → SHORTLISTED → ACCEPTED, with REJECTED/WITHDRAWN (reason ≥5 chars required) and reopen to APPLIED; ENROLLED is reached only by `convertApplication`. `admissions:write` = leadership + ACADEMIC_COORDINATOR (enter, shortlist, withdraw, convert); `admissions:decide` = leadership (accept/reject). A partial unique index stops the same child (normalised name + guardian phone + class + year) being live twice. Status changes are guarded `findOneAndUpdate`s with an `APPLICATION_STATUS_CHANGED` audit. Convert takes a student number (+ optional section of the SAME class), claims a 5-minute `convertLock`, calls `createStudent` (guardian upsert, enrollment), then marks ENROLLED with `studentId` and audits `APPLICATION_CONVERTED`; a failed attempt releases the lock. Service `server/admissions.ts`, page `/admin/admissions`.
+
+## Question papers
+- Marks are computed in code (`checkPaper`), never typed: a paper is `ok` only when every section is valid and the sections sum to `fullMarks`. Submit and approve both re-check.
+- Status DRAFT → REVIEW → APPROVED. Edits only in DRAFT, guarded by `version`. Return/reopen needs a reason (≥5 chars) and is audited (`PAPER_RETURNED`/`PAPER_REOPENED`). Only APPROVED prints; a draft preview is marked as a draft.
+- Teachers write only for a subject they actively teach in that class (`TeachingAssignment`) and see only their own papers; `papers:any-subject` roles see all. Approval needs `papers:approve`.
+- The MCQ answer key is stored but never printed. Every export is audited (`PAPER_EXPORTED`). Logo follows the branding rule.

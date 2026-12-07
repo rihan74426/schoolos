@@ -8,9 +8,9 @@ import PDFDocument from "pdfkit";
  * so text is split into runs and each run uses the right font. Single-line cells only (no wrapping).
  */
 type Weight = "regular" | "bold";
-type Script = "bn" | "ar" | "latin" | "bnp"; // bnp: ASCII punctuation next to Bangla, taken from Hind Siliguri so it sits on the Bangla baseline
+type Script = "bn" | "ar" | "latin" | "bnp" | "ard"; // bnp: ASCII punctuation next to Bangla, taken from Hind Siliguri so it sits on the Bangla baseline
 
-const FONT_FILES: Record<Script, Record<Weight, string>> = {
+const FONT_FILES: Record<Exclude<Script, "ard">, Record<Weight, string>> = {
   latin: { regular: "@fontsource/josefin-sans/files/josefin-sans-latin-400-normal.woff", bold: "@fontsource/josefin-sans/files/josefin-sans-latin-700-normal.woff" },
   bn: { regular: "@fontsource/hind-siliguri/files/hind-siliguri-bengali-400-normal.woff", bold: "@fontsource/hind-siliguri/files/hind-siliguri-bengali-700-normal.woff" },
   bnp: { regular: "@fontsource/hind-siliguri/files/hind-siliguri-latin-400-normal.woff", bold: "@fontsource/hind-siliguri/files/hind-siliguri-latin-700-normal.woff" },
@@ -36,6 +36,7 @@ function fontBytes(rel: string): Buffer {
 const scriptOf = (ch: string): Script => {
   const c = ch.codePointAt(0) ?? 0;
   if ((c >= 0x0980 && c <= 0x09ff) || c === 0x0964 || c === 0x0965) return "bn"; // danda and double danda sit in the Devanagari block
+  if ((c >= 0x0660 && c <= 0x0669) || (c >= 0x06f0 && c <= 0x06f9)) return "ard"; // Arabic-Indic digits: own run so they keep left-to-right order
   if ((c >= 0x0600 && c <= 0x06ff) || (c >= 0x0750 && c <= 0x077f) || (c >= 0xfb50 && c <= 0xfdff) || (c >= 0xfe70 && c <= 0xfeff)) return "ar";
   return "latin";
 };
@@ -88,7 +89,7 @@ export function topLogo(doc: Pdf, x: number, y: number, size = 40): number {
 
 export function newPdf(opts: { landscape?: boolean; margin?: number; logo?: PdfLogo } = {}): Pdf {
   const doc = new PDFDocument({ size: "A4", layout: opts.landscape ? "landscape" : "portrait", margin: opts.margin ?? 28, bufferPages: true, info: { Producer: "SchoolOS" } });
-  for (const script of Object.keys(FONT_FILES) as Script[]) {
+  for (const script of Object.keys(FONT_FILES) as Array<keyof typeof FONT_FILES>) {
     for (const weight of ["regular", "bold"] as Weight[]) doc.registerFont(`${script}-${weight}`, fontBytes(FONT_FILES[script][weight]));
   }
   const logo = opts.logo && opts.logo.placement !== "NONE" ? opts.logo : undefined;
@@ -102,8 +103,9 @@ export function newPdf(opts: { landscape?: boolean; margin?: number; logo?: PdfL
   return doc;
 }
 
+const REV_DIGITS = /[٠-٩۰-۹]+/g; // fontkit lays a lone digit run out right-to-left, so pre-reverse it
 function setFont(doc: Pdf, script: Script, weight: Weight, size: number) {
-  doc.font(`${script}-${weight}`).fontSize(size);
+  doc.font(`${script === "ard" ? "ar" : script}-${weight}`).fontSize(size);
 }
 
 export function textWidth(doc: Pdf, text: string, size: number, weight: Weight = "regular"): number {
@@ -120,17 +122,35 @@ function fit(doc: Pdf, text: string, size: number, weight: Weight, maxWidth: num
 }
 
 /** One line of text in a box. Truncates with an ellipsis instead of wrapping. Returns nothing; y is the box top. */
-export function cell(doc: Pdf, text: string, x: number, y: number, width: number, o: { size?: number; weight?: Weight; align?: "left" | "center" | "right" } = {}) {
+export function cell(doc: Pdf, text: string, x: number, y: number, width: number, o: { size?: number; weight?: Weight; align?: "left" | "center" | "right"; rtl?: boolean } = {}) {
   const size = o.size ?? 9;
   const weight = o.weight ?? "regular";
   const shown = fit(doc, text, size, weight, width);
   const total = textWidth(doc, shown, size, weight);
   let cx = o.align === "right" ? x + width - total : o.align === "center" ? x + (width - total) / 2 : x;
-  for (const r of scriptRuns(shown)) {
+  const runs = scriptRuns(shown);
+  if (o.rtl) runs.reverse(); // right-to-left paragraph: runs sit in reverse order, each run shapes itself
+  for (const r of runs) {
     setFont(doc, r.script, weight, size);
-    doc.text(r.text, cx, y, { lineBreak: false });
+    const drawn = r.script === "ard" ? r.text.replace(REV_DIGITS, (d) => [...d].reverse().join("")) : r.text;
+    doc.text(drawn, cx, y, { lineBreak: false });
     cx += doc.widthOfString(r.text);
   }
+}
+
+/** Break text into lines that fit `width`, on spaces, honouring explicit newlines. A single over-long word stays on its own line. */
+export function wrapLines(doc: Pdf, text: string, width: number, size: number, weight: Weight = "regular"): string[] {
+  const lines: string[] = [];
+  for (const para of text.split(/\r?\n/)) {
+    let cur = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = cur ? `${cur} ${word}` : word;
+      if (!cur || textWidth(doc, next, size, weight) <= width) cur = next;
+      else { lines.push(cur); cur = word; }
+    }
+    lines.push(cur);
+  }
+  return lines;
 }
 
 /** Text wrapped on spaces into a box, vertically centred. Overflow ends the last line with an ellipsis. */

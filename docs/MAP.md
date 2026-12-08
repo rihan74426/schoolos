@@ -49,6 +49,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Question bank | `papers` | Question | `question-bank.ts` | `/admin/papers/bank` |
 | Student export | `student` | | `student-export.ts` | `/admin/students/export` |
 | Attendance report | `attendance` | | `attendance-report.ts` | `/admin/reports`, `/admin/reports/attendance` |
+| Fee collection report | `fees` | | `fee-report.ts` | `/admin/finance/fees/collection` |
 | Hifz | `hifz` | HifzEntry | `hifz.ts` | `/admin/hifz/**` |
 | Guardian portal | | | `guardian.ts` | `/guardian`, `/guardian/[studentId]` |
 | Deferred stubs | `hostel`, `ranking`, `scheduling` | | | `/admin/hostel`, `/admin/reports`, `/admin/academics/grading` (ComingSoon) |

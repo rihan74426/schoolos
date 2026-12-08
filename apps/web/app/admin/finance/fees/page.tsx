@@ -6,11 +6,12 @@ import { can, formatMinor } from "@schoolos/core";
 import { connectDb } from "@schoolos/db";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeading } from "@/components/admin/page-heading";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { resolveActiveMembership } from "@/server/auth";
 import { collectionSummary } from "@/server/invoices";
+import { todayInDhaka } from "@/server/dates";
 import { getInstitutionPolicy } from "@/server/policy";
 import { updateFeeRulesAction } from "./actions";
 
@@ -64,6 +65,16 @@ export default async function FeesPage() {
         <Link className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/plans">Fee plans</Link>
         <a className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/arrears" download>Download arrears (CSV)</a>
       </div>
+      <Card className="mb-4">
+        <CardTitle>Collection report (CSV)</CardTitle>
+        <form method="get" action="/admin/finance/fees/collection" className="grid gap-3 md:grid-cols-4 md:items-end">
+          <label className="grid gap-1 text-sm font-medium">From<Input type="date" name="from" defaultValue={`${todayInDhaka().slice(0, 8)}01`} required /></label>
+          <label className="grid gap-1 text-sm font-medium">To<Input type="date" name="to" defaultValue={todayInDhaka()} required /></label>
+          <label className="grid gap-1 text-sm font-medium">Method<Select name="method" defaultValue=""><option value="">All</option><option value="CASH">Cash</option><option value="BANK">Bank</option><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option><option value="OTHER">Other</option></Select></label>
+          <Button type="submit">Download</Button>
+        </form>
+        <p className="mb-0 mt-2 text-xs text-fg-muted">Payments and reversals by payment date, with net totals per method. At most 366 days.</p>
+      </Card>
       <Card id="rules" className="grid gap-3">
         <CardTitle>Late fee and scholarship rules</CardTitle>
         <p className="m-0 text-sm text-fg-muted">{describe(late, fees.currency)} Scholarships and waivers are capped at {fees.scholarshipCapPercent}% of an invoice.</p>

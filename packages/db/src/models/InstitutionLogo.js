@@ -15,6 +15,7 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 
 schema.plugin(tenantPlugin);
-schema.index({ institutionId: 1 }, { unique: true });
+// One logo per school: make the plugin's institutionId index unique (a second index on the same key conflicts).
+schema.path('institutionId').index({ unique: true });
 
 export const InstitutionLogo = mongoose.models.InstitutionLogo || mongoose.model('InstitutionLogo', schema);

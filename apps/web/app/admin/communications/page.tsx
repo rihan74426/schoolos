@@ -32,7 +32,7 @@ export default async function CommunicationsPage() {
       <p className="flex flex-wrap gap-2"><Link className={buttonVariants({ variant: "primary" })} href="/admin/communications/notices">Send a notice</Link><Link className={buttonVariants({ variant: "secondary" })} href="/admin/communications/log">Delivery log</Link></p>
       {canConfigure ? (
         <Card className="mb-4" id="sms">
-          <h2>SMS provider</h2>
+          <h2 className="m-0 text-base font-semibold">SMS provider</h2>
           <p className="m-0 text-sm text-fg-muted">
             {channel
               ? `Connected: ${channel.provider === "SMS_NET_BD" ? "sms.net.bd" : "Test provider"}${channel.keyHint ? ` · key ending ${channel.keyHint}` : ""}${channel.senderId ? ` · sender ${channel.senderId}` : ""}.`

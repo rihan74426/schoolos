@@ -46,7 +46,7 @@ export default async function HifzPage(props: { searchParams: Promise<{ section?
 
       {data ? (
         <Card className="mb-4">
-          <h2>Today, {data.today}</h2>
+          <h2 className="m-0 text-base font-semibold">Today, {data.today}</h2>
           {data.students.length === 0 ? <p className="m-0 text-sm text-fg-muted">No active students in this class.</p> : (
             <div className={tableWrap}>
               <table className={dataTable}>
@@ -71,7 +71,7 @@ export default async function HifzPage(props: { searchParams: Promise<{ section?
 
       {canConfigure && settings && policyDoc ? (
         <Card>
-          <h2>Hifz settings</h2>
+          <h2 className="m-0 text-base font-semibold">Hifz settings</h2>
           <ActionForm action={saveHifzPolicyAction} submitLabel="Save settings">
             <input type="hidden" name="version" value={policyDoc.version} />
             <label>Pages in a para<Input name="pagesPerPara" type="number" min={1} max={40} defaultValue={settings.pagesPerPara} required /></label>

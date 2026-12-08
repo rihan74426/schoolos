@@ -15,7 +15,7 @@ Raihan, Next.js/JavaScript developer. Short answers, low token use, fixes that f
 
 ## Stack
 
-pnpm 9 + Turborepo. Next.js 16 App Router, React 19, Clerk v6, MongoDB/Mongoose 8, zod, Tailwind 3.4 + shadcn-style `components/ui` (Radix, colours from `app/tokens.css`). Preflight is OFF while legacy `globals.css`/`admin.css` shrink: new UI uses utilities, add no legacy classes. `packages/core` and `packages/db` are plain JS (ESM); `apps/web` is TypeScript. `apps/mobile` is frozen: do not extend.
+pnpm 9 + Turborepo. Next.js 16 App Router, React 19, Clerk v6, MongoDB/Mongoose 8, zod, Tailwind 3.4 + shadcn-style `components/ui` (Radix, colours from `app/tokens.css`). Tailwind preflight is ON; `globals.css` and `admin.css` are gone. New UI uses utilities only. Element defaults live in `app/tailwind.css` (`@layer base`); the only named component classes are `table-cards` and `report-card` (in `tailwind.config.mjs`). Add no hand-written CSS classes. `packages/core` and `packages/db` are plain JS (ESM); `apps/web` is TypeScript. `apps/mobile` is frozen: do not extend.
 
 Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm --filter @schoolos/db test`; `pnpm --filter @schoolos/web test|typecheck|lint`. DB tests need a downloaded MongoDB binary and fail in network-restricted sandboxes (environment limit, not a bug); `next build` needs Google Fonts. Run typecheck + lint + tests before saying "done" and say plainly what could not run.
 

@@ -33,14 +33,14 @@ export default async function HifzStudentPage(props: { params: Promise<{ student
       <p><Link href="/admin/hifz">← Hifz</Link></p>
 
       <Card className="mb-4">
-        <h2>Due today</h2>
+        <h2 className="m-0 text-base font-semibold">Due today</h2>
         <p className="m-0 text-sm"><strong>Sabqi</strong> (last {h.settings.sabqiDays} days, {h.sabqi.pages} pages): {ranges(h.sabqi.ranges)}</p>
         <p className="m-0 mt-1 text-sm"><strong>Manzil</strong> (day {h.manzil.dayIndex} of {h.manzil.cycleDays}, about {h.manzil.perDay} pages a day of {h.manzil.olderPages}): {ranges(h.manzil.ranges)}</p>
       </Card>
 
       {canWrite ? (
         <Card className="mb-4">
-          <h2>Record</h2>
+          <h2 className="m-0 text-base font-semibold">Record</h2>
           <ActionForm action={recordEntryAction} submitLabel="Save">
             <input type="hidden" name="studentId" value={h.student.id} />
             <label>Date<Input type="date" name="date" defaultValue={h.today} max={h.today} required /></label>
@@ -60,7 +60,7 @@ export default async function HifzStudentPage(props: { params: Promise<{ student
       ) : null}
 
       <Card>
-        <h2>Recent records</h2>
+        <h2 className="m-0 text-base font-semibold">Recent records</h2>
         {h.recent.length === 0 ? <p className="m-0 text-sm text-fg-muted">Nothing recorded yet.</p> : (
           <div className={tableWrap}>
             <table className={dataTable}>

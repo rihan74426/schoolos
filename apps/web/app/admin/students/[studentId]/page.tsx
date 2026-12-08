@@ -26,7 +26,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
   await connectDb();
   const [profile, sections] = await Promise.all([getStudentProfile(actor, params.studentId), listCurrentSections(actor)]);
   if (!profile) {
-    return <Card className="mb-4"><h2>Student not found</h2><Link className="text-sm font-semibold text-brand" href="/admin/students">← Back to students</Link></Card>;
+    return <Card className="mb-4"><h2 className="m-0 text-base font-semibold">Student not found</h2><Link className="text-sm font-semibold text-brand" href="/admin/students">← Back to students</Link></Card>;
   }
   const { student, guardians, enrollments } = profile;
   const canWrite = can(actor.role, "student:write");
@@ -37,7 +37,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
     <>
       <PageHeading title={`${student.firstName} ${student.lastName}`.trim()} description={`Student ID ${student.studentNumber} · ${student.status.toLowerCase()}`} />
       <Card className="mb-4">
-        <h2>Details</h2>
+        <h2 className="m-0 text-base font-semibold">Details</h2>
         <p className="text-xs">Date of birth: {student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : "—"}</p>
         <p className="text-xs">Current section: {student.sectionId ? sectionLabel.get(String(student.sectionId)) ?? "Previous year" : "Not enrolled"}</p>
         {canWrite && student.status === "ACTIVE" && sections.length ? (
@@ -53,7 +53,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
 
       {canWrite ? (
         <Card className="mb-4">
-          <h2>Edit student</h2>
+          <h2 className="m-0 text-base font-semibold">Edit student</h2>
           <ActionForm action={updateStudentAction} submitLabel="Save changes">
             <input type="hidden" name="studentId" value={String(student._id)} />
             <label>First name<Input name="firstName" required maxLength={60} defaultValue={student.firstName} /></label>
@@ -69,9 +69,9 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
       ) : null}
 
       <Card className="mb-4">
-        <h2>Guardians</h2>
+        <h2 className="m-0 text-base font-semibold">Guardians</h2>
         {guardians.length ? (
-          <div className="table-scroll"><table><thead><tr><th>Name</th><th>Relationship</th><th>Mobile</th><th>SMS alerts</th>{canInviteGuardian ? <th>Portal</th> : null}</tr></thead><tbody>
+          <div className="overflow-x-auto"><table><thead><tr><th>Name</th><th>Relationship</th><th>Mobile</th><th>SMS alerts</th>{canInviteGuardian ? <th>Portal</th> : null}</tr></thead><tbody>
             {guardians.map((g) => {
               const link = g.studentLinks.find((l) => String(l.studentId) === String(student._id));
               return <tr key={String(g._id)}><td>{g.fullName}{link?.isPrimary ? <Badge> primary</Badge> : null}</td><td>{link?.relationship}</td><td>{g.phone ?? "—"}</td><td>{g.consent?.sms ? <Badge>on</Badge> : <span className="m-0 text-sm text-fg-muted">off</span>}{canWrite && g.phone ? (
@@ -99,7 +99,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
       </Card>
 
       <Card className="mb-4">
-        <h2>Enrollment history</h2>
+        <h2 className="m-0 text-base font-semibold">Enrollment history</h2>
         {enrollments.length ? (
           <ul className={plainList}>{enrollments.map((e) => <li key={String(e._id)}>{e.startsOn} — {sectionLabel.get(String(e.sectionId)) ?? "Earlier section"} ({e.status.toLowerCase()})</li>)}</ul>
         ) : <p className="m-0 text-xs text-fg-muted">No enrollments yet.</p>}

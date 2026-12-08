@@ -54,7 +54,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
       </Card>
       {open && can(actor.role, "fees:write") ? (
         <Card className="mb-4">
-          <h2>Record payment</h2>
+          <h2 className="m-0 text-base font-semibold">Record payment</h2>
           <ActionForm action={recordPaymentAction} submitLabel="Record payment">
             <input type="hidden" name="invoiceId" value={inv.id} />
             <label>Amount (taka)<Input name="amount" inputMode="decimal" required defaultValue={(s.balanceMinor / 100).toFixed(2)} /></label>
@@ -66,7 +66,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
       ) : null}
       {open && can(actor.role, "fees:waive") ? (
         <Card className="mb-4">
-          <h2>Discount or remit late fee</h2>
+          <h2 className="m-0 text-base font-semibold">Discount or remit late fee</h2>
           <p className="m-0 text-sm text-fg-muted">Discounts are capped at {d.scholarshipCapPercent}% of the invoice. A reason is required and recorded.</p>
           <ActionForm action={applyAdjustmentAction} submitLabel="Apply">
             <input type="hidden" name="invoiceId" value={inv.id} />
@@ -78,7 +78,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
       ) : null}
       {open && inv.paidMinor === 0 && can(actor.role, "fees:reverse") ? (
         <Card className="mb-4">
-          <h2>Void invoice</h2>
+          <h2 className="m-0 text-base font-semibold">Void invoice</h2>
           <p className="m-0 text-sm text-fg-muted">For an invoice issued by mistake. Nothing has been paid. A reason is required and recorded.</p>
           <ActionForm action={voidInvoiceAction} submitLabel="Void invoice">
             <input type="hidden" name="invoiceId" value={inv.id} />
@@ -87,8 +87,8 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
         </Card>
       ) : null}
       <Card className="mb-4">
-        <h2>Payments</h2>
-        {d.payments.length ? <ul>{d.payments.map((p) => (
+        <h2 className="m-0 text-base font-semibold">Payments</h2>
+        {d.payments.length ? <ul className="m-0 list-disc ps-[18px] text-[13px]">{d.payments.map((p) => (
           <li key={p.id}>
             <Link href={`/admin/finance/fees/receipts/${p.id}`}>{p.receiptNumber}</Link> · {p.kind === "REVERSAL" ? `Reversal −${money(-p.amountMinor)}: ${p.reason ?? ""}` : money(p.amountMinor)} · {p.method} · {p.paidOn}{p.reference ? ` · ${p.reference}` : ""}{p.reversed ? " · reversed" : ""}
             {p.kind === "PAYMENT" && !p.reversed && inv.status !== "VOID" && can(actor.role, "fees:reverse") ? (
@@ -99,7 +99,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
             ) : null}
           </li>
         ))}</ul> : <p className="m-0 text-sm text-fg-muted">No payments yet.</p>}
-        {inv.adjustments.length ? <><h3>Adjustments</h3><ul>{inv.adjustments.map((a, i) => <li key={i}>{a.kind === "DISCOUNT" ? "Discount" : "Late fee remitted"} {money(a.amountMinor)}: {a.reason}</li>)}</ul></> : null}
+        {inv.adjustments.length ? <><h3 className="m-0 text-sm font-semibold">Adjustments</h3><ul className="m-0 list-disc ps-[18px] text-[13px]">{inv.adjustments.map((a, i) => <li key={i}>{a.kind === "DISCOUNT" ? "Discount" : "Late fee remitted"} {money(a.amountMinor)}: {a.reason}</li>)}</ul></> : null}
       </Card>
     </>
   );

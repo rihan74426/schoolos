@@ -63,7 +63,8 @@ Last updated: 2026-12-07.
 | 21 | feat/paper-templates | 0d545ef |
 | 22 | feat/export-students | 140ad23 |
 | 23 | feat/export-attendance | 75be583 |
-| 24 | feat/export-fees | (this PR) |
+| 24 | feat/export-fees | 1bb7832 |
+| 25 | chore/legacy-css | (this PR) |
 
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
@@ -83,7 +84,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Logo lives in MongoDB (400 KB cap), not file storage; move behind `server/logo.ts` when private storage exists. Logo is not yet on in-app notices or the guardian portal header (no notice/pad/question/sheet generators exist yet; they must follow the CLAUDE.md branding rule). The settings `/api/logo` route redirects instead of 401 when the user has no active school.
 - Logo tests: render tests run locally; `logo.test.ts` (service, isolation, audit) needs MongoDB, CI only.
 - Arabic-Indic digits inside Arabic PDF runs render in reversed order (bidi of whole run); no Arabic digits are printed today (digits are 0-9).
-- Legacy CSS still present: `list-row`, `panel`, `join-card`, `eyebrow`, `panel-heading`, `invite-*`, `import-report`, `table-cards`, `.report`. Preflight stays OFF until removed.
+- Legacy CSS removed; preflight ON (`chore/legacy-css`). NOT checked in a real browser: spacing changed where bare `p`/headings/lists relied on browser default margins (now 0). Do the 360px, dark and print pass on `/admin/*`, `/guardian`, `/join`, report card and receipt first.
 
 - Papers: `papers.test.ts` (service, isolation, transitions, race) runs in CI only; render tests run locally. Layout checked by eye against six sample papers only for bn written; en/ar/oral not compared visually. Templates are made by saving an existing paper's structure (no from-scratch template editor); a template cannot be edited, only replaced (archive + save again); templates are not tied to a class. Bank: `question-bank.test.ts` is CI only; no tags/difficulty/chapter link; marks are not banked; no usage count. Answer key (`correctIndex`) is stored but there is no answer-sheet PDF. Paper is not linked to an exam (`examId` unused). Digits in the exam name/subject print as typed.
 
@@ -103,10 +104,11 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 3. ~~Paper composer~~ (done, `feat/papers`). Question bank done (`feat/question-bank`). Paper templates done (`feat/paper-templates`).
 4. Pilot gate in parallel (user).
 5. AI skeleton after the gate: `AiJob`, `AiDraft`, `AiUsage`, fake provider, budget gateway, then syllabus wording and question drafts.
-6. Later: private storage, then public admission form and OCR import. Legacy CSS cleanup then Tailwind preflight. All planned exports done.
+6. Later: private storage, then public admission form and OCR import. All planned exports done.
 
 ## Changelog
 
+- 2026-12-08: removed `globals.css`/`admin.css`, preflight on, 63 bare headings given classes.
 - 2026-12-08: fee collection report CSV.
 - 2026-12-08: attendance report CSV; `InstitutionLogo` index fix also carried here (same as `fix/lockfile-and-logo-index`).
 - 2026-12-07: student list CSV export.

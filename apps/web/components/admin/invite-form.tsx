@@ -58,9 +58,9 @@ export function InviteForm({
       <Submit label={submitLabel} />
       {state ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
       {state?.ok && state.link ? (
-        <div className="wide invite-share">
+        <div className="wide grid gap-2">
           <Input readOnly value={state.link} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
-          <div className="invite-actions">
+          <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
             <a className={buttonVariants({ variant: "secondary" })} target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(state.shareText ?? state.link)}`}>WhatsApp</a>
             {canShare ? (

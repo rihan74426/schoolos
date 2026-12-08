@@ -22,7 +22,7 @@ export default async function ResultsPage(props: { params: Promise<{ examId: str
       <PageHeading title={`${r.exam.name} results`} description={`${r.exam.className} · version ${r.version} · published ${r.publishedAt.slice(0, 10)} · ${passed} of ${r.results.length} passed`} />
       <p className="flex flex-wrap items-center gap-3"><Link href={`/admin/exams/${r.exam.id}`}>← Exam</Link><a className="font-semibold text-brand" href={`/admin/exams/${r.exam.id}/marksheet`}>Download marksheet (PDF)</a></p>
       <Card className="mb-4">
-        <div className="table-scroll"><table className="table-cards"><thead><tr><th>Section</th><th>ID</th><th>Student</th><th>Total</th><th>%</th><th>Grade</th><th>GPA</th><th>Result</th><th /></tr></thead><tbody>
+        <div className="overflow-x-auto"><table className="table-cards"><thead><tr><th>Section</th><th>ID</th><th>Student</th><th>Total</th><th>%</th><th>Grade</th><th>GPA</th><th>Result</th><th /></tr></thead><tbody>
           {r.results.map((x) => (
             <tr key={x.studentId}><td data-label="Section">{x.section}</td><td data-label="ID">{x.studentNumber}</td><td data-label="Student"><strong>{x.name}</strong></td><td data-label="Total">{x.totalMarks}/{x.totalMax}</td><td data-label="%">{x.percent}</td><td data-label="Grade">{x.grade}</td><td data-label="GPA">{x.gpa ?? "—"}</td>
               <td data-label="Result"><StatusBadge status={x.passed ? "PASS" : "FAIL"}>{x.passed ? "Pass" : "Fail"}</StatusBadge>{x.overridden ? " (decision)" : ""}{!x.passed && Array.isArray(x.failedSubjects) && x.failedSubjects.length ? `: ${(x.failedSubjects as string[]).join(", ")}` : ""}</td>

@@ -37,7 +37,7 @@ export default async function InvoicesPage(props: { searchParams: Promise<{ stat
       </Card>
       <Card>
         {list.rows.length ? (
-          <div className="table-scroll"><table className="table-cards">
+          <div className="overflow-x-auto"><table className="table-cards">
             <thead><tr><th>Invoice</th><th>Student</th><th>Period</th><th>Due</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
             <tbody>{list.rows.map((r) => (
               <tr key={r.id}>

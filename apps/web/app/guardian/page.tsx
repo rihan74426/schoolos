@@ -23,7 +23,7 @@ export default async function GuardianHome() {
       ) : (
         children.map((c) => (
           <Card key={c.id}>
-            <h2><Link href={`/guardian/${c.id}`} className="text-brand">{c.name}</Link></h2>
+            <h2 className="m-0 text-base font-semibold"><Link href={`/guardian/${c.id}`} className="text-brand">{c.name}</Link></h2>
             <p className="m-0 text-sm text-fg-muted">
               {c.section} · ID {c.number}{c.relationship ? ` · ${c.relationship}` : ""}
             </p>
@@ -33,7 +33,7 @@ export default async function GuardianHome() {
       )}
       {notices.length ? (
         <Card>
-          <h2>School notices</h2>
+          <h2 className="m-0 text-base font-semibold">School notices</h2>
           <div className="grid gap-3">
             {notices.map((n) => (
               <div key={n.id}>
@@ -47,7 +47,7 @@ export default async function GuardianHome() {
       ) : null}
       {sms ? (
         <Card>
-          <h2>SMS alerts</h2>
+          <h2 className="m-0 text-base font-semibold">SMS alerts</h2>
           <p className="m-0 mb-3 text-sm text-fg-muted">
             {sms.sms ? "On: the school may text you about absences." : "Off: the school will not text you."}
             {!sms.hasPhone ? " No mobile number on file; ask the school office." : ""}

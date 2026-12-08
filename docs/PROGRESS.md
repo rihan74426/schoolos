@@ -32,6 +32,7 @@ Last updated: 2026-12-07.
 | Question bank | Questions banked from APPROVED papers (idempotent by hash), browse/search per class+subject, insert into a draft section, remove (approvers) |
 | Paper templates | School structure (language, layout, time, marks, sections) saved from any paper by leadership/coordinator; new papers start from it, teachers fill questions |
 | Exports | Arrears CSV, student list CSV (`/admin/students/export`, leadership/coordinator, audited), attendance CSV (`/admin/reports/attendance`, per-student counts, teachers own sections, audited), fee collection CSV (`/admin/finance/fees/collection`, payments and reversals by date with net per method, `fees:read`, audited) |
+| Private files | `StoredFile` + S3-compatible storage (SigV4 presign, no SDK): upload (PDF/PNG/JPEG ≤5 MB, bytes sniffed), 60 s signed download, delete; leadership/coordinator; audited. No UI yet (first consumer: public admission form) |
 | Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
 | Admissions-lite | Staff-entered applications, status flow, convert to student |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, slim CLAUDE.md (branch `docs/project-map`) |
@@ -64,12 +65,14 @@ Last updated: 2026-12-07.
 | 22 | feat/export-students | 140ad23 |
 | 23 | feat/export-attendance | 75be583 |
 | 24 | feat/export-fees | 1bb7832 |
-| 25 | chore/legacy-css | (this PR) |
+| 25 | chore/legacy-css | b580605 |
+| 26 | feat/private-files | (this PR) |
 
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
 ## Known gaps
 
+- Private files: nothing uses it yet; `files.test.ts` is CI only (mocks fetch), the SigV4 signer is tested against the AWS documentation vector, never against a real bucket (needs your bucket and `STORAGE_*` env, then upload/download once). No virus scan, no orphan sweep for objects whose row was deleted, no per-purpose reader roles (guardians cannot see files), no quota per school.
 - Collection report: `fee-report.test.ts` is CI only; by payment date, not by invoice period; no per-class or per-collector grouping; no PDF/printable daily cash book.
 - Attendance report: `attendance-report.test.ts` is CI only; raw counts, no percentages (what counts as attended is school policy); one range of at most 92 days; uses each student's current section, not past enrollments.
 - Student export: `student-export.test.ts` is CI only; capped at 5000 rows (flagged `truncated` in the audit, not in the file); the search box is not applied.
@@ -108,6 +111,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-08: private file storage service and routes.
 - 2026-12-08: removed `globals.css`/`admin.css`, preflight on, 63 bare headings given classes.
 - 2026-12-08: fee collection report CSV.
 - 2026-12-08: attendance report CSV; `InstitutionLogo` index fix also carried here (same as `fix/lockfile-and-logo-index`).

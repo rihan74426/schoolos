@@ -17,9 +17,9 @@ export default async function ReceiptPage(props: { params: Promise<{ paymentId: 
   const school = (await Institution.findOne({ _id: actor.institutionId }).select("name").lean()) as { name: string } | null;
   const money = (n: number) => formatMinor(n, r.currency);
   return (
-    <section className="panel receipt">
-      <h1>{school?.name ?? "School"}</h1>
-      <h2>{r.receipt.kind === "REVERSAL" ? "Payment reversal" : "Fee receipt"} {r.receipt.receiptNumber}</h2>
+    <section className="mb-4 max-w-xl rounded-xl border border-border bg-surface p-[22px] shadow-card">
+      <h1 className="m-0 text-xl font-bold">{school?.name ?? "School"}</h1>
+      <h2 className="m-0 text-base font-semibold">{r.receipt.kind === "REVERSAL" ? "Payment reversal" : "Fee receipt"} {r.receipt.receiptNumber}</h2>
       {r.receipt.reversed ? <Notice tone="error"><strong>REVERSED. This receipt is no longer valid.</strong></Notice> : null}
       {r.receipt.kind === "REVERSAL" ? <p>Reason: {r.receipt.reason}</p> : null}
       <p>Date: {r.receipt.paidOn}</p>

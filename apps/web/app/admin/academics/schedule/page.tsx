@@ -51,7 +51,7 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
         </form>
       </Card>
       <Card className="mb-4">
-        <h2>Print routines (PDF)</h2>
+        <h2 className="m-0 text-base font-semibold">Print routines (PDF)</h2>
         <form method="get" className="grid gap-3 md:grid-cols-2">
           <label className="grid gap-1 text-sm font-medium text-fg">Class (student routine)
             <Select name="section" defaultValue="all"><option value="all">All classes</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
@@ -72,7 +72,7 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
       </Card>
       {cal && policyDoc ? (
         <Card className="mb-4">
-          <h2>Periods and times</h2>
+          <h2 className="m-0 text-base font-semibold">Periods and times</h2>
           <ActionForm action={saveCalendarAction} submitLabel="Save periods">
             <input type="hidden" name="version" value={policyDoc.version} />
             <label>Periods per day<Input type="number" name="periodsPerDay" min={1} max={12} defaultValue={cal.periodsPerDay ?? 7} required /></label>
@@ -86,7 +86,7 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
           {canEdit ? (
             <>
               <Card className="mb-4">
-                <h2>Set a period</h2>
+                <h2 className="m-0 text-base font-semibold">Set a period</h2>
                 {choices.length === 0 ? <p className="m-0 text-sm text-fg-muted">Assign teachers to subjects for this section in Settings first.</p> : (
                   <ActionForm action={setSlotAction} submitLabel="Save period">
                     <input type="hidden" name="sectionId" value={chosen} />
@@ -104,7 +104,7 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
                 )}
               </Card>
               <Card>
-                <h2>Clear a period</h2>
+                <h2 className="m-0 text-base font-semibold">Clear a period</h2>
                 <ActionForm action={clearSlotAction} submitLabel="Clear period">
                   <input type="hidden" name="sectionId" value={chosen} />
                   <label>Day

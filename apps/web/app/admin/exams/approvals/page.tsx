@@ -26,9 +26,9 @@ export default async function ApprovalsPage() {
       {heading}
       <p><Link href="/admin/exams">← Exams</Link></p>
       <Card className="mb-4">
-        <h2>Mark sheets waiting</h2>
+        <h2 className="m-0 text-base font-semibold">Mark sheets waiting</h2>
         {queue.length ? queue.map((q) => (
-          <div key={q.assessmentId} className="list-row">
+          <div key={q.assessmentId} className="grid gap-2 border-b border-border py-3.5 last:border-b-0">
             <strong>{q.exam} · {q.subject} · {q.section}</strong> <span className="m-0 text-xs text-fg-muted">{q.entered} students · <Link href={`/admin/exams/sheets/${q.assessmentId}`}>Review marks</Link></span>
             <ActionForm action={approveSheetAction} submitLabel="Approve"><input type="hidden" name="assessmentId" value={q.assessmentId} /></ActionForm>
             <ActionForm action={returnSheetAction} submitLabel="Send back">
@@ -39,9 +39,9 @@ export default async function ApprovalsPage() {
         )) : <EmptyState title="Nothing waiting." />}
       </Card>
       <Card className="mb-4">
-        <h2>Corrections to published results</h2>
+        <h2 className="m-0 text-base font-semibold">Corrections to published results</h2>
         {corrections.length ? corrections.map((c) => (
-          <div key={c.id} className="list-row">
+          <div key={c.id} className="grid gap-2 border-b border-border py-3.5 last:border-b-0">
             <strong>{c.exam} · {c.subject} · {c.student}</strong>
             <p>{val(c.before)} → {val(c.after)} (full marks {c.maxMarks}). Reason: {c.reason}</p>
             {canDecide ? (<>

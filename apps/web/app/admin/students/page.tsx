@@ -55,7 +55,7 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
           <Button type="submit">Search</Button>
         </form>
         {list.rows.length ? (
-          <div className="table-scroll"><table className="table-cards">
+          <div className="overflow-x-auto"><table className="table-cards">
             <thead><tr><th>Student</th><th>ID</th><th>Class / section</th><th>Status</th></tr></thead>
             <tbody>
               {list.rows.map((s) => (
@@ -79,7 +79,7 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
 
       {canWrite ? (
         <Card className="mb-4">
-          <div className="panel-heading"><h2>Add a student</h2><Link className="text-sm font-semibold text-brand" href="/admin/students/import">Import CSV →</Link></div>
+          <div className="flex items-center justify-between"><h2 className="m-0 text-base font-semibold">Add a student</h2><Link className="text-sm font-semibold text-brand" href="/admin/students/import">Import CSV →</Link></div>
           <ActionForm action={createStudentAction} submitLabel="Add student">
             <label>Student ID<Input name="studentNumber" required maxLength={30} /></label>
             <label>Class / section<Select name="sectionId" defaultValue=""><option value="">Enroll later</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>

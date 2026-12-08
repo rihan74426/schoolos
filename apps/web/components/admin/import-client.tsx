@@ -48,20 +48,20 @@ export function ImportClient({ sections }: { sections: Array<{ id: string; label
       {result && !result.ok ? <Notice tone="error" className="md:col-span-2">{result.error}</Notice> : null}
 
       {report ? (
-        <div className="wide import-report">
+        <div className="wide grid gap-3">
           <p role="status" className={report.committed ? "text-ok" : "text-fg-muted"}>
             {report.committed
               ? `Imported ${report.validCount} students.${report.errors.length ? ` ${report.errors.length} problem(s) were skipped.` : ""}`
               : `${fileName}: ${report.validCount} of ${report.total} rows are ready. Rows with problems are skipped.`}
           </p>
           {report.errors.length ? (
-            <div className="table-scroll">
+            <div className="overflow-x-auto">
               <table><thead><tr><th>Line</th><th>Problem</th></tr></thead>
                 <tbody>{report.errors.map((e, i) => <tr key={i}><td>{e.line}</td><td>{e.message}</td></tr>)}</tbody></table>
             </div>
           ) : null}
           {report.preview.length && !report.committed ? (
-            <div className="table-scroll">
+            <div className="overflow-x-auto">
               <table><thead><tr><th>Line</th><th>ID</th><th>Student</th><th>Guardian</th></tr></thead>
                 <tbody>{report.preview.map((r) => <tr key={r.line}><td>{r.line}</td><td>{r.studentNumber}</td><td>{r.name}</td><td>{r.guardian ?? "—"}</td></tr>)}</tbody></table>
               {report.validCount > report.preview.length ? <p className="m-0 text-xs text-fg-muted">Showing the first {report.preview.length}.</p> : null}

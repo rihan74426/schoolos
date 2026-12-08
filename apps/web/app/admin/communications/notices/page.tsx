@@ -24,11 +24,11 @@ export default async function NoticesPage() {
     <>
       <PageHeading title="Notices" description="Write to guardians of everyone, a class or a section. They see it in the app; SMS goes only to those who agreed." />
       <Card className="mb-4">
-        <h2>New notice</h2>
+        <h2 className="m-0 text-base font-semibold">New notice</h2>
         <NoticeComposer send={sendNoticeAction} preview={previewNoticeAction} nonce={randomUUID()} grades={options.grades} sections={options.sections} />
       </Card>
       <Card>
-        <h2>Recent notices</h2>
+        <h2 className="m-0 text-base font-semibold">Recent notices</h2>
         {recent.length ? (
           <div className="grid gap-3">
             {recent.map((n) => (

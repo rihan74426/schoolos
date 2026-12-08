@@ -31,14 +31,14 @@ export default async function ChildPage(props: { params: Promise<{ studentId: st
 
       {timetable.shape && timetable.slots.length ? (
         <Card>
-          <h2>Timetable</h2>
+          <h2 className="m-0 text-base font-semibold">Timetable</h2>
           <TimetableGrid shape={timetable.shape} slots={timetable.slots} />
         </Card>
       ) : null}
 
       {hifz.recent.length ? (
         <Card>
-          <h2>Hifz</h2>
+          <h2 className="m-0 text-base font-semibold">Hifz</h2>
           <p className="m-0 mb-2 text-sm text-fg-muted">{hifz.pagesMemorized} pages memorized · {hifz.parasCompleted} paras complete{hifz.last ? ` · latest: para ${hifz.last.para}, page ${hifz.last.page}` : ""}</p>
           <ul className="m-0 grid list-none gap-1 p-0 text-sm">
             {hifz.recent.slice(0, 10).map((r, i) => (
@@ -49,7 +49,7 @@ export default async function ChildPage(props: { params: Promise<{ studentId: st
       ) : null}
 
       <Card>
-        <h2>Attendance</h2>
+        <h2 className="m-0 text-base font-semibold">Attendance</h2>
         <p className="m-0 text-sm text-fg-muted">
           Present {attendance.summary.present} · Late {attendance.summary.late} · Absent {attendance.summary.absent} · Excused {attendance.summary.excused}
         </p>
@@ -63,7 +63,7 @@ export default async function ChildPage(props: { params: Promise<{ studentId: st
       </Card>
 
       <Card>
-        <h2>Fees</h2>
+        <h2 className="m-0 text-base font-semibold">Fees</h2>
         {invoices.length ? (
           <div className={tableWrap}>
             <table className={dataTable}>
@@ -82,7 +82,7 @@ export default async function ChildPage(props: { params: Promise<{ studentId: st
       </Card>
 
       <Card>
-        <h2>Results</h2>
+        <h2 className="m-0 text-base font-semibold">Results</h2>
         {results.length ? (
           <ul className="m-0 grid list-none gap-2 p-0 text-sm">
             {results.map((r) => {

@@ -33,7 +33,7 @@ export default async function SheetPage(props: { params: Promise<{ assessmentId:
       )}
       {m.canCorrect ? (
         <Card className="mb-4">
-          <h2>Request a correction</h2>
+          <h2 className="m-0 text-base font-semibold">Request a correction</h2>
           <p className="m-0 text-xs text-fg-muted">Results are published. A change needs a reason and approval from leadership, and creates a new result version.</p>
           <ActionForm action={requestCorrectionAction} submitLabel="Send for approval">
             <input type="hidden" name="assessmentId" value={m.paper.id} />

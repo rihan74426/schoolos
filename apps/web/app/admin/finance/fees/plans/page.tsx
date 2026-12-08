@@ -25,17 +25,17 @@ export default async function PlansPage() {
     <>
       {heading}
       <Card className="mb-4">
-        <h2>Plans</h2>
+        <h2 className="m-0 text-base font-semibold">Plans</h2>
         {plans.length ? plans.map((p) => (
-          <div key={p.id} className="list-row">
+          <div key={p.id} className="grid gap-2 border-b border-border py-3.5 last:border-b-0">
             <strong>{p.name}</strong> <span className="m-0 text-sm text-fg-muted">{p.year} · {p.level} · {formatMinor(p.totalMinor)}</span>
-            <ul>{p.lines.map((l) => <li key={l.title}>{l.title}: {formatMinor(l.amountMinor)}</li>)}</ul>
+            <ul className="m-0 list-disc ps-[18px] text-[13px]">{p.lines.map((l) => <li key={l.title}>{l.title}: {formatMinor(l.amountMinor)}</li>)}</ul>
           </div>
         )) : <EmptyState title="No fee plans yet." />}
       </Card>
       {canPlan ? (
         <Card className="mb-4">
-          <h2>New plan</h2>
+          <h2 className="m-0 text-base font-semibold">New plan</h2>
           <ActionForm action={createFeePlanAction} submitLabel="Create plan">
             <label>Name<Input name="name" required maxLength={60} placeholder="Class 6 monthly" /></label>
             <label>Academic year<Select name="academicYearId" required>{years.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</Select></label>
@@ -46,7 +46,7 @@ export default async function PlansPage() {
       ) : null}
       {canBill && plans.length ? (
         <Card className="mb-4">
-          <h2>Generate invoices</h2>
+          <h2 className="m-0 text-base font-semibold">Generate invoices</h2>
           <p className="m-0 text-sm text-fg-muted">Creates one invoice per active student placed in the plan academic year (and class, if set). Running it again for the same month skips students who already have one.</p>
           <ActionForm action={generateInvoicesAction} submitLabel="Generate">
             <label>Plan<Select name="planId" required>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></label>

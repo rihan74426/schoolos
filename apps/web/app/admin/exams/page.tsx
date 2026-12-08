@@ -26,22 +26,22 @@ export default async function ExamsPage() {
       {heading}
       {mine.length ? (
         <Card className="mb-4">
-          <h2>Marks to enter</h2>
+          <h2 className="m-0 text-base font-semibold">Marks to enter</h2>
           <ul className={plainList}>{mine.map((m) => <li key={m.assessmentId}><Link href={`/admin/exams/sheets/${m.assessmentId}`}>{m.exam} · {m.subject} · {m.section}</Link>{m.returnReason ? <span className="text-err"> Sent back: {m.returnReason}</span> : null} <span className="m-0 text-xs text-fg-muted">{m.entered} entered</span></li>)}</ul>
         </Card>
       ) : null}
       {can(actor.role, "exams:approve") ? <p><Link href="/admin/exams/approvals">Approval queue →</Link></p> : null}
       <Card className="mb-4">
-        <h2>Exams</h2>
+        <h2 className="m-0 text-base font-semibold">Exams</h2>
         {exams.length ? (
-          <div className="table-scroll"><table className="table-cards"><thead><tr><th>Exam</th><th>Class</th><th>Year</th><th>Status</th><th /></tr></thead><tbody>
+          <div className="overflow-x-auto"><table className="table-cards"><thead><tr><th>Exam</th><th>Class</th><th>Year</th><th>Status</th><th /></tr></thead><tbody>
             {exams.map((e) => <tr key={e.id}><td data-label="Exam"><strong>{e.name}</strong>{e.term ? ` · ${e.term}` : ""}</td><td data-label="Class">{e.level}</td><td data-label="Year">{e.year}</td><td data-label="Status"><StatusBadge status={e.status} />{e.resultVersion > 1 ? ` v${e.resultVersion}` : ""}</td><td data-label=""><Link className="font-semibold text-brand" href={`/admin/exams/${e.id}`}>Open →</Link></td></tr>)}
           </tbody></table></div>
         ) : <EmptyState title="No exams yet">Create one below to start entering marks.</EmptyState>}
       </Card>
       {can(actor.role, "exams:write") ? (
         <Card className="mb-4">
-          <h2>New exam</h2>
+          <h2 className="m-0 text-base font-semibold">New exam</h2>
           <p className="m-0 text-xs text-fg-muted">Creates one paper for every section and subject of the class. Map subjects to the class in Settings first.</p>
           <ActionForm action={createExamAction} submitLabel="Create exam">
             <label>Name<Input name="name" required maxLength={60} placeholder="Half-yearly 2026" /></label>

@@ -24,12 +24,12 @@ export default async function ReportCardPage(props: { params: Promise<{ examId: 
   const rows = r.subjects as unknown as SubjectRow[];
   return (
     <>
-      <p className="no-print flex flex-wrap items-center gap-3"><Link className="font-semibold text-brand" href={`/admin/exams/${c.exam.id}/results`}>← Results</Link> <PrintButton label="Print report card" /></p>
-      <article className={`report locale-${c.locale}`} dir={reportDir(c.locale)} lang={c.locale}>
-        <h1>{c.school}</h1>
-        <h2>{t.card} · {c.exam.name}{c.exam.term ? ` · ${c.exam.term}` : ""}</h2>
+      <p className="flex flex-wrap items-center gap-3 print:hidden"><Link className="font-semibold text-brand" href={`/admin/exams/${c.exam.id}/results`}>← Results</Link> <PrintButton label="Print report card" /></p>
+      <article className={`report-card locale-${c.locale}`} dir={reportDir(c.locale)} lang={c.locale}>
+        <h1 className="m-0 text-xl font-bold">{c.school}</h1>
+        <h2 className="m-0 text-base font-semibold">{t.card} · {c.exam.name}{c.exam.term ? ` · ${c.exam.term}` : ""}</h2>
         <p>{t.student}: <strong>{r.name}</strong> · {t.id}: {r.studentNumber}<br />{t.cls}: {c.exam.className} · {t.section}: {r.section}</p>
-        <div className="table-scroll"><table>
+        <div className="overflow-x-auto"><table>
           <thead><tr><th>{t.subject}</th><th>{t.full}</th><th>{t.marks}</th><th>{t.grade}</th></tr></thead>
           <tbody>
             {rows.map((s) => (
@@ -39,7 +39,7 @@ export default async function ReportCardPage(props: { params: Promise<{ examId: 
           </tbody>
         </table></div>
         <p>{t.percent}: {r.percent}%{r.gpa != null ? ` · ${t.gpa}: ${r.gpa}` : ""}</p>
-        <p className={r.passed ? "result-pass" : "result-fail"}><strong>{t.result}: {r.passed ? t.pass : t.fail}</strong></p>
+        <p className={r.passed ? "text-ok" : "text-err"}><strong>{t.result}: {r.passed ? t.pass : t.fail}</strong></p>
         {r.overridden ? <p className="m-0 text-xs text-fg-muted">{t.decided}</p> : null}
         <p className="m-0 text-xs text-fg-muted">{t.version} {c.version} · {t.published} {c.publishedAt.slice(0, 10)}</p>
         <p style={{ display: "flex", justifyContent: "space-between", marginBlockStart: "3rem" }}><span>{t.sign1}</span><span>{t.sign2}</span></p>

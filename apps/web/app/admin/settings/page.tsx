@@ -110,7 +110,7 @@ export default async function SettingsPage() {
       </nav>
 
       <Card className="mb-4 scroll-mt-16" id="years">
-        <h2>Academic years</h2>
+        <h2 className="m-0 text-base font-semibold">Academic years</h2>
         {data.years.length ? (
           <div className={tableWrap}><table className={dataTable}><thead><tr><th>Name</th><th>Dates</th><th>Status</th>{canStructure ? <th /> : null}</tr></thead><tbody>
             {data.years.map((y) => (
@@ -129,7 +129,7 @@ export default async function SettingsPage() {
       </Card>
 
       <Card className="mb-4 scroll-mt-16" id="classes">
-        <h2>Classes and sections</h2>
+        <h2 className="m-0 text-base font-semibold">Classes and sections</h2>
         <p className={mutedSm}>{data.gradeLevels.length ? data.gradeLevels.map((g) => g.name).join(" · ") : "No classes yet."}</p>
         {data.sections.length ? <ul className={plainList}>{data.sections.map((s) => <li key={String(s._id)}>{sectionLabel.get(String(s._id))}</li>)}</ul> : null}
         {canStructure ? (<>
@@ -156,7 +156,7 @@ export default async function SettingsPage() {
 
       {canInvite ? (
         <Card className="mb-4 scroll-mt-16" id="staff">
-          <h2>Invite staff</h2>
+          <h2 className="m-0 text-base font-semibold">Invite staff</h2>
           <p className={mutedSm}>Create a link and send it by WhatsApp, Messenger or any app. The person signs up, joins this school with the role you pick, then fills in their profile.</p>
           <InviteForm action={createInviteAction} roles={invitableRoles(actor.role)} />
           {invites.length ? (
@@ -170,7 +170,7 @@ export default async function SettingsPage() {
       ) : null}
 
       <Card className="mb-4 scroll-mt-16" id="subjects">
-        <h2>Subjects</h2>
+        <h2 className="m-0 text-base font-semibold">Subjects</h2>
         <p className={mutedSm}>Core subjects decide pass or fail when an exam uses the core-subjects-only rule. By default a student must pass every subject.</p>
         {subjectData.subjects.length ? (
           <div className={tableWrap}><table className={dataTable}><thead><tr><th>Code</th><th>Subject</th><th>Core</th>{canStructure ? <th /> : null}</tr></thead><tbody>
@@ -209,7 +209,7 @@ export default async function SettingsPage() {
       </Card>
 
       <Card className="mb-4 scroll-mt-16" id="teaching">
-        <h2>Teaching assignments</h2>
+        <h2 className="m-0 text-base font-semibold">Teaching assignments</h2>
         <p className={mutedSm}>Class teachers (no subject) take attendance. Subject teachers enter exam marks only for the subject and section they are assigned.</p>
         {data.assignments.length ? (
           <div className={tableWrap}><table className={dataTable}><thead><tr><th>Teacher</th><th>Section</th><th>Subject</th>{canAssign ? <th /> : null}</tr></thead><tbody>
@@ -230,7 +230,7 @@ export default async function SettingsPage() {
       </Card>
 
       <Card className="mb-4 scroll-mt-16" id="branding">
-        <h2>Logo and letterhead</h2>
+        <h2 className="m-0 text-base font-semibold">Logo and letterhead</h2>
         {canPolicy && policyDoc ? (
           <div className="grid gap-4">
             <div className="flex flex-wrap items-center gap-4">
@@ -256,7 +256,7 @@ export default async function SettingsPage() {
       </Card>
 
       <Card className="mb-4 scroll-mt-16" id="rules">
-        <h2>School rules</h2>
+        <h2 className="m-0 text-base font-semibold">School rules</h2>
         {policy && policyDoc ? (
           canPolicy ? (
             <ActionForm action={updateRulesAction} submitLabel="Save rules">
@@ -276,7 +276,7 @@ export default async function SettingsPage() {
       </Card>
 
       <Card className="mb-4 scroll-mt-16" id="grading">
-        <h2>Grading schemes</h2>
+        <h2 className="m-0 text-base font-semibold">Grading schemes</h2>
         <p className={mutedSm}>{schemes.map((s) => s.name + (s.isDefault ? " (default)" : "")).join(" · ") || "None"}. Presets: {Object.values(gradingPresets).map((p) => p.name).join(", ")}.</p>
         {canPolicy ? (
           <ActionForm action={createGradingSchemeAction} submitLabel="Save scheme">

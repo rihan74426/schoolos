@@ -60,7 +60,7 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
 
       {chosen && saved ? (
         <Card className="mb-4">
-          <h2>Weekly plan</h2>
+          <h2 className="m-0 text-base font-semibold">Weekly plan</h2>
           <p className="m-0 mb-3 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
             {saved.plan.calendarWeeks} weeks{saved.plan.nonTeachingWeeks ? ` − ${saved.plan.nonTeachingWeeks} non-teaching` : ""} × {saved.periodsPerWeek} periods = {saved.plan.capacity}; chapters need {saved.plan.needed}.
             {saved.plan.fits ? <Badge>{saved.plan.sparePeriods} spare for revision</Badge> : <Badge>Short by {saved.plan.shortfallPeriods} periods</Badge>}
@@ -85,7 +85,7 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
       {chosen && year && canEdit ? (
         <>
           <Card className="mb-4">
-            <h2>{saved ? "Edit syllabus" : "Create syllabus"}</h2>
+            <h2 className="m-0 text-base font-semibold">{saved ? "Edit syllabus" : "Create syllabus"}</h2>
             <ActionForm action={saveSyllabusAction} submitLabel="Save syllabus">
               <input type="hidden" name="gradeLevelId" value={chosen.gradeLevelId} />
               <input type="hidden" name="subjectId" value={chosen.subjectId} />
@@ -107,7 +107,7 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
             </ActionForm>
           </Card>
           <Card>
-            <h2>Add a book</h2>
+            <h2 className="m-0 text-base font-semibold">Add a book</h2>
             <ActionForm action={createBookAction} submitLabel="Add book">
               <input type="hidden" name="gradeLevelId" value={chosen.gradeLevelId} />
               <input type="hidden" name="subjectId" value={chosen.subjectId} />

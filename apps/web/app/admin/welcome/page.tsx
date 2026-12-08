@@ -20,9 +20,9 @@ export default async function WelcomePage() {
   const suggestedName = profile?.fullName ?? ([user?.firstName, user?.lastName].filter(Boolean).join(" ") || "");
 
   return (
-    <section className="panel join-card">
-      <p className="eyebrow">WELCOME</p>
-      <h1>Welcome to {school?.name ?? "your school"}{user?.firstName ? `, ${user.firstName}` : ""}</h1>
+    <section className="mx-auto my-[8vh] grid max-w-[440px] gap-3.5 rounded-xl border border-border bg-surface p-[22px] shadow-card">
+      <p className="m-0 mb-2 text-xs font-bold tracking-[0.12em] text-fg-muted">WELCOME</p>
+      <h1 className="m-0 text-xl font-bold">Welcome to {school?.name ?? "your school"}{user?.firstName ? `, ${user.firstName}` : ""}</h1>
       <p className="m-0 text-sm text-fg-muted">You joined as <strong>{role}</strong>. Tell us a little about yourself so colleagues and guardians know who you are.</p>
       <ActionForm action={saveProfileAction} submitLabel="Save and continue">
         <label>Full name<Input name="fullName" required minLength={2} maxLength={100} defaultValue={suggestedName} autoComplete="name" /></label>

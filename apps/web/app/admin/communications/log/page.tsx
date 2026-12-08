@@ -25,7 +25,7 @@ export default async function DeliveryLogPage(props: { searchParams: Promise<{ p
       <PageHeading title="Delivery log" description="Every SMS the system queued, with its status. Failed messages show the provider's reason." />
       <Card>
         {log.rows.length ? (
-          <div className="table-scroll"><table className="table-cards">
+          <div className="overflow-x-auto"><table className="table-cards">
             <thead><tr><th>Time</th><th>Student</th><th>To</th><th>Status</th><th>Tries</th><th>Note</th></tr></thead>
             <tbody>{log.rows.map((r) => (
               <tr key={r.id}>

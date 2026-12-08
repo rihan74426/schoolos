@@ -27,7 +27,7 @@ export default async function AdmissionsPage(props: { searchParams: Promise<{ st
     <>
       <PageHeading title="Admissions" description="Applications entered by staff. No documents or photos are stored yet." />
       <Card className="mb-4">
-        <h2>New application</h2>
+        <h2 className="m-0 text-base font-semibold">New application</h2>
         <ActionForm action={createApplicationAction} submitLabel="Add application">
           <label>Child&apos;s first name<Input name="firstName" maxLength={60} required /></label>
           <label>Family name (optional)<Input name="lastName" maxLength={60} /></label>

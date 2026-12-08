@@ -36,14 +36,14 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
 
       {draft && canWrite ? (
         <Card className="mb-4">
-          <h2>Open for marks entry</h2>
+          <h2 className="m-0 text-base font-semibold">Open for marks entry</h2>
           <p className="m-0 text-xs text-fg-muted">Check the papers below first. After opening, full marks cannot change and teachers can enter marks.</p>
           <ActionForm action={openExamAction} submitLabel="Open exam"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
         </Card>
       ) : null}
 
       <Card className="mb-4">
-        <h2>Papers</h2>
+        <h2 className="m-0 text-base font-semibold">Papers</h2>
         <p className="m-0 flex flex-wrap gap-3 text-sm"><a className="font-semibold text-brand" href={`/admin/exams/${exam.id}/routine`}>Exam routine (PDF)</a><a className="font-semibold text-brand" href={`/admin/exams/${exam.id}/admit-cards`}>Admit cards (PDF)</a></p>
         {canWrite && !published ? (
           <>
@@ -51,7 +51,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
             <ActionForm action={syncPapersAction} submitLabel="Sync papers"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
           </>
         ) : null}
-        <div className="table-scroll"><table><thead><tr><th>Section</th><th>Subject</th><th>Full marks</th><th>Date</th><th>Sheet</th><th /></tr></thead><tbody>
+        <div className="overflow-x-auto"><table><thead><tr><th>Section</th><th>Subject</th><th>Full marks</th><th>Date</th><th>Sheet</th><th /></tr></thead><tbody>
           {d.papers.map((p) => (
             <tr key={p.id}>
               <td>{p.section}</td><td>{p.subject}{p.isCore ? " ★" : ""}</td>
@@ -72,14 +72,14 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
 
       {canPublish && !published ? (
         <Card className="mb-4">
-          <h2>Pass rule</h2>
+          <h2 className="m-0 text-base font-semibold">Pass rule</h2>
           <p className="m-0 text-xs text-fg-muted">Default: a student who fails one subject fails the exam. The exam controller may choose core subjects only, or pass a named student below with a reason.</p>
           <ActionForm action={updateExamRulesAction} submitLabel="Save rule">
             <input type="hidden" name="examId" value={exam.id} />
             <label>Rule<Select name="passRule" defaultValue={exam.passRule}><option value="ALL_SUBJECTS">Pass every subject</option><option value="CORE_ONLY">Pass core subjects only</option></Select></label>
           </ActionForm>
           {!draft ? (<>
-            <h3>Pass a student by decision</h3>
+            <h3 className="m-0 text-sm font-semibold">Pass a student by decision</h3>
             {d.overrides.length ? <ul className={plainList}>{d.overrides.map((o) => <li key={o.studentId}>{o.student}: {o.reason}
               <ActionForm action={setPassOverrideAction} submitLabel="Remove" className={inlineForm}><input type="hidden" name="examId" value={exam.id} /><input type="hidden" name="studentId" value={o.studentId} /><input type="hidden" name="remove" value="1" /><input type="hidden" name="reason" value="Removing the earlier decision" /></ActionForm></li>)}</ul> : null}
             <ActionForm action={setPassOverrideAction} submitLabel="Pass this student">
@@ -93,7 +93,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
 
       {canPublish && exam.status === "APPROVED" ? (
         <Card className="mb-4">
-          <h2>Publish results</h2>
+          <h2 className="m-0 text-base font-semibold">Publish results</h2>
           <p className="m-0 text-xs text-fg-muted">Every sheet is approved. Publishing freezes the marks, grading scheme and results. Later changes need a reason and an approved correction.</p>
           <ActionForm action={publishExamAction} submitLabel="Publish results"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
         </Card>

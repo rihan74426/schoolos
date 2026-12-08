@@ -15,6 +15,7 @@ export const permissionMatrix = {
   'student:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'attendance:submit': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   // Roles that may take attendance for ANY section; others (TEACHER) need a TeachingAssignment.
+  'attendance:report': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'], // CSV per student; teachers only for their own sections; audited
   'attendance:any-section': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'structure:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'structure:write': [...LEADERSHIP],

@@ -38,7 +38,7 @@ pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` m
 1. **Now**: merge the branch stack (see PROGRESS), get CI green (DB tests have not run beyond the first branches).
 2. **Pilot gate (blocks any real child data)**: browser pass at 360px, dark mode and print; real sms.net.bd test; backup restore test; PDPA legal review; set `BOOTSTRAP_EMAIL` in production.
 3. ~~Legacy CSS cleanup~~ done (`chore/legacy-css`); preflight is on but still needs the browser check (light and dark, 360px, print).
-4. **Next features** (no AI): (a) preview-deploy check of the three PDF routes; (b) teacher and class routine PDFs from `TimetableSlot` via `kit.ts`; (c) question bank + paper composer (`Question`, `Paper`, admin-set templates, totals checked in code, draft→review→approve, PDF via kit; base for later AI drafts); (d) remaining exports (arrears CSV and PDFs are done; student list CSV, attendance report, fee collection report are not).
+4. **Done (no AI)**: routine PDFs, logo, question bank + paper composer + templates, exports (arrears, students, attendance, fee collection), private file storage. In review: public admission form. **Next**: OCR import of paper forms (needs a provider decision, falls under the deferred-AI rule), hostel and Campus scope, preview-deploy check of all PDF routes.
 5. **After the pilot gate: AI engine** (design below).
 6. **Later**: hostel, ranking, leader design studio (`docs/later-design-studio.md`), more messaging providers (`docs/messaging-providers.md`), portable profiles (`docs/later-portable-profiles.md`).
 

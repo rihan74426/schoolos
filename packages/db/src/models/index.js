@@ -38,3 +38,4 @@ export { Application } from './Application.js';
 export { Question } from './Question.js';
 export { PaperTemplate } from './PaperTemplate.js';
 export { StoredFile } from './StoredFile.js';
+export { RateLimit } from './RateLimit.js';

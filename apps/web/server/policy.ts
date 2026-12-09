@@ -142,6 +142,19 @@ export async function updateBrandingPolicy(
   return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), branding: parsed.data }, expectedVersion, actor);
 }
 
+/** Public admission form switch and daily cap (edited on its own: version check + before/after audit). */
+export async function updateAdmissionsPolicy(
+  input: { enabled: boolean; dailyLimit: number },
+  expectedVersion: number,
+  actor: Actor,
+): Promise<Fail | { ok: true; version: number }> {
+  const parsed = institutionPolicySchema.shape.admissions.safeParse({ publicForm: input });
+  if (!parsed.success) return { ok: false, error: "Daily limit must be 1 to 500" };
+  const current = await getInstitutionPolicy(actor.institutionId);
+  if (!current) return { ok: false, error: "Policy not found" };
+  return updateInstitutionPolicy({ ...(current.policy as Record<string, unknown>), admissions: parsed.data }, expectedVersion, actor);
+}
+
 /** Hifz units (pages per para, sabqi window, manzil cycle), edited on their own (version check + before/after audit). */
 export async function updateHifzPolicy(
   input: { pagesPerPara: number; sabqiDays: number; manzilCycleDays: number },

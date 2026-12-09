@@ -53,6 +53,10 @@ export const institutionPolicySchema = z.object({
   }).default({ maxRecipientsPerNotice: 500, feeReminder: { enabled: false, daysBefore: 3 } }),
   // Default logo placement on printed documents (a single print can override it). The logo itself lives in InstitutionLogo.
   branding: z.object({ logoPlacement: z.enum(['NONE', 'TOP', 'WATERMARK', 'BOTH']).default('TOP') }).default({ logoPlacement: 'TOP' }),
+  // Public admission form at /apply/<slug>. Off until the school turns it on (needs PDPA sign-off first).
+  admissions: z.object({
+    publicForm: z.object({ enabled: z.boolean().default(false), dailyLimit: z.number().int().min(1).max(500).default(50) }).default({ enabled: false, dailyLimit: 50 }),
+  }).default({ publicForm: { enabled: false, dailyLimit: 50 } }),
   hifz: hifzPolicySchema.default({ pagesPerPara: 20, sabqiDays: 7, manzilCycleDays: 7 }),
   gradingSchemeKey: z.string().min(1).max(40),
 });

@@ -73,7 +73,7 @@ describe("convertApplication", () => {
     expect(row.status).toBe("ENROLLED");
     expect(row.studentId).toBeTruthy();
     expect(row.convertLock).toBeUndefined();
-    expect(await Guardian.countDocuments({ institutionId: school, phone: "01712345678" })).toBe(1);
+    expect(await Guardian.countDocuments({ institutionId: school, phone: /1712345678$/ })).toBe(1); // phone is stored normalised (+880…)
     expect(await Enrollment.countDocuments({ institutionId: school, sectionId: sec })).toBe(1);
     expect(await AuditEvent.countDocuments({ institutionId: school, action: "APPLICATION_CONVERTED" })).toBe(1);
   });

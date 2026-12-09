@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { buildInitialPolicy } from "@schoolos/core";
 import { AuditEvent, InstitutionLogo, InstitutionPolicy } from "@schoolos/db";
 import { getLogo, logoStatus, removeLogo, resolveLogo, saveLogo } from "@/server/logo";
 import { updateBrandingPolicy } from "@/server/policy";
@@ -16,7 +17,7 @@ beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
   await Promise.all([InstitutionLogo, AuditEvent, InstitutionPolicy].map((m) => m.syncIndexes()));
-  await InstitutionPolicy.collection.insertOne({ institutionId: school, version: 1, policy: {} });
+  await InstitutionPolicy.collection.insertOne({ institutionId: school, version: 1, policy: buildInitialPolicy() });
 }, 120_000);
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 

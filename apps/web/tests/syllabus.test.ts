@@ -79,7 +79,7 @@ describe("books", () => {
   it("adds once per class and subject, scoped to the school", async () => {
     expect(await createBook({ gradeLevelId: String(grade), subjectId: String(math), title: "Math 6" }, admin)).toEqual({ ok: true });
     expect(await createBook({ gradeLevelId: String(grade), subjectId: String(math), title: "Math 6" }, admin)).toMatchObject({ ok: false });
-    expect(await listBooks(school, String(grade), String(math))).toHaveLength(1);
+    expect((await listBooks(school, String(grade), String(math))).filter((b) => b.title === "Math 6")).toHaveLength(1); // other tests also add books here
     expect(await listBooks(other, String(grade), String(math))).toHaveLength(0);
   });
   it("syllabus book must belong to the same class and subject", async () => {

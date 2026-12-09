@@ -22,7 +22,7 @@ beforeAll(async () => {
   await Promise.all([Paper, PaperTemplate, AuditEvent, GradeLevel, Subject, Section, TeachingAssignment, Institution, InstitutionPolicy].map((m) => m.syncIndexes()));
   level = oid(); subject = oid(); otherSubject = oid();
   await GradeLevel.collection.insertOne({ _id: level, institutionId: school, name: "Five", sortOrder: 1 });
-  await Subject.collection.insertMany([{ _id: subject, institutionId: school, name: "Fiqh" }, { _id: otherSubject, institutionId: school, name: "Hadith" }]);
+  await Subject.collection.insertMany([{ _id: subject, institutionId: school, name: "Fiqh", code: "FIQ" }, { _id: otherSubject, institutionId: school, name: "Hadith", code: "HAD" }]);
   const sec = oid();
   await Section.collection.insertOne({ _id: sec, institutionId: school, gradeLevelId: level, name: "A", status: "ACTIVE" });
   await TeachingAssignment.collection.insertOne({ institutionId: school, membershipId: teacher.membershipId, sectionId: sec, subjectId: subject, status: "ACTIVE" });

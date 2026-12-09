@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { buildInitialPolicy } from "@schoolos/core";
-import { AuditEvent, InstitutionLogo, InstitutionPolicy } from "@schoolos/db";
+import { AuditEvent, GradingScheme, InstitutionLogo, InstitutionPolicy } from "@schoolos/db";
 import { getLogo, logoStatus, removeLogo, resolveLogo, saveLogo } from "@/server/logo";
 import { updateBrandingPolicy } from "@/server/policy";
 import { makePng } from "./helpers-png";
@@ -16,7 +16,8 @@ const png = makePng(64);
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
-  await Promise.all([InstitutionLogo, AuditEvent, InstitutionPolicy].map((m) => m.syncIndexes()));
+  await Promise.all([InstitutionLogo, AuditEvent, InstitutionPolicy, GradingScheme].map((m) => m.syncIndexes()));
+  await GradingScheme.collection.insertOne({ institutionId: school, key: buildInitialPolicy().gradingSchemeKey, name: "Default", status: "ACTIVE" }); // policy updates check the scheme exists
   await InstitutionPolicy.collection.insertOne({ institutionId: school, version: 1, policy: buildInitialPolicy() });
 }, 120_000);
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });

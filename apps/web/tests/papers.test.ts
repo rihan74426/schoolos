@@ -66,7 +66,7 @@ describe("papers", () => {
   it("submit needs passing marks; approve needs role; only approved prints", async () => {
     const id = await make();
     expect(await submitPaper(teacher, id)).toMatchObject({ ok: false }); // no sections, marks 0 of 4
-    const v = (await Paper.findOne({ _id: id }).lean() as unknown as { version: number }).version;
+    const v = (await Paper.findOne({ _id: id, institutionId: school }).lean() as unknown as { version: number }).version;
     expect(await savePaper(teacher, id, v, body())).toMatchObject({ ok: true });
     expect(await submitPaper(teacher, id)).toMatchObject({ ok: true });
     expect(await savePaper(teacher, id, v + 1, body())).toMatchObject({ ok: false }); // locked in REVIEW
@@ -94,7 +94,7 @@ describe("paper templates", () => {
   const structure = body({ fullMarks: 6, durationMinutes: 90, sections: [{ title: "Short", kind: "SHORT", marksEach: 2, answerCount: 3, items: [{ text: "q1" }, { text: "q2" }, { text: "q3" }, { text: "q4" }] }] });
   it("saves structure without questions or names; teachers cannot", async () => {
     const id = await make();
-    const v = (await Paper.findOne({ _id: id }).lean() as unknown as { version: number }).version;
+    const v = (await Paper.findOne({ _id: id, institutionId: school }).lean() as unknown as { version: number }).version;
     await savePaper(teacher, id, v, structure);
     expect(await createTemplateFromPaper(teacher, id, "Annual")).toMatchObject({ ok: false });
     expect(await createTemplateFromPaper(admin, id, "x")).toMatchObject({ ok: false });

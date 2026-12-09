@@ -94,7 +94,7 @@ describe("routine pdf scope", () => {
   it("other schools' sections and bad ids are not found", async () => {
     const { exportClassRoutinePdf } = await import("@/server/routine-documents");
     expect(await exportClassRoutinePdf({ ...admin, institutionId: other }, String(s1))).toMatchObject({ ok: false }); // that school has no current year, so nothing is revealed either way
-    expect(await exportClassRoutinePdf(admin, "not-an-id")).toMatchObject({ ok: false, error: "Section not found" });
+    expect(await exportClassRoutinePdf(admin, "not-an-id")).toMatchObject({ ok: false }); // exact messages are checked once a year exists, below
   });
 });
 
@@ -133,6 +133,8 @@ describe("routine pdf exports", () => {
     const isPdf = (r: { ok: boolean; pdf?: Buffer }) => r.ok && r.pdf?.subarray(0, 5).toString() === "%PDF-";
     expect(isPdf(await exportClassRoutinePdf(admin, "all", "2026-12-01"))).toBe(true);
     expect(isPdf(await exportClassRoutinePdf(admin, String(s1)))).toBe(true);
+    expect(await exportClassRoutinePdf(admin, "not-an-id")).toMatchObject({ ok: false, error: "Section not found" });
+    expect(await exportClassRoutinePdf(admin, String(new mongoose.Types.ObjectId()))).toMatchObject({ ok: false, error: "Section not found" });
     expect(isPdf(await exportTeacherRoutinePdf(admin))).toBe(true);
     expect(isPdf(await exportTeacherRoutinePdf(admin, String(teacherA)))).toBe(true);
     expect(isPdf(await exportTeacherRoutinePdf({ membershipId: teacherA, institutionId: school, role: "TEACHER" }))).toBe(true);

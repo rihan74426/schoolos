@@ -190,7 +190,7 @@ describe("result-published alerts", () => {
   it("queues nothing without an active channel, for another school, or with no students", async () => {
     expect(await enqueueResultAlerts(schoolB, input())).toEqual({ queued: 0 });
     expect(await enqueueResultAlerts(schoolA, { ...input(), studentIds: [] })).toEqual({ queued: 0 });
-    expect(await NotificationJob.countDocuments({ institutionId: schoolB })).toBe(0);
+    expect(await NotificationJob.countDocuments({ institutionId: schoolB, kind: "RESULT_PUBLISHED" })).toBe(0); // other tests queue other kinds for school B
   });
 
   it("the worker sends it like any other job", async () => {

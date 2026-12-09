@@ -79,7 +79,8 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Collection report: `fee-report.test.ts` is CI only; by payment date, not by invoice period; no per-class or per-collector grouping; no PDF/printable daily cash book.
 - Attendance report: `attendance-report.test.ts` is CI only; raw counts, no percentages (what counts as attended is school policy); one range of at most 92 days; uses each student's current section, not past enrollments.
 - Student export: `student-export.test.ts` is CI only; capped at 5000 rows (flagged `truncated` in the audit, not in the file); the search box is not applied.
-- Admissions convert: crash between `createStudent` and marking ENROLLED leaves an orphan student; retry fails on the student number (message says so).
+- Admissions convert is one transaction (student, guardian, enrollment, application status, audit). Needs a replica set to roll back; the standalone dev fallback can still leave an orphan.
+- Production refuses to run without Mongo transactions (`withOptionalTransaction` throws; `/api/health` returns 503) unless `ALLOW_STANDALONE_MONGO=true`.
 - Manzil plan ignores weekly holidays; hifz has no lines-within-a-page tracking.
 - Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
 - No timetable-vs-syllabus warning.
@@ -116,6 +117,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
+- 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.
 - 2026-12-08: private file storage service and routes.
 - 2026-12-08: removed `globals.css`/`admin.css`, preflight on, 63 bare headings given classes.
 - 2026-12-08: fee collection report CSV.

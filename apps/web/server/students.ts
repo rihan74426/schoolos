@@ -100,7 +100,11 @@ async function linkGuardianInTxn(studentId: unknown, input: GuardianInput, actor
   return guardian._id;
 }
 
-export async function createStudent(input: unknown, sectionId: string | undefined, actor: Actor): Promise<Fail | { ok: true; id: string }> {
+/** `inTxn` runs in the same transaction after the student is written; throwing from it rolls the student back. */
+export async function createStudent(
+  input: unknown, sectionId: string | undefined, actor: Actor,
+  inTxn?: (studentId: string, txn: ClientSession | null) => Promise<void>,
+): Promise<Fail | { ok: true; id: string }> {
   const parsed = studentInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid student" };
   const { guardian, dateOfBirth, ...data } = parsed.data;
@@ -121,6 +125,7 @@ export async function createStudent(input: unknown, sectionId: string | undefine
       if (guardian) await linkGuardianInTxn(student._id, guardian, actor, txn);
       if (target) await enrollInTxn(student._id, target, actor, txn);
       await audit(actor, "STUDENT_CREATED", student._id, { studentNumber: data.studentNumber }, txn);
+      if (inTxn) await inTxn(String(student._id), txn);
       return String(student._id);
     });
     return { ok: true, id };

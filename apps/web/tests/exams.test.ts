@@ -115,9 +115,9 @@ describe("exam setup", () => {
   });
   it("needs sections and mapped subjects", async () => {
     const empty = await GradeLevel.create({ institutionId: A, name: "Class 9" });
-    expect(await createExam({ name: "X", academicYearId: ids.year, gradeLevelId: String(empty._id) }, principal)).toMatchObject({ ok: false, error: "This class has no sections in that year yet" });
+    expect(await createExam({ name: "Quiz", academicYearId: ids.year, gradeLevelId: String(empty._id) }, principal)).toMatchObject({ ok: false, error: "This class has no sections in that year yet" });
     const sec = await Section.create({ institutionId: A, academicYearId: ids.year, gradeLevelId: empty._id, name: "A" });
-    expect(await createExam({ name: "X", academicYearId: ids.year, gradeLevelId: String(empty._id) }, principal)).toMatchObject({ ok: false, error: "Map subjects to this class in Settings first" });
+    expect(await createExam({ name: "Quiz", academicYearId: ids.year, gradeLevelId: String(empty._id) }, principal)).toMatchObject({ ok: false, error: "Map subjects to this class in Settings first" });
     await Section.deleteOne({ _id: sec._id, institutionId: A });
   });
   it("lets full marks change only while a draft, and marks cannot be entered before opening", async () => {

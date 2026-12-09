@@ -172,6 +172,8 @@ describe("guardian consent", () => {
 
 describe("result-published alerts", () => {
   const examId = String(oid());
+  // The consent test above opts the second guardian in; these tests need the original "no opt-in" state.
+  beforeAll(async () => { await Guardian.updateOne({ institutionId: schoolA, phone: "01722222222" }, { $set: { "consent.sms": false } }); });
   const input = () => ({ examId, examName: "Mid Term", studentIds: [kids.consent, kids.noconsent] });
 
   it("queues only for opted-in guardians, with no marks in the text, and is idempotent", async () => {

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AttendanceSession, AuditEvent, GradeLevel, Section, Student, TeachingAssignment } from "@schoolos/db";
+import { AcademicYear, AttendanceSession, AuditEvent, GradeLevel, Section, Student, TeachingAssignment } from "@schoolos/db";
 import { exportAttendanceCsv } from "@/server/attendance-report";
 
 let mongo: MongoMemoryServer;
@@ -9,14 +9,15 @@ const oid = () => new mongoose.Types.ObjectId();
 const school = oid(), other = oid();
 const mk = (role: string, institutionId = school) => ({ membershipId: oid(), institutionId, role });
 const admin = mk("ADMIN"), teacher = mk("TEACHER"), stranger = mk("TEACHER"), accounts = mk("ACCOUNTS"), foreign = mk("ADMIN", other);
-const level = oid(), secA = oid(), secB = oid(), s1 = oid(), s2 = oid();
+const year = oid(), level = oid(), secA = oid(), secB = oid(), s1 = oid(), s2 = oid();
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
-  await Promise.all([AttendanceSession, Student, Section, GradeLevel, TeachingAssignment, AuditEvent].map((m) => m.syncIndexes()));
+  await Promise.all([AcademicYear, AttendanceSession, Student, Section, GradeLevel, TeachingAssignment, AuditEvent].map((m) => m.syncIndexes()));
+  await AcademicYear.collection.insertOne({ _id: year, institutionId: school, name: "2026", isCurrent: true });
   await GradeLevel.collection.insertOne({ _id: level, institutionId: school, name: "Five", sortOrder: 1 });
-  await Section.collection.insertMany([{ _id: secA, institutionId: school, gradeLevelId: level, name: "A", status: "ACTIVE" }, { _id: secB, institutionId: school, gradeLevelId: level, name: "B", status: "ACTIVE" }]);
+  await Section.collection.insertMany([{ _id: secA, institutionId: school, gradeLevelId: level, academicYearId: year, name: "A", status: "ACTIVE" }, { _id: secB, institutionId: school, gradeLevelId: level, academicYearId: year, name: "B", status: "ACTIVE" }]);
   await Student.collection.insertMany([
     { _id: s1, institutionId: school, studentNumber: "1", firstName: "Amina", sectionId: secA, status: "ACTIVE" },
     { _id: s2, institutionId: school, studentNumber: "2", firstName: "Bilal", sectionId: secB, status: "ACTIVE" },
@@ -38,7 +39,7 @@ describe("attendance report", () => {
   it("counts submitted days in range only, no notes", async () => {
     const r = await exportAttendanceCsv(admin, { ...range, sectionId: String(secA) });
     expect(r).toMatchObject({ ok: true, rows: 1 });
-    if (r.ok) { expect(r.csv).toContain("Five A,2,1,0,1,0"); expect(r.csv).not.toContain("secret"); }
+    if (r.ok) { expect(r.csv).toContain("Five – A,2,1,0,1,0"); expect(r.csv).not.toContain("secret"); }
   });
   it("teacher sees only assigned sections; others look missing", async () => {
     const r = await exportAttendanceCsv(teacher, range);

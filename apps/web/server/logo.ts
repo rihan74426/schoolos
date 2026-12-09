@@ -21,7 +21,10 @@ export async function logoStatus(institutionId: unknown): Promise<Meta | null> {
 export async function getLogo(institutionId: unknown): Promise<(Meta & { bytes: Buffer }) | null> {
   const doc = (await InstitutionLogo.findOne({ institutionId }).select("+bytes").lean()) as unknown as (Meta & { bytes: { buffer?: ArrayBufferLike } | Buffer }) | null;
   if (!doc) return null;
-  return { ...doc, bytes: Buffer.from(doc.bytes as unknown as Uint8Array) };
+  // lean() returns a BSON Binary (bytes in `.buffer`, valid length in `.position`), which Buffer.from would read as empty.
+  const raw = doc.bytes as unknown as { buffer?: Uint8Array; position?: number } | Uint8Array;
+  const view = !(raw instanceof Uint8Array) && raw.buffer ? raw.buffer.subarray(0, raw.position ?? raw.buffer.length) : (raw as Uint8Array);
+  return { ...doc, bytes: Buffer.from(view) };
 }
 
 /** Validates by content (never the declared type or file name), replaces the logo, audits hash only. */

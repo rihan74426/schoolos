@@ -114,9 +114,15 @@ export function textWidth(doc: Pdf, text: string, size: number, weight: Weight =
   return w;
 }
 
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+/** User-perceived characters: a Bangla conjunct (ক্ষ) or a letter plus vowel sign is one unit, never cut in half. */
+export function graphemes(text: string): string[] {
+  return Array.from(segmenter.segment(text), (g) => g.segment);
+}
+
 function fit(doc: Pdf, text: string, size: number, weight: Weight, maxWidth: number): string {
   if (textWidth(doc, text, size, weight) <= maxWidth) return text;
-  const chars = [...text];
+  const chars = graphemes(text);
   while (chars.length > 1 && textWidth(doc, `${chars.join("")}…`, size, weight) > maxWidth) chars.pop();
   return `${chars.join("")}…`;
 }
@@ -145,12 +151,30 @@ export function wrapLines(doc: Pdf, text: string, width: number, size: number, w
     let cur = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const next = cur ? `${cur} ${word}` : word;
-      if (!cur || textWidth(doc, next, size, weight) <= width) cur = next;
-      else { lines.push(cur); cur = word; }
+      if (!cur || textWidth(doc, next, size, weight) <= width) { cur = next; continue; }
+      lines.push(cur);
+      cur = word;
     }
     lines.push(cur);
   }
-  return lines;
+  // A word wider than the line is split between graphemes instead of being cut off with an ellipsis.
+  return lines.flatMap((ln) => (textWidth(doc, ln, size, weight) <= width ? [ln] : breakLong(doc, ln, width, size, weight)));
+}
+
+function breakLong(doc: Pdf, text: string, width: number, size: number, weight: Weight): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const g of graphemes(text)) {
+    if (cur && textWidth(doc, cur + g, size, weight) > width) { out.push(cur); cur = g; } else cur += g;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** Shrink to the largest size (down to `min`) at which the text fits one line, else the smallest. */
+export function fitSize(doc: Pdf, text: string, width: number, start: number, weight: Weight = "regular", min = 8): number {
+  for (let sz = start; sz > min; sz -= 0.5) if (textWidth(doc, text, sz, weight) <= width) return sz;
+  return min;
 }
 
 /** Text wrapped on spaces into a box, vertically centred. Overflow ends the last line with an ellipsis. */

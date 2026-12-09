@@ -76,6 +76,8 @@ export async function changeStatus(input: unknown, actor: Actor): Promise<Fail |
  * Turn an ACCEPTED application into a Student (guardian linked, optionally enrolled) through createStudent.
  * A short-lived lock makes a double click or two staff convert once; a failed attempt releases it.
  */
+class ConvertConflict extends Error {}
+
 export async function convertApplication(input: unknown, actor: Actor): Promise<Fail | { ok: true; studentId: string }> {
   const parsed = applicationConvertSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid conversion" };
@@ -101,21 +103,20 @@ export async function convertApplication(input: unknown, actor: Actor): Promise<
       studentNumber, firstName: claimed.firstName, lastName: claimed.lastName ?? "",
       ...(claimed.dateOfBirth ? { dateOfBirth: claimed.dateOfBirth.toISOString().slice(0, 10) } : {}),
       guardian: { fullName: claimed.guardian.fullName, phone: claimed.guardian.phone, relationship: claimed.guardian.relationship ?? "Guardian", ...(claimed.guardian.email ? { email: claimed.guardian.email } : {}), isPrimary: true },
-    }, sectionId, actor);
-    if (!created.ok) { await release(); return created; }
-    const done = await withOptionalTransaction(async (txn: ClientSession | null) => {
+    }, sectionId, actor, async (studentId, txn) => {
+      // Same transaction as the student, guardian, enrollment and audit: all commit or none.
       const res = await Application.updateOne(
         { _id: applicationId, institutionId, status: "ACCEPTED", convertLock: now },
-        { $set: { status: "ENROLLED", studentId: created.id }, $unset: { convertLock: "" } },
+        { $set: { status: "ENROLLED", studentId }, $unset: { convertLock: "" } },
         txn ? { session: txn } : {},
       );
-      if (res.modifiedCount === 0) return false;
-      await audit(actor, "APPLICATION_CONVERTED", applicationId, { studentId: created.id, enrolled: Boolean(sectionId) }, txn);
-      return true;
+      if (res.modifiedCount === 0) throw new ConvertConflict();
+      await audit(actor, "APPLICATION_CONVERTED", applicationId, { studentId, enrolled: Boolean(sectionId) }, txn);
     });
-    if (!done) return { ok: false, error: `Student ${created.id} was created but the application changed meanwhile. Check the student list.` };
+    if (!created.ok) { await release(); return created; }
     return { ok: true, studentId: created.id };
   } catch (e) {
+    if (e instanceof ConvertConflict) return { ok: false, error: "The application changed meanwhile. Reload and retry." };
     await release();
     throw e;
   }

@@ -27,7 +27,9 @@ A Bangladesh-first, multi-tenant school and madrasa management SaaS. First relea
 
 **In first release**: onboarding and roles, structure (years, classes, sections, assignments), students/guardians/enrollment/CSV import, attendance, fees, exams/results/report cards, notices and SMS, timetable, syllabus/books, hifz tracker, admissions-lite, guardian portal, printable PDFs.
 
-**Out of first release**: AI engine, hostel, ranking, mobile app (`apps/mobile` frozen), WhatsApp, per-school SMS templates, public admissions form, file uploads (needs private storage), timetable solver and substitutions.
+**Built but off until the pilot gate**: public admissions form (policy switch + `PUBLIC_FORM_SECRET`, after the PDPA review) and private file storage (no UI yet, unverified against a real bucket).
+
+**Out of first release**: AI engine, hostel, ranking, mobile app (`apps/mobile` frozen), WhatsApp, per-school SMS templates, timetable solver and substitutions.
 
 ## Stack decisions
 
@@ -52,5 +54,5 @@ Pipeline, same pattern as the SMS queue: action (permission) → AI service → 
 - Bangla wording on SMS templates and PDF labels needs review by a school.
 - Hostel tracker is in the wedge list but out of first release (core has pure room rules, no model): decide before building.
 - Boys/girls branches: permissions are not branch-scoped. Sections model it for the pilot; real branch scope (unused `Campus`) is needed before a second branch shares one school.
-- Not built from the blueprint: private file storage, public admission form, Google Meet tab, library. Not built from the wedge list: OCR import, routine solver, AI engine.
+- Not built from the blueprint: Google Meet tab, library. Not built from the wedge list: OCR import, routine solver, AI engine.
 - Whether schools need Bangla digits on printed documents.

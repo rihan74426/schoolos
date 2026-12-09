@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { clerkClient } from "@clerk/nextjs/server";
 import { can, gradingPresets, invitableRoles } from "@schoolos/core";
-import { connectDb, GradingScheme, Staff } from "@schoolos/db";
+import { connectDb, GradingScheme, Institution, Staff } from "@schoolos/db";
 import { InviteForm } from "@/components/admin/invite-form";
 import { listPendingInvitations } from "@/server/invitations";
 import { PageHeading } from "@/components/admin/page-heading";
@@ -37,6 +37,7 @@ import {
   endAssignmentAction,
   setCurrentYearAction,
   updateRulesAction,
+  saveAdmissionsFormAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +80,7 @@ export default async function SettingsPage() {
   const canPolicy = can(actor.role, "policy:write");
   const canInvite = can(actor.role, "staff:invite");
 
+  const slug = ((await Institution.findOne({ _id: actor.institutionId }, "slug").lean()) as unknown as { slug?: string } | null)?.slug ?? "";
   const [data, policyDoc, schemes, subjectData] = await Promise.all([
     listStructure(actor.institutionId),
     getInstitutionPolicy(actor.institutionId),
@@ -253,6 +255,25 @@ export default async function SettingsPage() {
             <p className="m-0 text-sm text-fg-muted">Each print can override this. Every routine, marksheet, admit card and later notices, pads, question papers and sheets follow it.</p>
           </div>
         ) : <p className="m-0 text-sm text-fg-muted">Only owners and admins can change the logo.</p>}
+      </Card>
+
+      <Card className="mb-4 scroll-mt-16" id="public-form">
+        <h2 className="m-0 text-base font-semibold">Public admission form</h2>
+        {canPolicy && policyDoc ? (
+          <ActionForm action={saveAdmissionsFormAction} submitLabel="Save">
+            <input type="hidden" name="version" value={policyDoc.version} />
+            {(() => {
+              const f = (policy as unknown as { admissions?: { publicForm?: { enabled?: boolean; dailyLimit?: number } } }).admissions?.publicForm;
+              return (
+                <>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={f?.enabled ?? false} /> Accept applications at /apply/{slug}</label>
+                  <label>Most applications per day<Input type="number" name="dailyLimit" min={1} max={500} defaultValue={f?.dailyLimit ?? 50} required /></label>
+                </>
+              );
+            })()}
+            <p className="m-0 text-sm text-fg-muted">Off by default. Turn it on only after your privacy review: guardians enter a child&apos;s name, birth date and a phone number. Applications arrive as “Applied” in Admissions for staff to review.</p>
+          </ActionForm>
+        ) : <p className="m-0 text-sm text-fg-muted">Only owners and admins can change this.</p>}
       </Card>
 
       <Card className="mb-4 scroll-mt-16" id="rules">

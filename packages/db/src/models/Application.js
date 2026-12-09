@@ -25,6 +25,8 @@ const schema = new mongoose.Schema({
   decidedAt: Date,
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student' }, // set when converted
   convertLock: Date, // held while a conversion is running; a stale lock (5 min) can be retaken
+  source: { type: String, enum: ['STAFF', 'PUBLIC'], default: 'STAFF' },
+  consentAt: Date, // public form: when the guardian ticked consent
   createdByMembershipId: { type: mongoose.Schema.Types.ObjectId, ref: 'Membership' },
 }, { timestamps: true });
 

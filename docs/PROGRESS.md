@@ -33,17 +33,48 @@ Last updated: 2026-12-07.
 | Paper templates | School structure (language, layout, time, marks, sections) saved from any paper by leadership/coordinator; new papers start from it, teachers fill questions |
 | Exports | Arrears CSV, student list CSV (`/admin/students/export`, leadership/coordinator, audited), attendance CSV (`/admin/reports/attendance`, per-student counts, teachers own sections, audited), fee collection CSV (`/admin/finance/fees/collection`, payments and reversals by date with net per method, `fees:read`, audited) |
 | Private files | `StoredFile` + S3-compatible storage (SigV4 presign, no SDK): upload (PDF/PNG/JPEG ≤5 MB, bytes sniffed), 60 s signed download, delete; leadership/coordinator; audited. No UI yet (first consumer: public admission form) |
+| Public admission form | `/apply/<slug>`: off by default (Settings switch + daily cap), consent box, honeypot, signed 3 s–2 h token, per-IP and per-school rate limits, uniform responses, lands as APPLIED (`source: PUBLIC`) |
 | Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
 | Admissions-lite | Staff-entered applications, status flow, convert to student |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, slim CLAUDE.md (branch `docs/project-map`) |
 
-## Branch stack
+## Branch stack (merge in this order; retarget each PR base before deleting its base branch)
 
-All earlier branches (next-16 upgrade through `feat/private-files`, PR #59) are merged into `main`. Open: `feat/public-admission` (public admission form). Open work branches off `main`; check `git log origin/main` before branching. Merged remote branches can be deleted.
+| # | Branch | Tip |
+|---|---|---|
+| 1 | chore/next-16-upgrade | bd64199 |
+| 2 | feat/notices | b2c5c2d |
+| 3 | feat/fee-reminders | b112039 |
+| 4 | feat/fee-statements | 6408369 |
+| 5 | chore/hardening-2 | 71df4f9 |
+| 6 | feat/timetable | 0c82057 |
+| 7 | feat/syllabus | b23d107 |
+| 8 | fix/syllabus-review | 345f225 |
+| 9 | feat/pdf-marksheet | b3d3205 |
+| 10 | feat/pdf-admit-routine | 8820be3 |
+| 11 | feat/hifz | c03e0c3 |
+| 12 | feat/admissions | b5449c4 |
+| 13 | feat/guardian-hifz | 6e4cfc6 |
+| 14 | docs/project-map | b5be080 |
+| 15 | fix/review-small | 4e713e2 |
+| 16 | feat/routine-pdf | 0e7213d |
+| 17 | feat/routine-sheets | f990f9a |
+| 18 | feat/logo | 2f6c2bb |
+| 19 | feat/papers | 22144ff |
+| 20 | feat/question-bank | 27fcabd |
+| 21 | feat/paper-templates | 0d545ef |
+| 22 | feat/export-students | 140ad23 |
+| 23 | feat/export-attendance | 75be583 |
+| 24 | feat/export-fees | 1bb7832 |
+| 25 | chore/legacy-css | b580605 |
+| 26 | feat/private-files | 3bfc60e |
+| 27 | feat/public-admission | (this PR) |
 
+Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
 ## Known gaps
 
+- Public form: no documents or photos (unauthenticated upload deferred; private files exist but need their own abuse limits), no CAPTCHA (honeypot, token and rate limits only; add Turnstile if abused), no applicant confirmation SMS, no staff alert for new public applications, IP comes from `x-forwarded-for` (trusted only behind Vercel or your proxy). `public-admission.test.ts` is CI only; the upsert-with-filter write has not run against a real Mongo yet. Do not enable for a real school before the PDPA review.
 - Private files: nothing uses it yet; `files.test.ts` is CI only (mocks fetch), the SigV4 signer is tested against the AWS documentation vector, never against a real bucket (needs your bucket and `STORAGE_*` env, then upload/download once). No virus scan, no orphan sweep for objects whose row was deleted, no per-purpose reader roles (guardians cannot see files), no quota per school.
 - Collection report: `fee-report.test.ts` is CI only; by payment date, not by invoice period; no per-class or per-collector grouping; no PDF/printable daily cash book.
 - Attendance report: `attendance-report.test.ts` is CI only; raw counts, no percentages (what counts as attended is school policy); one range of at most 92 days; uses each student's current section, not past enrollments.
@@ -83,6 +114,7 @@ All earlier branches (next-16 upgrade through `feat/private-files`, PR #59) are 
 
 ## Changelog
 
+- 2026-12-09: public admission form.
 - 2026-12-08: private file storage service and routes.
 - 2026-12-08: removed `globals.css`/`admin.css`, preflight on, 63 bare headings given classes.
 - 2026-12-08: fee collection report CSV.

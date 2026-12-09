@@ -1,7 +1,7 @@
 "use server";
 
 import { authFailure, requirePermission } from "@/server/auth";
-import { saveGradingScheme, updateBrandingPolicy, updateInstitutionPolicy } from "@/server/policy";
+import { saveGradingScheme, updateAdmissionsPolicy, updateBrandingPolicy, updateInstitutionPolicy } from "@/server/policy";
 import { removeLogo, saveLogo } from "@/server/logo";
 import { revalidatePath } from "next/cache";
 import { feePolicySchema, LOGO_MAX_BYTES, parseBandLines, takaToMinor } from "@schoolos/core";
@@ -75,6 +75,10 @@ export async function removeLogoAction(_: FormState, _fd: FormData) {
 
 export async function saveBrandingAction(_: FormState, fd: FormData) {
   return run("policy:write", (actor) => updateBrandingPolicy({ logoPlacement: text(fd, "logoPlacement") }, num(fd, "version"), actor), "Placement saved");
+}
+
+export async function saveAdmissionsFormAction(_: FormState, fd: FormData) {
+  return run("policy:write", (actor) => updateAdmissionsPolicy({ enabled: fd.get("enabled") === "on", dailyLimit: num(fd, "dailyLimit") }, num(fd, "version"), actor), "Admission form saved");
 }
 
 export async function createYearAction(_: FormState, fd: FormData) {

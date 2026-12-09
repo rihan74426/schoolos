@@ -37,38 +37,10 @@ Last updated: 2026-12-07.
 | Admissions-lite | Staff-entered applications, status flow, convert to student |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, slim CLAUDE.md (branch `docs/project-map`) |
 
-## Branch stack (merge in this order; retarget each PR base before deleting its base branch)
+## Branch stack
 
-| # | Branch | Tip |
-|---|---|---|
-| 1 | chore/next-16-upgrade | bd64199 |
-| 2 | feat/notices | b2c5c2d |
-| 3 | feat/fee-reminders | b112039 |
-| 4 | feat/fee-statements | 6408369 |
-| 5 | chore/hardening-2 | 71df4f9 |
-| 6 | feat/timetable | 0c82057 |
-| 7 | feat/syllabus | b23d107 |
-| 8 | fix/syllabus-review | 345f225 |
-| 9 | feat/pdf-marksheet | b3d3205 |
-| 10 | feat/pdf-admit-routine | 8820be3 |
-| 11 | feat/hifz | c03e0c3 |
-| 12 | feat/admissions | b5449c4 |
-| 13 | feat/guardian-hifz | 6e4cfc6 |
-| 14 | docs/project-map | b5be080 |
-| 15 | fix/review-small | 4e713e2 |
-| 16 | feat/routine-pdf | 0e7213d |
-| 17 | feat/routine-sheets | f990f9a |
-| 18 | feat/logo | 2f6c2bb |
-| 19 | feat/papers | 22144ff |
-| 20 | feat/question-bank | 27fcabd |
-| 21 | feat/paper-templates | 0d545ef |
-| 22 | feat/export-students | 140ad23 |
-| 23 | feat/export-attendance | 75be583 |
-| 24 | feat/export-fees | 1bb7832 |
-| 25 | chore/legacy-css | b580605 |
-| 26 | feat/private-files | (this PR) |
+All earlier branches (next-16 upgrade through `feat/private-files`, PR #59) are merged into `main`. Open: `feat/public-admission` (public admission form). Open work branches off `main`; check `git log origin/main` before branching. Merged remote branches can be deleted.
 
-Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
 ## Known gaps
 

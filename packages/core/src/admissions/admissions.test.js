@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applicantKey, applicationConvertSchema, applicationInputSchema, applicationStatusSchema, canTransition, nextStatuses } from './admissions.js';
+import { publicApplicationSchema, applicantKey, applicationConvertSchema, applicationInputSchema, applicationStatusSchema, canTransition, nextStatuses } from './admissions.js';
 
 const hex = 'a'.repeat(24);
 const base = { firstName: 'Amin', gradeLevelId: hex, guardian: { fullName: 'Karim Uddin', phone: '01712345678' } };
@@ -34,5 +34,11 @@ describe('admissions', () => {
   it('normalises names for duplicate checks', () => {
     expect(applicantKey('  Amin ', 'Khan')).toBe(applicantKey('amin', ' KHAN '));
     expect(applicantKey('Amin', undefined)).toBe('amin');
+  });
+  it('public form needs consent and rejects operators in ids', () => {
+    expect(publicApplicationSchema.safeParse({ ...base, consent: true }).success).toBe(true);
+    expect(publicApplicationSchema.safeParse(base).success).toBe(false);
+    expect(publicApplicationSchema.safeParse({ ...base, consent: false }).success).toBe(false);
+    expect(publicApplicationSchema.safeParse({ ...base, consent: true, gradeLevelId: { $ne: 1 } }).success).toBe(false);
   });
 });

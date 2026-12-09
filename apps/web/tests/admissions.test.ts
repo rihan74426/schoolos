@@ -86,7 +86,9 @@ describe("convertApplication", () => {
   });
   it("a failed conversion releases the lock so it can be retried", async () => {
     const id = await idOf("Chand");
-    expect(await convertApplication({ applicationId: id, studentNumber: "S-1" }, clerk)).toMatchObject({ ok: false }); // number taken
+    // Either S-1 or S-2 won the earlier race; use whichever number is taken.
+    const taken = ((await Student.findOne({ institutionId: school }).lean()) as unknown as { studentNumber: string }).studentNumber;
+    expect(await convertApplication({ applicationId: id, studentNumber: taken }, clerk)).toMatchObject({ ok: false }); // number taken
     expect(((await Application.findOne({ _id: id, institutionId: school }).lean()) as unknown as { convertLock?: unknown }).convertLock).toBeUndefined();
     expect(await convertApplication({ applicationId: id, studentNumber: "S-3" }, clerk)).toMatchObject({ ok: true });
     expect(await convertApplication({ applicationId: id, studentNumber: "S-4" }, { ...clerk, institutionId: other })).toMatchObject({ ok: false });

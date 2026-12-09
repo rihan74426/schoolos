@@ -67,10 +67,14 @@ describe("saveChannel", () => {
 
   it("refuses the fake provider in production unless explicitly allowed", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    expect(await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolB))).toMatchObject({ ok: false });
-    vi.stubEnv("ALLOW_FAKE_SMS", "true");
-    expect(await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolB))).toEqual({ ok: true });
-    vi.unstubAllEnvs();
+    vi.stubEnv("ALLOW_STANDALONE_MONGO", "true"); // the test DB is standalone; production would otherwise require a replica set
+    try {
+      expect(await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolB))).toMatchObject({ ok: false });
+      vi.stubEnv("ALLOW_FAKE_SMS", "true");
+      expect(await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolB))).toEqual({ ok: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("treats an undecryptable key as not configured", async () => {

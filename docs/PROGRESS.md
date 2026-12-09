@@ -118,6 +118,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.
+- 2026-12-09: PDF text fitting: ellipsis cuts by grapheme (no split Bangla conjuncts), over-long words wrap instead of truncating, paper header lines shrink to fit. Items 1–8 of the paper review still need the original list.
 - 2026-12-08: private file storage service and routes.
 - 2026-12-08: removed `globals.css`/`admin.css`, preflight on, 63 bare headings given classes.
 - 2026-12-08: fee collection report CSV.

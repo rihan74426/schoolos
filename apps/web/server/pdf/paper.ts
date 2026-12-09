@@ -1,6 +1,6 @@
 import "server-only";
 import { sectionTotal, splitDuration } from "@schoolos/core";
-import { cell, finish, newPdf, textWidth, topLogo, wrapLines, type Pdf, type PdfLogo } from "./kit";
+import { cell, finish, fitSize, newPdf, textWidth, topLogo, wrapLines, type Pdf, type PdfLogo } from "./kit";
 
 type Item = { text: string; options: string[]; correctIndex?: number; parts: Array<{ text: string; marks: number }>; marks?: number };
 type Section = { heading?: string; title: string; instruction?: string; passage?: string; kind: "MCQ" | "FILL" | "TRUE_FALSE" | "SHORT" | "LONG" | "CREATIVE" | "ORAL"; numbering?: "NUMBER" | "LETTER" | "NONE"; answerCount?: number; marksEach?: number; items: Item[] };
@@ -125,7 +125,11 @@ function header(doc: Pdf, doc2: PaperDoc, col: Col, top: number, rtl: boolean, d
   const nameSize = [16, 14, 12, 10.5].find((s) => textWidth(doc, h.schoolName, s, "bold") <= col.w - 8) ?? 10;
   if (!dry) cell(doc, h.schoolName, col.x, y + 2, col.w, { size: nameSize, weight: "bold", align: "center", rtl });
   y += 22;
-  const line = (text: string, size = 10.5, weight: "regular" | "bold" = "regular") => { if (!dry) cell(doc, text, col.x, y, col.w, { size, align: "center", weight, rtl }); y += size + 5; };
+  const line = (text: string, size = 10.5, weight: "regular" | "bold" = "regular") => {
+    const sz = fitSize(doc, text, col.w, size, weight); // shrink a long name instead of cutting it off
+    if (!dry) cell(doc, text, col.x, y, col.w, { size: sz, align: "center", weight, rtl });
+    y += size + 5;
+  };
   line(h.examName, 11);
   line(`${t.cls} ${h.className}`);
   line(`${t.sub} ${h.subjectName}`);

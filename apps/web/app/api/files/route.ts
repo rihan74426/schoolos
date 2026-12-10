@@ -14,6 +14,7 @@ export async function POST(req: Request) {
     const fd = await req.formData();
     const file = fd.get("file");
     if (!(file instanceof File)) return Response.json({ error: "Choose a file" }, { status: 400 });
+    if (file.size > MAX_FILE_BYTES) return Response.json({ error: "File too large" }, { status: 413 }); // before arrayBuffer()
     const r = await uploadFile(actor, {
       purpose: String(fd.get("purpose") ?? ""), entityType: String(fd.get("entityType") ?? "") || undefined, entityId: String(fd.get("entityId") ?? "") || undefined,
       name: file.name, bytes: new Uint8Array(await file.arrayBuffer()),

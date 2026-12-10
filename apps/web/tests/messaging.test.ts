@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import mongoose from "mongoose";
 import { randomBytes } from "node:crypto";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { AuditEvent, MessagingChannel } from "@schoolos/db";
 import { getChannelSummary, loadProvider, saveChannel, testChannel } from "@/server/messaging";
 import { decryptSecret } from "@/server/messaging/crypto";
 
-let mongo: MongoMemoryServer;
+let mongo: MongoMemoryReplSet;
 const oid = () => new mongoose.Types.ObjectId();
 const schoolA = oid();
 const schoolB = oid();
@@ -15,7 +15,7 @@ const KEY = "live-key-ABCD1234";
 
 beforeAll(async () => {
   process.env.MESSAGING_ENCRYPTION_KEY = randomBytes(32).toString("base64");
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } }); // production refuses standalone Mongo
   await mongoose.connect(mongo.getUri());
   await Promise.all([MessagingChannel, AuditEvent].map((m) => m.syncIndexes()));
 });
@@ -67,7 +67,6 @@ describe("saveChannel", () => {
 
   it("refuses the fake provider in production unless explicitly allowed", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("ALLOW_STANDALONE_MONGO", "true"); // the test DB is standalone; production would otherwise require a replica set
     try {
       expect(await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolB))).toMatchObject({ ok: false });
       vi.stubEnv("ALLOW_FAKE_SMS", "true");

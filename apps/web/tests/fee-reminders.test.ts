@@ -113,3 +113,16 @@ describe("fee reminders", () => {
     expect(await enqueueFeeReminders(schoolA, TODAY)).toEqual({ queued: 0 });
   });
 });
+
+describe("fee reminders on a busy day", () => {
+  it("queue every due invoice, not just the first page", async () => {
+    await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolA));
+    const before = await NotificationJob.countDocuments({ institutionId: schoolA, kind: "FEE_REMINDER" });
+    const docs = Array.from({ length: 1100 }, () => ({ institutionId: schoolA, invoiceNumber: `INV-${++n}`, studentId: kid.Consent, planId: oid(), period: "2026-12", lines: [{ title: "Tuition", amountMinor: 150000 }], subtotalMinor: 150000, dueDate: "2026-12-12", status: "OPEN", paidMinor: 0 }));
+    await Invoice.insertMany(docs);
+    const r = await enqueueFeeReminders(schoolA, TODAY);
+    expect(r.queued).toBeGreaterThanOrEqual(1100);
+    expect(await NotificationJob.countDocuments({ institutionId: schoolA, kind: "FEE_REMINDER" })).toBeGreaterThanOrEqual(before + 1100);
+    expect((await enqueueFeeReminders(schoolA, TODAY)).queued).toBe(0); // rerun adds nothing
+  });
+});

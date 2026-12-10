@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
 import { Guardian, Institution, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
 import { loadProvider } from "./messaging";
+import { rotate } from "./rotate";
 import type { Actor } from "./auth";
 
 const MAX_ATTEMPTS = 5;
@@ -177,7 +178,7 @@ export async function processInstitutionQueue(institutionId: unknown, opts: { no
 
 /** Cron entry: every school with an active SMS channel. Institution is the tenant root, so it is listed unscoped. */
 export async function processAllQueues(now = new Date(), budgetMs = 45_000) {
-  const ids = (await Institution.find({}).distinct("_id")) as unknown[];
+  const ids = rotate((await Institution.find({}).distinct("_id")) as unknown[]);
   const totals = { schools: 0, sent: 0, retried: 0, failed: 0, delivered: 0, skipped: 0, errors: 0 };
   const startedAt = Date.now();
   for (const id of ids) {

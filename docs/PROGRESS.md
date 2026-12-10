@@ -101,6 +101,8 @@ All stack branches are merged into `main`. Delete the merged remote branches on 
 
 ## Pilot gate (user-owned, blocks real child data)
 
+Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
+
 - [ ] Browser pass: 360px, dark mode, print
 - [ ] Real sms.net.bd send/status/balance test
 - [ ] Backup restore test
@@ -119,6 +121,7 @@ All stack branches are merged into `main`. Delete the merged remote branches on 
 
 ## Changelog
 
+- 2026-12-10: added `docs/RELEASE-CHECKLIST.md` (Pilot Release 0.1, verification levels L1-L4).
 - 2026-12-10: fee-reminder tests match the `{ queued, complete }` result and cover the deadline case; PROJECT.md next steps now point at Pilot Release 0.1.
 - 2026-12-10: review round 3: approved papers store a content hash and refuse to print if it no longer matches; tenant aggregates reject `$merge`/`$out`; fee reminders honour the cron deadline and report `incomplete` instead of a silent page cap.
 - 2026-12-10: review round 2: fee reminders page through every due invoice (no 2000 cap), cron workers rotate the starting school, tenant aggregates reject operator scopes and cross-collection stages, upload audit written only after the object is stored.

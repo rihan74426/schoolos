@@ -68,9 +68,9 @@ Last updated: 2026-12-07.
 | 24 | feat/export-fees | 1bb7832 |
 | 25 | chore/legacy-css | b580605 |
 | 26 | feat/private-files | 3bfc60e |
-| 27 | feat/public-admission | (this PR) |
+| 27 | feat/public-admission | merged (#62, #64) |
 
-Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
+All stack branches are merged into `main`. Delete the merged remote branches on GitHub and require CI on `main` (owner task). Check `git log origin/main` before branching.
 
 ## Known gaps
 - SMS delivery is at-least-once: a worker that dies after the provider accepted but before `SENT` is written can send twice after the 5-minute stale recovery (the provider gives no id to reconcile). Upload size is also capped by the host's body limit; set one at the proxy.
@@ -116,7 +116,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
-- 2026-12-10: review hardening: SMS jobs carry a per-claim `lockToken` (a stale worker cannot finish a job another worker claimed; a recovered stale job is marked as possibly already sent), one failing school no longer stops the cron run (`errors` count), upload size checked before buffering, production transaction override removed (messaging test now runs on a Mongo replica set).
+- 2026-12-10: paper approval four-eyes rule (OWNER/ADMIN may self-approve, audited), long-question render test, docs row fixes.
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.

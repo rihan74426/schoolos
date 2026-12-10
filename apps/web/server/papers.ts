@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
 import { can, checkPaper, paperContentSchema, PAPER_LANGS, PAPER_LAYOUTS } from "@schoolos/core";
@@ -10,7 +11,7 @@ import { renderPaper, type PaperDoc } from "./pdf/paper";
 type Fail = { ok: false; error: string };
 type PaperRow = {
   _id: unknown; gradeLevelId: unknown; subjectId: unknown; examId?: unknown; content: ReturnType<typeof paperContentSchema.parse>;
-  status: "DRAFT" | "REVIEW" | "APPROVED"; version: number; createdByMembershipId: unknown; returnReason?: string; updatedAt?: Date;
+  status: "DRAFT" | "REVIEW" | "APPROVED"; version: number; createdByMembershipId: unknown; returnReason?: string; approvedHash?: string; updatedAt?: Date;
 };
 
 const anySubject = (actor: Actor) => can(actor.role, "papers:any-subject");
@@ -120,6 +121,12 @@ export async function submitPaper(actor: Actor, id: string): Promise<Fail | { ok
   return move(actor, p, { from: "DRAFT", to: "REVIEW", action: "PAPER_SUBMITTED", set: { submittedAt: new Date(), returnReason: undefined } }, { total: c.total });
 }
 
+/** sha256 of the paper content with sorted keys, so the same paper always gives the same hash. */
+function contentHash(content: unknown): string {
+  const canon = (v: unknown): unknown => Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])])) : v;
+  return createHash("sha256").update(JSON.stringify(canon(content))).digest("hex");
+}
+
 export async function approvePaper(actor: Actor, id: string): Promise<Fail | { ok: true }> {
   if (!can(actor.role, "papers:approve")) return { ok: false, error: "Your role cannot approve papers" };
   const p = await loadScoped(actor, id);
@@ -129,7 +136,7 @@ export async function approvePaper(actor: Actor, id: string): Promise<Fail | { o
   // Four eyes: the author may not approve their own paper, except OWNER/ADMIN (a one-person school), which is audited.
   const self = String(p.createdByMembershipId) === String(actor.membershipId);
   if (self && actor.role !== "OWNER" && actor.role !== "ADMIN") return { ok: false, error: "Another approver must approve your own paper" };
-  return move(actor, p, { from: "REVIEW", to: "APPROVED", action: "PAPER_APPROVED", set: { approvedByMembershipId: actor.membershipId, approvedAt: new Date() } }, { total: c.total, ...(self ? { selfApproved: true } : {}) });
+  return move(actor, p, { from: "REVIEW", to: "APPROVED", action: "PAPER_APPROVED", set: { approvedByMembershipId: actor.membershipId, approvedAt: new Date(), approvedHash: contentHash(p.content) } }, { total: c.total, contentHash: contentHash(p.content), ...(self ? { selfApproved: true } : {}) });
 }
 
 /** Back to DRAFT with a reason: from REVIEW (returned to the writer) or from APPROVED (a correction before the exam). */
@@ -139,7 +146,7 @@ export async function returnPaper(actor: Actor, id: string, reason: string): Pro
   if (why.length < 5) return { ok: false, error: "Give a reason (at least 5 characters)" };
   const p = await loadScoped(actor, id);
   if (!p || p.status === "DRAFT") return { ok: false, error: "Paper not found" };
-  return move(actor, p, { from: p.status, to: "DRAFT", action: p.status === "APPROVED" ? "PAPER_REOPENED" : "PAPER_RETURNED", set: { returnReason: why, approvedAt: undefined, approvedByMembershipId: undefined } }, { reason: why });
+  return move(actor, p, { from: p.status, to: "DRAFT", action: p.status === "APPROVED" ? "PAPER_REOPENED" : "PAPER_RETURNED", set: { returnReason: why, approvedAt: undefined, approvedByMembershipId: undefined, approvedHash: undefined } }, { reason: why });
 }
 
 /** A new DRAFT copy of any paper the actor can see (e.g. last year's), owned by the actor. */
@@ -172,6 +179,7 @@ export async function exportPaperPdf(actor: Actor, id: string, o: { logo?: strin
   if (draft && !o.draft) return { ok: false, error: "Only an approved paper can be printed. Open the draft preview instead." };
   const c = checkPaper(p.content);
   if (!c.ok && !draft) return { ok: false, error: "Paper no longer passes the marks check" };
+  if (!draft && p.approvedHash && p.approvedHash !== contentHash(p.content)) return { ok: false, error: "This paper changed after approval. Return it to draft and approve it again." };
   const pdf = await renderPaper({ ...(p.content as unknown as Omit<PaperDoc, "draft" | "logo">), draft, logo: await resolveLogo(actor.institutionId, o.logo) });
   await AuditEvent.create({ institutionId: actor.institutionId, actorMembershipId: actor.membershipId, action: "PAPER_EXPORTED", entityType: "Paper", entityId: String(p._id), metadata: { status: p.status, draft, version: p.version } });
   return { ok: true, pdf, name: `${p.content.header.className}-${p.content.header.subjectName}`.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60) };

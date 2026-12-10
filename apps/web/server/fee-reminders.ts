@@ -6,7 +6,6 @@ import { getInstitutionPolicy } from "./policy";
 import { rotate } from "./rotate";
 
 const BATCH = 500; // invoices per page; a run keeps paging until none are left (or the caller's budget ends)
-const MAX_PAGES = 40;
 const addDays = (date: string, days: number) => new Date(new Date(`${date}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 
 /**
@@ -14,7 +13,7 @@ const addDays = (date: string, days: number) => new Date(new Date(`${date}T00:00
  * school switched reminders on (policy.messaging.feeReminder) and has an active SMS channel. The idempotency key is
  * per invoice and guardian, so reruns, missed days and overlapping windows never send twice.
  */
-export async function enqueueFeeReminders(institutionId: unknown, today: string = todayInDhaka()) {
+export async function enqueueFeeReminders(institutionId: unknown, today: string = todayInDhaka(), deadline?: number) {
   const doc = await getInstitutionPolicy(institutionId);
   if (!doc) return { queued: 0 };
   const policy = doc.policy as { fees: { currency?: string; lateFee: unknown } & Record<string, unknown>; messaging?: unknown };
@@ -83,23 +82,27 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
   // Page through every due invoice by _id so a busy day never leaves a fixed group unreminded.
   let queued = 0;
   let after: unknown = null;
-  for (let i = 0; i < MAX_PAGES; i += 1) {
+  let complete = true;
+  for (;;) {
+    if (deadline !== undefined && Date.now() > deadline) { complete = false; break; } // out of time: report it, never hide it
     const r = await page(after);
     queued += r.queued;
     if (!r.more) break;
     after = r.last;
   }
-  return { queued };
+  return { queued, complete };
 }
 
 export async function enqueueAllFeeReminders(today: string = todayInDhaka(), budgetMs = 45_000) {
   const ids = rotate((await Institution.find({}).distinct("_id")) as unknown[]);
-  const totals = { schools: 0, queued: 0, skipped: 0, failed: 0 };
+  const totals = { schools: 0, queued: 0, skipped: 0, failed: 0, incomplete: 0 };
   const startedAt = Date.now();
   for (const id of ids) {
     if (Date.now() - startedAt > budgetMs) { totals.skipped += 1; continue; }
     try {
-      totals.queued += (await enqueueFeeReminders(id, today)).queued;
+      const r = await enqueueFeeReminders(id, today, startedAt + budgetMs);
+      totals.queued += r.queued;
+      if (r.complete === false) { totals.incomplete += 1; console.error("fee reminders incomplete", String(id)); }
       totals.schools += 1;
     } catch (error) {
       totals.failed += 1; // one school's problem must not stop the others

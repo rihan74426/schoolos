@@ -8,7 +8,7 @@ let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
 const school = oid(), other = oid();
 const mk = (role: string, institutionId = school) => ({ membershipId: oid(), institutionId, role });
-const admin = mk("ADMIN"), teacher = mk("TEACHER"), stranger = mk("TEACHER"), foreign = mk("ADMIN", other), guardian = mk("GUARDIAN");
+const admin = mk("ADMIN"), principal = mk("PRINCIPAL"), principal2 = mk("PRINCIPAL"), teacher = mk("TEACHER"), stranger = mk("TEACHER"), foreign = mk("ADMIN", other), guardian = mk("GUARDIAN");
 let level: mongoose.Types.ObjectId, subject: mongoose.Types.ObjectId, otherSubject: mongoose.Types.ObjectId;
 
 const body = (over = {}) => ({
@@ -81,6 +81,22 @@ describe("papers", () => {
     expect(await deletePaper(teacher, id)).toMatchObject({ ok: true });
     const actions = (await AuditEvent.find({ institutionId: school, entityId: id }).lean() as unknown as Array<{ action: string }>).map((e) => e.action);
     expect(actions).toEqual(expect.arrayContaining(["PAPER_CREATED", "PAPER_SUBMITTED", "PAPER_APPROVED", "PAPER_EXPORTED", "PAPER_REOPENED"]));
+  });
+  it("an author cannot approve their own paper unless OWNER/ADMIN, who is audited", async () => {
+    const submitted = async (who: typeof admin) => {
+      const id = await make(who);
+      const v = (await Paper.findOne({ _id: id, institutionId: school }).lean() as unknown as { version: number }).version;
+      await savePaper(who, id, v, body());
+      expect(await submitPaper(who, id)).toMatchObject({ ok: true });
+      return id;
+    };
+    const byPrincipal = await submitted(principal);
+    expect(await approvePaper(principal, byPrincipal)).toMatchObject({ ok: false, error: expect.stringContaining("Another approver") });
+    expect(await approvePaper(principal2, byPrincipal)).toMatchObject({ ok: true });
+    const byAdmin = await submitted(admin);
+    expect(await approvePaper(admin, byAdmin)).toMatchObject({ ok: true });
+    const ev = (await AuditEvent.findOne({ institutionId: school, entityId: byAdmin, action: "PAPER_APPROVED" }).lean()) as unknown as { metadata: { selfApproved?: boolean } };
+    expect(ev.metadata.selfApproved).toBe(true);
   });
   it("clone makes a new draft owned by the actor", async () => {
     const id = await make();

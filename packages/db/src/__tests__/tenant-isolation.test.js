@@ -28,6 +28,18 @@ afterAll(async () => {
   await mongo.stop();
 });
 
+describe("tenant aggregates", () => {
+  it("accept one tenant and reject operator scopes and cross-collection stages", async () => {
+    const group = { $group: { _id: "$status", n: { $sum: 1 } } };
+    await expect(Student.aggregate([{ $match: { institutionId: schoolA } }, group])).resolves.toEqual([]);
+    await expect(Student.aggregate([{ $match: { institutionId: schoolA.toHexString() } }, group])).resolves.toEqual([]);
+    await expect(Student.aggregate([group])).rejects.toThrow("Tenant scope required");
+    await expect(Student.aggregate([{ $match: { institutionId: { $exists: true } } }, group])).rejects.toThrow("Invalid tenant scope");
+    await expect(Student.aggregate([{ $match: { institutionId: { $in: [schoolA, schoolB] } } }, group])).rejects.toThrow("Invalid tenant scope");
+    await expect(Student.aggregate([{ $match: { institutionId: schoolA } }, { $lookup: { from: "students", pipeline: [], as: "x" } }])).rejects.toThrow("Cross-collection");
+  });
+});
+
 describe("tenant-scoped student model", () => {
   it("does not return another institution’s student from a scoped query", async () => {
     await Student.create([

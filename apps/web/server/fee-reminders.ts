@@ -3,8 +3,10 @@ import { DEFAULT_FEE_REMINDER_TEMPLATES, formatMinor, institutionPolicySchema, i
 import { AuditEvent, Guardian, Institution, Invoice, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
+import { rotate } from "./rotate";
 
-const MAX_INVOICES_PER_RUN = 2000;
+const BATCH = 500; // invoices per page; a run keeps paging until none are left (or the caller's budget ends)
+const MAX_PAGES = 40;
 const addDays = (date: string, days: number) => new Date(new Date(`${date}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 
 /**
@@ -20,64 +22,78 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
   if (!cfg.enabled) return { queued: 0 };
   if (!(await MessagingChannel.exists({ institutionId, kind: "SMS", active: true }))) return { queued: 0 };
 
-  const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $gte: today, $lte: addDays(today, cfg.daysBefore) } })
-    .sort({ dueDate: 1 })
-    .limit(MAX_INVOICES_PER_RUN)
-    .lean()) as unknown as Array<Record<string, unknown> & { _id: unknown; studentId: unknown; dueDate: string }>;
-  if (!invoices.length) return { queued: 0 };
+  const page = async (after: unknown) => {
+    const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $gte: today, $lte: addDays(today, cfg.daysBefore) }, ...(after ? { _id: { $gt: after } } : {}) })
+      .sort({ _id: 1 })
+      .limit(BATCH)
+      .lean()) as unknown as Array<Record<string, unknown> & { _id: unknown; studentId: unknown; dueDate: string }>;
+    if (!invoices.length) return { queued: 0, last: null as unknown, more: false };
 
-  const studentIds = [...new Set(invoices.map((i) => String(i.studentId)))];
-  const [school, students, guardians] = await Promise.all([
-    Institution.findOne({ _id: institutionId }).select("name defaultLocale").lean() as unknown as Promise<{ name: string; defaultLocale?: string } | null>,
-    Student.find({ institutionId, _id: { $in: studentIds }, status: "ACTIVE" }).lean() as unknown as Promise<Array<{ _id: unknown; firstName: string; lastName?: string }>>,
-    Guardian.find({ institutionId, "consent.sms": true, "studentLinks.studentId": { $in: studentIds } }).lean() as unknown as Promise<
-      Array<{ _id: unknown; phone?: string; studentLinks: Array<{ studentId: unknown }> }>
-    >,
-  ]);
-  const studentById = new Map(students.map((s) => [String(s._id), s]));
-  const template = school?.defaultLocale === "bn" ? DEFAULT_FEE_REMINDER_TEMPLATES.bn : DEFAULT_FEE_REMINDER_TEMPLATES.en;
-  const currency = policy.fees.currency ?? "BDT";
+    const studentIds = [...new Set(invoices.map((i) => String(i.studentId)))];
+    const [school, students, guardians] = await Promise.all([
+      Institution.findOne({ _id: institutionId }).select("name defaultLocale").lean() as unknown as Promise<{ name: string; defaultLocale?: string } | null>,
+      Student.find({ institutionId, _id: { $in: studentIds }, status: "ACTIVE" }).lean() as unknown as Promise<Array<{ _id: unknown; firstName: string; lastName?: string }>>,
+      Guardian.find({ institutionId, "consent.sms": true, "studentLinks.studentId": { $in: studentIds } }).lean() as unknown as Promise<
+        Array<{ _id: unknown; phone?: string; studentLinks: Array<{ studentId: unknown }> }>
+      >,
+    ]);
+    const studentById = new Map(students.map((s) => [String(s._id), s]));
+    const template = school?.defaultLocale === "bn" ? DEFAULT_FEE_REMINDER_TEMPLATES.bn : DEFAULT_FEE_REMINDER_TEMPLATES.en;
+    const currency = policy.fees.currency ?? "BDT";
 
-  const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: true } }> = [];
-  for (const invoice of invoices) {
-    const sid = String(invoice.studentId);
-    const student = studentById.get(sid);
-    if (!student) continue; // withdrawn: no reminders
-    const { balanceMinor } = invoiceSummary(invoice, policy.fees.lateFee, today);
-    if (balanceMinor <= 0) continue;
-    const text = renderTemplate(template, {
-      student: [student.firstName, student.lastName].filter(Boolean).join(" "),
-      amount: formatMinor(balanceMinor, currency),
-      date: invoice.dueDate,
-      school: school?.name ?? "",
-    }).trim();
-    const segments = smsSegments(text).segments;
-    const seen = new Set<string>();
-    for (const guardian of guardians) {
-      if (!guardian.studentLinks.some((l) => String(l.studentId) === sid)) continue;
-      const to = guardian.phone ? normalizeBdPhone(guardian.phone) : null;
-      if (!to || seen.has(to)) continue;
-      seen.add(to);
-      const key = `feeremind:${String(invoice._id)}:${String(guardian._id)}`;
-      ops.push({
-        updateOne: {
-          filter: { institutionId, idempotencyKey: key },
-          update: { $setOnInsert: { institutionId, idempotencyKey: key, kind: "FEE_REMINDER", channel: "SMS", studentId: student._id, guardianId: guardian._id, to, text, segments, status: "QUEUED", attempts: 0, nextAttemptAt: new Date() } },
-          upsert: true,
-        },
-      });
+    const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: true } }> = [];
+    for (const invoice of invoices) {
+      const sid = String(invoice.studentId);
+      const student = studentById.get(sid);
+      if (!student) continue; // withdrawn: no reminders
+      const { balanceMinor } = invoiceSummary(invoice, policy.fees.lateFee, today);
+      if (balanceMinor <= 0) continue;
+      const text = renderTemplate(template, {
+        student: [student.firstName, student.lastName].filter(Boolean).join(" "),
+        amount: formatMinor(balanceMinor, currency),
+        date: invoice.dueDate,
+        school: school?.name ?? "",
+      }).trim();
+      const segments = smsSegments(text).segments;
+      const seen = new Set<string>();
+      for (const guardian of guardians) {
+        if (!guardian.studentLinks.some((l) => String(l.studentId) === sid)) continue;
+        const to = guardian.phone ? normalizeBdPhone(guardian.phone) : null;
+        if (!to || seen.has(to)) continue;
+        seen.add(to);
+        const key = `feeremind:${String(invoice._id)}:${String(guardian._id)}`;
+        ops.push({
+          updateOne: {
+            filter: { institutionId, idempotencyKey: key },
+            update: { $setOnInsert: { institutionId, idempotencyKey: key, kind: "FEE_REMINDER", channel: "SMS", studentId: student._id, guardianId: guardian._id, to, text, segments, status: "QUEUED", attempts: 0, nextAttemptAt: new Date() } },
+            upsert: true,
+          },
+        });
+      }
     }
+    const last = invoices[invoices.length - 1]._id;
+    const more = invoices.length === BATCH;
+    if (!ops.length) return { queued: 0, last, more };
+    const res = await NotificationJob.bulkWrite(ops, { ordered: false });
+    if (res.upsertedCount) {
+      await AuditEvent.create({ institutionId, action: "FEE_REMINDERS_QUEUED", entityType: "Invoice", entityId: today, metadata: { date: today, daysBefore: cfg.daysBefore, queued: res.upsertedCount } });
+    }
+    return { queued: res.upsertedCount, last, more };
+  };
+  // Page through every due invoice by _id so a busy day never leaves a fixed group unreminded.
+  let queued = 0;
+  let after: unknown = null;
+  for (let i = 0; i < MAX_PAGES; i += 1) {
+    const r = await page(after);
+    queued += r.queued;
+    if (!r.more) break;
+    after = r.last;
   }
-  if (!ops.length) return { queued: 0 };
-  const res = await NotificationJob.bulkWrite(ops, { ordered: false });
-  if (res.upsertedCount) {
-    await AuditEvent.create({ institutionId, action: "FEE_REMINDERS_QUEUED", entityType: "Invoice", entityId: today, metadata: { date: today, daysBefore: cfg.daysBefore, queued: res.upsertedCount } });
-  }
-  return { queued: res.upsertedCount };
+  return { queued };
 }
 
 export async function enqueueAllFeeReminders(today: string = todayInDhaka(), budgetMs = 45_000) {
-  const ids = (await Institution.find({}).distinct("_id")) as unknown[];
+  const ids = rotate((await Institution.find({}).distinct("_id")) as unknown[]);
   const totals = { schools: 0, queued: 0, skipped: 0, failed: 0 };
   const startedAt = Date.now();
   for (const id of ids) {

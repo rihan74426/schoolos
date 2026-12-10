@@ -73,6 +73,7 @@ Last updated: 2026-12-07.
 All stack branches are merged into `main`. Delete the merged remote branches on GitHub and require CI on `main` (owner task). Check `git log origin/main` before branching.
 
 ## Known gaps
+- Not done from review round 2: UNKNOWN SMS state (needs a provider id or idempotency key), file lifecycle states and orphan sweep, malware scan, per-school quota, trusted-proxy config and Turnstile, a shared tenant-safe `bulkWrite` helper, document-level access, cashbook, queue dashboard.
 - SMS delivery is at-least-once: a worker that dies after the provider accepted but before `SENT` is written can send twice after the 5-minute stale recovery (the provider gives no id to reconcile). Upload size is also capped by the host's body limit; set one at the proxy.
 
 - Public form: no documents or photos (unauthenticated upload deferred; private files exist but need their own abuse limits), no CAPTCHA (honeypot, token and rate limits only; add Turnstile if abused), no applicant confirmation SMS, no staff alert for new public applications, IP comes from `x-forwarded-for` (trusted only behind Vercel or your proxy). `public-admission.test.ts` is CI only; the upsert-with-filter write has not run against a real Mongo yet. Do not enable for a real school before the PDPA review.
@@ -116,6 +117,7 @@ All stack branches are merged into `main`. Delete the merged remote branches on 
 
 ## Changelog
 
+- 2026-12-10: review round 2: fee reminders page through every due invoice (no 2000 cap), cron workers rotate the starting school, tenant aggregates reject operator scopes and cross-collection stages, upload audit written only after the object is stored.
 - 2026-12-10: paper approval four-eyes rule (OWNER/ADMIN may self-approve, audited), long-question render test, docs row fixes.
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).

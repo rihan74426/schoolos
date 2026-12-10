@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Update this file at the end of every feature (done list, branch row, gaps, changelog).
 
-Last updated: 2026-12-07.
+Last updated: 2026-12-10.
 
 ## Verification state (be honest)
 
@@ -106,7 +106,7 @@ All stack branches are merged into `main`. Delete the merged remote branches on 
 - [ ] Backup restore test
 - [ ] PDPA legal review
 - [ ] `BOOTSTRAP_EMAIL` set in production
-- [ ] CI green on the merged stack
+- [x] CI green on the merged stack (re-check after each merge)
 
 ## Next
 
@@ -119,6 +119,7 @@ All stack branches are merged into `main`. Delete the merged remote branches on 
 
 ## Changelog
 
+- 2026-12-10: fee-reminder tests match the `{ queued, complete }` result and cover the deadline case; PROJECT.md next steps now point at Pilot Release 0.1.
 - 2026-12-10: review round 3: approved papers store a content hash and refuse to print if it no longer matches; tenant aggregates reject `$merge`/`$out`; fee reminders honour the cron deadline and report `incomplete` instead of a silent page cap.
 - 2026-12-10: review round 2: fee reminders page through every due invoice (no 2000 cap), cron workers rotate the starting school, tenant aggregates reject operator scopes and cross-collection stages, upload audit written only after the object is stored.
 - 2026-12-10: paper approval four-eyes rule (OWNER/ADMIN may self-approve, audited), long-question render test, docs row fixes.

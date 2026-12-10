@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
 import { Guardian, Institution, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
 import { loadProvider } from "./messaging";
@@ -117,7 +118,7 @@ export async function processInstitutionQueue(institutionId: unknown, opts: { no
   // A worker that died mid-send leaves SENDING jobs behind; put them back.
   await NotificationJob.updateMany(
     { institutionId, status: "SENDING", lockedAt: { $lt: new Date(now.getTime() - STALE_LOCK_MS) } },
-    { $set: { status: "QUEUED" } },
+    { $set: { status: "QUEUED", lastError: "Recovered from a stale lock; the earlier send may have gone out" }, $unset: { lockToken: 1 } },
   );
 
   const provider = await loadProvider(institutionId);
@@ -127,24 +128,25 @@ export async function processInstitutionQueue(institutionId: unknown, opts: { no
   const late = () => opts.deadline !== undefined && Date.now() > opts.deadline;
   for (let i = 0; i < batch; i += 1) {
     if (late()) break;
+    const token = randomUUID();
     const job = (await NotificationJob.findOneAndUpdate(
       { institutionId, status: "QUEUED", nextAttemptAt: { $lte: now } },
-      { $set: { status: "SENDING", lockedAt: now }, $inc: { attempts: 1 } },
+      { $set: { status: "SENDING", lockedAt: now, lockToken: token }, $inc: { attempts: 1 } },
       { new: true, sort: { nextAttemptAt: 1 } },
     ).lean()) as { _id: unknown; to: string; text: string; attempts: number } | null;
     if (!job) break;
 
     const result = await provider.send({ to: job.to, text: job.text });
     if (result.ok) {
-      await NotificationJob.updateOne({ _id: job._id, institutionId }, { $set: { status: "SENT", providerId: result.providerId, sentAt: new Date(), lastError: "" }, $unset: { lockedAt: 1 } });
+      await NotificationJob.updateOne({ _id: job._id, institutionId, status: "SENDING", lockToken: token }, { $set: { status: "SENT", providerId: result.providerId, sentAt: new Date(), lastError: "" }, $unset: { lockedAt: 1, lockToken: 1 } });
       stats.sent += 1;
     } else if (!result.retryable || job.attempts >= MAX_ATTEMPTS) {
-      await NotificationJob.updateOne({ _id: job._id, institutionId }, { $set: { status: "FAILED", lastError: result.error.slice(0, 300) }, $unset: { lockedAt: 1 } });
+      await NotificationJob.updateOne({ _id: job._id, institutionId, status: "SENDING", lockToken: token }, { $set: { status: "FAILED", lastError: result.error.slice(0, 300) }, $unset: { lockedAt: 1, lockToken: 1 } });
       stats.failed += 1;
     } else {
       await NotificationJob.updateOne(
-        { _id: job._id, institutionId },
-        { $set: { status: "QUEUED", lastError: result.error.slice(0, 300), nextAttemptAt: new Date(now.getTime() + backoffMs(job.attempts)) }, $unset: { lockedAt: 1 } },
+        { _id: job._id, institutionId, status: "SENDING", lockToken: token },
+        { $set: { status: "QUEUED", lastError: result.error.slice(0, 300), nextAttemptAt: new Date(now.getTime() + backoffMs(job.attempts)) }, $unset: { lockedAt: 1, lockToken: 1 } },
       );
       stats.retried += 1;
     }
@@ -176,7 +178,7 @@ export async function processInstitutionQueue(institutionId: unknown, opts: { no
 /** Cron entry: every school with an active SMS channel. Institution is the tenant root, so it is listed unscoped. */
 export async function processAllQueues(now = new Date(), budgetMs = 45_000) {
   const ids = (await Institution.find({}).distinct("_id")) as unknown[];
-  const totals = { schools: 0, sent: 0, retried: 0, failed: 0, delivered: 0, skipped: 0 };
+  const totals = { schools: 0, sent: 0, retried: 0, failed: 0, delivered: 0, skipped: 0, errors: 0 };
   const startedAt = Date.now();
   for (const id of ids) {
     // Stay under the function timeout; skipped schools are picked up by the next run.
@@ -184,7 +186,15 @@ export async function processAllQueues(now = new Date(), budgetMs = 45_000) {
       totals.skipped += 1;
       continue;
     }
-    const s = await processInstitutionQueue(id, { now, deadline: startedAt + budgetMs });
+    let s: Awaited<ReturnType<typeof processInstitutionQueue>>;
+    try {
+      s = await processInstitutionQueue(id, { now, deadline: startedAt + budgetMs });
+    } catch (e) {
+      // One school's provider or database failure must not stop the others.
+      totals.errors += 1;
+      console.error("notification queue failed", String(id), e instanceof Error ? e.message : e);
+      continue;
+    }
     totals.schools += 1;
     totals.sent += s.sent;
     totals.retried += s.retried;

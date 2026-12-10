@@ -73,6 +73,7 @@ Last updated: 2026-12-07.
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
 ## Known gaps
+- SMS delivery is at-least-once: a worker that dies after the provider accepted but before `SENT` is written can send twice after the 5-minute stale recovery (the provider gives no id to reconcile). Upload size is also capped by the host's body limit; set one at the proxy.
 
 - Public form: no documents or photos (unauthenticated upload deferred; private files exist but need their own abuse limits), no CAPTCHA (honeypot, token and rate limits only; add Turnstile if abused), no applicant confirmation SMS, no staff alert for new public applications, IP comes from `x-forwarded-for` (trusted only behind Vercel or your proxy). `public-admission.test.ts` is CI only; the upsert-with-filter write has not run against a real Mongo yet. Do not enable for a real school before the PDPA review.
 - Private files: nothing uses it yet; `files.test.ts` is CI only (mocks fetch), the SigV4 signer is tested against the AWS documentation vector, never against a real bucket (needs your bucket and `STORAGE_*` env, then upload/download once). No virus scan, no orphan sweep for objects whose row was deleted, no per-purpose reader roles (guardians cannot see files), no quota per school.
@@ -80,7 +81,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Attendance report: `attendance-report.test.ts` is CI only; raw counts, no percentages (what counts as attended is school policy); one range of at most 92 days; uses each student's current section, not past enrollments.
 - Student export: `student-export.test.ts` is CI only; capped at 5000 rows (flagged `truncated` in the audit, not in the file); the search box is not applied.
 - Admissions convert is one transaction (student, guardian, enrollment, application status, audit). Needs a replica set to roll back; the standalone dev fallback can still leave an orphan.
-- Production refuses to run without Mongo transactions (`withOptionalTransaction` throws; `/api/health` returns 503) unless `ALLOW_STANDALONE_MONGO=true`.
+- Production refuses to run without Mongo transactions (`withOptionalTransaction` throws; `/api/health` returns 503), with no override.
 - Manzil plan ignores weekly holidays; hifz has no lines-within-a-page tracking.
 - Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
 - No timetable-vs-syllabus warning.
@@ -115,6 +116,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-10: review hardening: SMS jobs carry a per-claim `lockToken` (a stale worker cannot finish a job another worker claimed; a recovered stale job is marked as possibly already sent), one failing school no longer stops the cron run (`errors` count), upload size checked before buffering, production transaction override removed (messaging test now runs on a Mongo replica set).
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.

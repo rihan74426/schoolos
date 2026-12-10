@@ -42,5 +42,8 @@ export function tenantPlugin(schema, { allowClerkUserLookup = false, allowTokenH
     if (pipeline.some((st) => '$lookup' in st || '$unionWith' in st || '$graphLookup' in st)) {
       throw new Error('Cross-collection stages are not allowed in tenant aggregates');
     }
+    if (pipeline.some((st) => '$merge' in st || '$out' in st)) {
+      throw new Error('Write stages are not allowed in tenant aggregates');
+    }
   });
 }

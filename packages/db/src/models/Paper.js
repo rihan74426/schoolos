@@ -15,6 +15,7 @@ const schema = new mongoose.Schema({
   submittedAt: Date,
   approvedByMembershipId: { type: mongoose.Schema.Types.ObjectId, ref: 'Membership' },
   approvedAt: Date,
+  approvedHash: String, // sha256 of the content at approval; printing re-checks it
   returnReason: { type: String, trim: true, maxlength: 300 },
 }, { timestamps: true });
 

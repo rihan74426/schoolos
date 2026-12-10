@@ -73,6 +73,8 @@ Last updated: 2026-12-07.
 All stack branches are merged into `main`. Delete the merged remote branches on GitHub and require CI on `main` (owner task). Check `git log origin/main` before branching.
 
 ## Known gaps
+- Verification levels: CI (real Mongo, mocked S3 and SMS) is the highest level reached so far. Nothing has been verified against real S3, real SMS, an Atlas replica set, a backup restore or a deployed preview. Treat "done" in this file as "merged and CI green" until the pilot gate.
+- Fee reminders resume from the start on an incomplete run (idempotent, so safe, but the tail of a very large school can wait); the school rotation follows the clock, not saved progress.
 - Not done from review round 2: UNKNOWN SMS state (needs a provider id or idempotency key), file lifecycle states and orphan sweep, malware scan, per-school quota, trusted-proxy config and Turnstile, a shared tenant-safe `bulkWrite` helper, document-level access, cashbook, queue dashboard.
 - SMS delivery is at-least-once: a worker that dies after the provider accepted but before `SENT` is written can send twice after the 5-minute stale recovery (the provider gives no id to reconcile). Upload size is also capped by the host's body limit; set one at the proxy.
 
@@ -117,6 +119,7 @@ All stack branches are merged into `main`. Delete the merged remote branches on 
 
 ## Changelog
 
+- 2026-12-10: review round 3: approved papers store a content hash and refuse to print if it no longer matches; tenant aggregates reject `$merge`/`$out`; fee reminders honour the cron deadline and report `incomplete` instead of a silent page cap.
 - 2026-12-10: review round 2: fee reminders page through every due invoice (no 2000 cap), cron workers rotate the starting school, tenant aggregates reject operator scopes and cross-collection stages, upload audit written only after the object is stored.
 - 2026-12-10: paper approval four-eyes rule (OWNER/ADMIN may self-approve, audited), long-question render test, docs row fixes.
 - 2026-12-09: public admission form.

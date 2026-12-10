@@ -37,6 +37,8 @@ describe("tenant aggregates", () => {
     await expect(Student.aggregate([{ $match: { institutionId: { $exists: true } } }, group])).rejects.toThrow("Invalid tenant scope");
     await expect(Student.aggregate([{ $match: { institutionId: { $in: [schoolA, schoolB] } } }, group])).rejects.toThrow("Invalid tenant scope");
     await expect(Student.aggregate([{ $match: { institutionId: schoolA } }, { $lookup: { from: "students", pipeline: [], as: "x" } }])).rejects.toThrow("Cross-collection");
+    await expect(Student.aggregate([{ $match: { institutionId: schoolA } }, { $out: "elsewhere" }])).rejects.toThrow("Write stages");
+    await expect(Student.aggregate([{ $match: { institutionId: schoolA } }, { $merge: { into: "elsewhere" } }])).rejects.toThrow("Write stages");
   });
 });
 

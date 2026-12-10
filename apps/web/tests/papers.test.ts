@@ -98,6 +98,16 @@ describe("papers", () => {
     const ev = (await AuditEvent.findOne({ institutionId: school, entityId: byAdmin, action: "PAPER_APPROVED" }).lean()) as unknown as { metadata: { selfApproved?: boolean } };
     expect(ev.metadata.selfApproved).toBe(true);
   });
+  it("a paper edited behind the app's back after approval cannot be printed", async () => {
+    const id = await make();
+    const v = (await Paper.findOne({ _id: id, institutionId: school }).lean() as unknown as { version: number }).version;
+    await savePaper(teacher, id, v, body());
+    await submitPaper(teacher, id);
+    expect(await approvePaper(admin, id)).toMatchObject({ ok: true });
+    expect(await exportPaperPdf(teacher, id)).toMatchObject({ ok: true });
+    await Paper.collection.updateOne({ _id: new mongoose.Types.ObjectId(id), institutionId: school }, { $set: { "content.header.examName": "Tampered" } });
+    expect(await exportPaperPdf(teacher, id)).toMatchObject({ ok: false, error: expect.stringContaining("changed after approval") });
+  });
   it("clone makes a new draft owned by the actor", async () => {
     const id = await make();
     const c = await clonePaper(admin, id);

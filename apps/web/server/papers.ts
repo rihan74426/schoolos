@@ -126,7 +126,10 @@ export async function approvePaper(actor: Actor, id: string): Promise<Fail | { o
   if (!p) return { ok: false, error: "Paper not found" };
   const c = checkPaper(p.content);
   if (!c.ok) return { ok: false, error: c.issues.slice(0, 3).join("; ") };
-  return move(actor, p, { from: "REVIEW", to: "APPROVED", action: "PAPER_APPROVED", set: { approvedByMembershipId: actor.membershipId, approvedAt: new Date() } }, { total: c.total });
+  // Four eyes: the author may not approve their own paper, except OWNER/ADMIN (a one-person school), which is audited.
+  const self = String(p.createdByMembershipId) === String(actor.membershipId);
+  if (self && actor.role !== "OWNER" && actor.role !== "ADMIN") return { ok: false, error: "Another approver must approve your own paper" };
+  return move(actor, p, { from: "REVIEW", to: "APPROVED", action: "PAPER_APPROVED", set: { approvedByMembershipId: actor.membershipId, approvedAt: new Date() } }, { total: c.total, ...(self ? { selfApproved: true } : {}) });
 }
 
 /** Back to DRAFT with a reason: from REVIEW (returned to the writer) or from APPROVED (a correction before the exam). */

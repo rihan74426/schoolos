@@ -29,6 +29,12 @@ describe("renderPaper", () => {
       expect(isPdf(b)).toBe(true);
     }
   });
+  it("a 300-character question and an unbroken long word render across lines and pages", async () => {
+    const text = "প্রতিষ্ঠানিক শিক্ষাব্যবস্থায় ".repeat(12) + "অতিদীর্ঘশব্দ".repeat(15);
+    const items = Array.from({ length: 6 }, () => ({ ...long, text }));
+    const b = await renderPaper(base({ header: { schoolName: "অতিদীর্ঘ নামের একটি মাদ্রাসা ও এতিমখানা ".repeat(2), examName: "বার্ষিক পরীক্ষা ".repeat(4), className: "পঞ্চম", subjectName: "ফিকহ" }, sections: [{ title: "ব্যাখ্যা", kind: "LONG", marksEach: 5, items }], fullMarks: 30 }));
+    expect(isPdf(b)).toBe(true);
+  });
   it("oral layout renders", async () => {
     const b = await renderPaper(base({ layout: "ORAL", sections: [{ title: "", kind: "ORAL", marksEach: 2, items: Array.from({ length: 12 }, (_, i) => ({ ...long, text: `মৌখিক ${i}`, marks: 2 })) }], fullMarks: 24 }));
     expect(isPdf(b)).toBe(true);

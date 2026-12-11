@@ -8,7 +8,7 @@ export async function GET() {
     await pingDb();
     const transactions = await supportsTransactions();
     // Production without transactions would silently lose atomicity: fail the health check.
-    if (!transactions && process.env.NODE_ENV === "production" && process.env.ALLOW_STANDALONE_MONGO !== "true") {
+    if (!transactions && process.env.NODE_ENV === "production") {
       return NextResponse.json({ ok: false, service: "schoolos-web", database: "up", transactions: false }, { status: 503 });
     }
     return NextResponse.json({

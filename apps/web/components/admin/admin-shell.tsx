@@ -9,6 +9,8 @@ import { locales } from "@schoolos/i18n";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { MobileNav } from "./mobile-nav";
+import { SchoolLogo } from "@/components/school-logo";
+import { PwaRegister } from "@/components/pwa-register";
 import { NavLink } from "./nav-link";
 import { getActiveMemberships } from "@/server/auth";
 import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
@@ -73,7 +75,11 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-[72px] flex-none flex-col bg-side px-2 pb-4 pt-5 text-side-text md:flex lg:w-[248px] lg:px-3.5 print:hidden">
         <Link href="/admin/dashboard" className="flex items-center gap-3 px-2 pb-6 text-[17px] font-bold md:max-lg:justify-center">
-          <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-[10px] bg-grad text-white shadow-[0_4px_14px_color-mix(in_srgb,var(--brand)_40%,transparent)]">S</span>
+          <SchoolLogo
+            institutionId={activeMembership?.institutionId}
+            className="size-9 flex-none rounded-[10px] bg-white object-contain p-0.5"
+            fallback={<span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-[10px] bg-grad text-white shadow-[0_4px_14px_color-mix(in_srgb,var(--brand)_40%,transparent)]">S</span>}
+          />
           <span className="md:max-lg:sr-only">
             SchoolOS
             <small className="mt-0.5 block text-xs font-normal tracking-[0.12em] text-side-muted">ADMIN WORKSPACE</small>
@@ -97,7 +103,10 @@ export async function AdminShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-4 gap-y-2 border-b border-line bg-surface/85 px-4 py-2 text-xs text-fg-muted backdrop-blur md:px-8 print:hidden">
-          <span className="me-auto font-bold text-fg md:hidden">SchoolOS</span>
+          <span className="me-auto flex items-center gap-2 font-bold text-fg md:hidden">
+            <SchoolLogo institutionId={activeMembership?.institutionId} className="size-7 rounded-md object-contain" />
+            {institutionName ?? "SchoolOS"}
+          </span>
           <span className="hidden max-w-[40ch] truncate sm:inline">{institutionName ?? messages.institutionWorkspace}</span>
           {memberships.length > 1 && activeMembership ? (
             <form action={setActiveSchoolAction} className="flex items-center gap-1.5">
@@ -115,6 +124,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
             <Link href="/admin/select-school" className={linkClass}>{messages.chooseInstitution}</Link>
           ) : null}
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
+          <PwaRegister />
           <form action={setThemeAction}>
             <input type="hidden" name="theme" value={nextTheme} />
             <Button type="submit" variant="ghost" size="icon" aria-label={`Theme: ${theme}. Switch to ${nextTheme}`} title={`Theme: ${theme}`}>

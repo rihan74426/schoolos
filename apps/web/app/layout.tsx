@@ -19,6 +19,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata = {
+  applicationName: "SchoolOS",
+  appleWebApp: { capable: true, title: "SchoolOS", statusBarStyle: "default" as const },
+  icons: { icon: "/pwa-icon/192", apple: "/pwa-icon/192" },
   title: {
     default: "SchoolOS Admin",
     template: "%s | SchoolOS Admin",

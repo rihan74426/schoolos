@@ -17,6 +17,7 @@ const schema = new mongoose.Schema({
   attempts: { type: Number, default: 0 },
   nextAttemptAt: { type: Date, default: Date.now },
   lockedAt: Date,
+  lockToken: String, // one per claim: only the worker holding it may finish the job
   providerId: String,
   lastError: { type: String, maxlength: 300 },
   sentAt: Date,

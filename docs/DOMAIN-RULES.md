@@ -63,7 +63,7 @@ Detailed invariants per domain. Read only the section for the area you are touch
 ## Question papers
 - Marks are computed in code (`checkPaper`), never typed: a paper is `ok` only when every section is valid and the sections sum to `fullMarks`. Submit and approve both re-check.
 - Status DRAFT → REVIEW → APPROVED. Edits only in DRAFT, guarded by `version`. Return/reopen needs a reason (≥5 chars) and is audited (`PAPER_RETURNED`/`PAPER_REOPENED`). Only APPROVED prints; a draft preview is marked as a draft.
-- Teachers write only for a subject they actively teach in that class (`TeachingAssignment`) and see only their own papers; `papers:any-subject` roles see all. Approval needs `papers:approve`.
+- Teachers write only for a subject they actively teach in that class (`TeachingAssignment`) and see only their own papers; `papers:any-subject` roles see all. Approval needs `papers:approve`; the author cannot approve their own paper unless OWNER/ADMIN (a one-person school), which is audited with `selfApproved: true`.
 - The MCQ answer key is stored but never printed. Every export is audited (`PAPER_EXPORTED`). Logo follows the branding rule.
 - Question bank: only APPROVED papers can be banked (reviewed content). Banking upserts by hash (kind + normalised text + options) under a unique index, so repeats and races store one copy; marks are not banked. Bank reads need write access to that class and subject. Removing needs `papers:approve` and is audited.
 - Paper templates: `papers:template` only. A template holds structure only (items emptied, names blanked), validated by `paperContentSchema`; names are unique per school (case-insensitive, active only). A paper made from a template takes the template's language, layout, time, marks and sections over the form; the marks check still blocks submit until questions fill the structure.
@@ -76,3 +76,8 @@ Detailed invariants per domain. Read only the section for the area you are touch
 ## Notices and SMS wording
 
 - Custom SMS wording allows only `{school}`, `{title}`, `{body}`; any other token is rejected so parents never see raw braces. Custom wording is capped at 4 segments (cost). SMS still goes only to opted-in guardians, one per phone, through `NotificationJob`.
+
+## PWA and service worker
+
+- `public/sw.js` may cache only hashed `/_next/static/` files, `/pwa-icon/` and the `/offline` page. Never pages, `/api/*`, server actions or anything school-specific: a shared phone must not keep child data after sign-out. `tests/pwa.test.ts` guards this.
+- The install icon is generic. The school logo is private to its members (`/api/logo`) and is not used in the manifest.

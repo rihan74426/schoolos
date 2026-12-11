@@ -36,17 +36,16 @@ export async function uploadFile(actor: Actor, input: { purpose: string; entityT
   const key = `${String(institutionId)}/${randomBytes(18).toString("hex")}`;
   const name = input.name.replace(/[\\/\0-\x1f]/g, "_").trim().slice(0, 200) || "file";
   // Row first, bytes second: a failed upload leaves a row we delete, never an orphaned object nobody can find.
-  const created = await withOptionalTransaction(async (txn: ClientSession | null) => {
-    const [row] = await StoredFile.create([{ institutionId, key, purpose, entityType: input.entityType, entityId: input.entityId, originalName: name, contentType, sizeBytes: input.bytes.length, sha256: createHash("sha256").update(input.bytes).digest("hex"), uploadedByMembershipId: actor.membershipId }], txn ? { session: txn } : {});
-    await AuditEvent.create([{ institutionId, actorMembershipId: actor.membershipId, action: "FILE_UPLOADED", entityType: "StoredFile", entityId: String(row._id), metadata: { purpose, contentType, sizeBytes: input.bytes.length } }], txn ? { session: txn } : {});
-    return String(row._id);
-  });
+  const row = await StoredFile.create({ institutionId, key, purpose, entityType: input.entityType, entityId: input.entityId, originalName: name, contentType, sizeBytes: input.bytes.length, sha256: createHash("sha256").update(input.bytes).digest("hex"), uploadedByMembershipId: actor.membershipId });
+  const created = String(row._id);
   try {
     await putObject(cfg, key, input.bytes, contentType);
   } catch {
     await StoredFile.deleteOne({ _id: created, institutionId });
     return { ok: false, error: "Upload failed, try again" };
   }
+  // Audit only an upload that happened, so the log never records a file that is not in storage.
+  await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "FILE_UPLOADED", entityType: "StoredFile", entityId: created, metadata: { purpose, contentType, sizeBytes: input.bytes.length } });
   return { ok: true, id: created };
 }
 

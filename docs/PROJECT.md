@@ -6,6 +6,8 @@ Single source for WHY and WHAT. Status lives in `docs/PROGRESS.md`; mechanics in
 
 A Bangladesh-first, multi-tenant school and madrasa management SaaS. First release is a **pilot-ready MVP**: one school can onboard, enroll students, take attendance, run exams and fees, and notify guardians, with **zero cross-school data leaks**. Mobile-first PWA; Bangla, English and Arabic (RTL).
 
+Go-to-market, the network plan and persuasion rules: `docs/GO-TO-MARKET.md`.
+
 ## Users
 
 - **Owner / principal / admin**: set up the institution, rules and money; approve and publish.
@@ -33,14 +35,14 @@ A Bangladesh-first, multi-tenant school and madrasa management SaaS. First relea
 
 ## Stack decisions
 
-pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` middleware, webhook sync); MongoDB + Mongoose 8 with `tenantPlugin`; zod; Tailwind 3.4 + shadcn-style `components/ui` (preflight OFF until legacy CSS is gone); pdfkit for PDFs; GitHub Actions as scheduler (no worker). The blueprint docx still says PostgreSQL/Prisma; the decision is MongoDB/Mongoose.
+pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` middleware, webhook sync); MongoDB + Mongoose 8 with `tenantPlugin`; zod; Tailwind 3.4 + shadcn-style `components/ui` (preflight ON, legacy CSS removed); pdfkit for PDFs; GitHub Actions as scheduler (no worker). The blueprint docx still says PostgreSQL/Prisma; the decision is MongoDB/Mongoose.
 
 ## Plan (order)
 
 1. **Now**: merge the branch stack (see PROGRESS), get CI green (DB tests have not run beyond the first branches).
 2. **Pilot gate (blocks any real child data)**: browser pass at 360px, dark mode and print; real sms.net.bd test; backup restore test; PDPA legal review; set `BOOTSTRAP_EMAIL` in production.
 3. ~~Legacy CSS cleanup~~ done (`chore/legacy-css`); preflight is on but still needs the browser check (light and dark, 360px, print).
-4. **Done (no AI)**: routine PDFs, logo, question bank + paper composer + templates, exports (arrears, students, attendance, fee collection), private file storage. In review: public admission form. **Next**: OCR import of paper forms (needs a provider decision, falls under the deferred-AI rule), hostel and Campus scope, preview-deploy check of all PDF routes.
+4. **Done (no AI)**: routine PDFs, logo, question bank + paper composer + templates, exports (arrears, students, attendance, fee collection), private file storage. Public admission form built, off until the PDPA review. **Next: Pilot Release 0.1, no new modules.** Preview deploy on a Mongo replica set (all PDF routes, Bangla/Arabic), real sms.net.bd and S3 tests, backup restore, 360px/dark/print pass, PDPA review, one school on synthetic data. **After the pilot**: queue/health dashboard, file lifecycle, SMS `UNKNOWN` state, cashbook, then OCR/AI, hostel and Campus scope.
 5. **After the pilot gate: AI engine** (design below).
 6. **Later**: hostel, ranking, leader design studio (`docs/later-design-studio.md`), more messaging providers (`docs/messaging-providers.md`), portable profiles (`docs/later-portable-profiles.md`).
 

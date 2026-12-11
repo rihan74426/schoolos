@@ -60,7 +60,7 @@ describe("fee reminders", () => {
     await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolA));
     await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolB));
     await invoice(schoolA, kid.Consent, "2026-12-12");
-    expect(await enqueueFeeReminders(schoolA, TODAY)).toEqual({ queued: 0 });
+    expect(await enqueueFeeReminders(schoolA, TODAY)).toMatchObject({ queued: 0 });
   });
 
   it("settings validate, are versioned and audited", async () => {
@@ -79,7 +79,7 @@ describe("fee reminders", () => {
     await invoice(schoolA, kid.Consent, "2026-12-11", { period: "2026-08", paidMinor: 150000 }); // settled balance
     await invoice(schoolA, kid.NoConsent, "2026-12-12"); // guardian did not opt in
     await invoice(schoolA, kid.Gone, "2026-12-12"); // withdrawn student
-    expect(await enqueueFeeReminders(schoolA, TODAY)).toEqual({ queued: 2 });
+    expect(await enqueueFeeReminders(schoolA, TODAY)).toMatchObject({ queued: 2 });
     const rows = await jobs();
     expect(rows.map((r) => r.to)).toEqual(["+8801711111111", "+8801711111111"]);
     expect(rows.every((r) => r.status === "QUEUED" && r.text.includes("BDT 1,500.00") && r.text.includes("Nur Madrasa"))).toBe(true);
@@ -89,20 +89,20 @@ describe("fee reminders", () => {
   });
 
   it("a rerun, or a later day whose window overlaps, sends nothing new", async () => {
-    expect(await enqueueFeeReminders(schoolA, TODAY)).toEqual({ queued: 0 });
-    expect(await enqueueFeeReminders(schoolA, "2026-12-11")).toEqual({ queued: 0 });
+    expect(await enqueueFeeReminders(schoolA, TODAY)).toMatchObject({ queued: 0 });
+    expect(await enqueueFeeReminders(schoolA, "2026-12-11")).toMatchObject({ queued: 0 });
     expect(await NotificationJob.countDocuments({ institutionId: schoolA, kind: "FEE_REMINDER" })).toBe(2);
   });
 
   it("a partial payment shows only the balance", async () => {
     await invoice(schoolA, kid.Consent, "2026-12-13", { period: "2026-07", paidMinor: 50000 });
-    expect(await enqueueFeeReminders(schoolA, TODAY)).toEqual({ queued: 1 });
+    expect(await enqueueFeeReminders(schoolA, TODAY)).toMatchObject({ queued: 1 });
     expect((await jobs()).filter((r) => r.text.includes("BDT 1,000.00"))).toHaveLength(1);
   });
 
   it("is per school: another school's switch, channel and data stay separate", async () => {
     await invoice(schoolB, kid.Foreign, "2026-12-12");
-    expect(await enqueueFeeReminders(schoolB, TODAY)).toEqual({ queued: 0 }); // school B never enabled it
+    expect(await enqueueFeeReminders(schoolB, TODAY)).toMatchObject({ queued: 0 }); // school B never enabled it
     expect(await jobs(schoolB)).toEqual([]);
     expect(await enqueueAllFeeReminders(TODAY)).toMatchObject({ schools: 2, queued: 0, failed: 0 });
   });
@@ -110,6 +110,23 @@ describe("fee reminders", () => {
   it("needs an active SMS channel", async () => {
     await mongoose.connection.collection("messagingchannels").updateMany({ institutionId: schoolA }, { $set: { active: false } });
     await invoice(schoolA, kid.Consent, "2026-12-12", { period: "2026-06" }); // would queue if the channel were active
-    expect(await enqueueFeeReminders(schoolA, TODAY)).toEqual({ queued: 0 });
+    expect(await enqueueFeeReminders(schoolA, TODAY)).toMatchObject({ queued: 0 });
+  });
+});
+
+describe("fee reminders on a busy day", () => {
+  it("queue every due invoice, not just the first page", async () => {
+    await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolA));
+    const before = await NotificationJob.countDocuments({ institutionId: schoolA, kind: "FEE_REMINDER" });
+    const docs = Array.from({ length: 1100 }, () => ({ institutionId: schoolA, invoiceNumber: `INV-${++n}`, studentId: kid.Consent, planId: oid(), period: "2026-12", lines: [{ title: "Tuition", amountMinor: 150000 }], subtotalMinor: 150000, dueDate: "2026-12-12", status: "OPEN", paidMinor: 0 }));
+    await Invoice.insertMany(docs);
+    const r = await enqueueFeeReminders(schoolA, TODAY);
+    expect(r.queued).toBeGreaterThanOrEqual(1100);
+    expect(await NotificationJob.countDocuments({ institutionId: schoolA, kind: "FEE_REMINDER" })).toBeGreaterThanOrEqual(before + 1100);
+    expect(await enqueueFeeReminders(schoolA, TODAY)).toMatchObject({ queued: 0, complete: true }); // rerun adds nothing
+  });
+  it("report an incomplete run when the deadline has passed instead of stopping silently", async () => {
+    const r = await enqueueFeeReminders(schoolA, TODAY, Date.now() - 1);
+    expect(r).toMatchObject({ queued: 0, complete: false });
   });
 });

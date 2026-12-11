@@ -6,6 +6,8 @@ Single source for WHY and WHAT. Status lives in `docs/PROGRESS.md`; mechanics in
 
 A Bangladesh-first, multi-tenant school and madrasa management SaaS. First release is a **pilot-ready MVP**: one school can onboard, enroll students, take attendance, run exams and fees, and notify guardians, with **zero cross-school data leaks**. Mobile-first PWA; Bangla, English and Arabic (RTL).
 
+Go-to-market, the network plan and persuasion rules: `docs/GO-TO-MARKET.md`.
+
 ## Users
 
 - **Owner / principal / admin**: set up the institution, rules and money; approve and publish.

@@ -115,6 +115,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-11: public landing page at `/` (en/bn, how it works, roles, trust, roadmap labelled not-available) and `docs/GO-TO-MARKET.md` (vision, network plan, revenue hypotheses, persuasion rules). Checked at 360px light and dark in a stand-in render; not in a real browser with real fonts.
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.

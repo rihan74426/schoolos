@@ -115,6 +115,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-11: upgraded `@clerk/nextjs` 6 to 7 (Core 3); sign-in was blocked by Clerk for the outdated SDK. Code needed no changes (no SignedIn/Protect use). Not yet checked in a browser.
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.

@@ -33,7 +33,7 @@ A Bangladesh-first, multi-tenant school and madrasa management SaaS. First relea
 
 ## Stack decisions
 
-pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` middleware, webhook sync); MongoDB + Mongoose 8 with `tenantPlugin`; zod; Tailwind 3.4 + shadcn-style `components/ui` (preflight OFF until legacy CSS is gone); pdfkit for PDFs; GitHub Actions as scheduler (no worker). The blueprint docx still says PostgreSQL/Prisma; the decision is MongoDB/Mongoose.
+pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v7 (Core 3) auth (`proxy.ts` middleware, webhook sync); MongoDB + Mongoose 8 with `tenantPlugin`; zod; Tailwind 3.4 + shadcn-style `components/ui` (preflight OFF until legacy CSS is gone); pdfkit for PDFs; GitHub Actions as scheduler (no worker). The blueprint docx still says PostgreSQL/Prisma; the decision is MongoDB/Mongoose.
 
 ## Plan (order)
 

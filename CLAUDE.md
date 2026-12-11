@@ -15,7 +15,7 @@ Raihan, Next.js/JavaScript developer. Short answers, low token use, fixes that f
 
 ## Stack
 
-pnpm 9 + Turborepo. Next.js 16 App Router, React 19, Clerk v6, MongoDB/Mongoose 8, zod, Tailwind 3.4 + shadcn-style `components/ui` (Radix, colours from `app/tokens.css`). Tailwind preflight is ON; `globals.css` and `admin.css` are gone. New UI uses utilities only. Element defaults live in `app/tailwind.css` (`@layer base`); the only named component classes are `table-cards` and `report-card` (in `tailwind.config.mjs`). Add no hand-written CSS classes. `packages/core` and `packages/db` are plain JS (ESM); `apps/web` is TypeScript. `apps/mobile` is frozen: do not extend.
+pnpm 9 + Turborepo. Next.js 16 App Router, React 19, Clerk v7 (Core 3), MongoDB/Mongoose 8, zod, Tailwind 3.4 + shadcn-style `components/ui` (Radix, colours from `app/tokens.css`). Tailwind preflight is ON; `globals.css` and `admin.css` are gone. New UI uses utilities only. Element defaults live in `app/tailwind.css` (`@layer base`); the only named component classes are `table-cards` and `report-card` (in `tailwind.config.mjs`). Add no hand-written CSS classes. `packages/core` and `packages/db` are plain JS (ESM); `apps/web` is TypeScript. `apps/mobile` is frozen: do not extend.
 
 Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm --filter @schoolos/db test`; `pnpm --filter @schoolos/web test|typecheck|lint`. DB tests need a downloaded MongoDB binary and fail in network-restricted sandboxes (environment limit, not a bug); `next build` needs Google Fonts. Run typecheck + lint + tests before saying "done" and say plainly what could not run.
 
@@ -37,7 +37,7 @@ Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm -
 - Guardians reach a child only through `ownChild` (own-child gate). Unauthorized or out-of-scope records return not-found.
 - **Invites**: single-use 7-day `/join/<token>`; only the SHA-256 hash is stored (never log or audit the raw token); `Invitation` allows lookup by `tokenHash` alone; acceptance claims atomically and never changes an existing member's role; `invitableRoles(role)` limits who invites whom. Invited staff complete a `Staff` profile (`/admin/welcome`) first.
 - **First-owner bootstrap**: `/onboarding` works only for a verified primary email in `BOOTSTRAP_EMAIL` (comma list). Required in production (unset = nobody); unset outside production allows anyone.
-- Webhook `/api/webhooks/clerk` uses `verifyWebhook` + `CLERK_WEBHOOK_SIGNING_SECRET`. Middleware is `proxy.ts` (Next 16). `auth()` is async in Clerk v6. Never call Clerk endpoints via fetch from the frontend.
+- Webhook `/api/webhooks/clerk` uses `verifyWebhook` + `CLERK_WEBHOOK_SIGNING_SECRET`. Middleware is `proxy.ts` (Next 16). `auth()` is async in Clerk v7 (Core 3). Never call Clerk endpoints via fetch from the frontend.
 - Cron routes (`/api/cron/*`) require `CRON_SECRET` Bearer via `checkCron`.
 
 ## Data rules

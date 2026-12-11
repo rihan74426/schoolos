@@ -13,6 +13,7 @@ const compose = (fd: FormData) => ({
   body: text(fd, "body"),
   audience: parseAudienceValue(text(fd, "audience")),
   sendSms: fd.get("sendSms") === "on",
+  smsText: fd.get("customSms") === "on" ? text(fd, "smsText") : "",
   nonce: text(fd, "nonce"),
 });
 

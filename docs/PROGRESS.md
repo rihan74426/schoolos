@@ -115,6 +115,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-11: guardian message editor. Notices keep their audience (everyone, class, section) and gain: starter templates (English and Bangla, edit after choosing), separate SMS wording with {school}/{title}/{body} insert buttons, a phone-style SMS preview and a live character/segment counter (Bangla 70 per segment), a 4-segment cap for custom wording (the default wording keeps the old 1000-character limit), and the chosen wording stored on the notice. Not done: schedule for later, saved school templates, per-guardian fields like the child's name, rich-text formatting (SMS is plain text).
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.

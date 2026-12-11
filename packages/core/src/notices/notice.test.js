@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildInitialPolicy } from '../policy/institution-policy.js';
-import { noticeInputSchema, parseAudienceValue } from './notice.js';
+import { NOTICE_SMS_TOKENS, noticeInputSchema, parseAudienceValue } from './notice.js';
+import { NOTICE_STARTERS } from './starters.js';
+import { renderTemplate } from '../messaging/sms.js';
 
 const base = { title: 'Eid holiday', body: 'School closed Sunday.', audience: { kind: 'ALL' }, nonce: 'abcd1234-ef' };
 const hex = 'a'.repeat(24);
@@ -31,3 +33,28 @@ describe('notice recipient cap policy', () => {
     expect(buildInitialPolicy('bd-madrasa', { messaging: { maxRecipientsPerNotice: 120 } }).messaging.maxRecipientsPerNotice).toBe(120);
   });
 });
+
+describe('notice SMS wording', () => {
+  it('is optional, trimmed, and empty means the default', () => {
+    expect(noticeInputSchema.parse(base).smsText).toBeUndefined();
+    expect(noticeInputSchema.parse({ ...base, smsText: '   ' }).smsText).toBeUndefined();
+    expect(noticeInputSchema.parse({ ...base, smsText: ' {school}: {body} ' }).smsText).toBe('{school}: {body}');
+  });
+  it('rejects unknown tokens so parents never see raw braces, and over-long text', () => {
+    expect(noticeInputSchema.safeParse({ ...base, smsText: 'Dear {guardian}, {body}' }).success).toBe(false);
+    expect(noticeInputSchema.safeParse({ ...base, smsText: 'x'.repeat(501) }).success).toBe(false);
+  });
+  it('starter templates are valid in both languages', () => {
+    for (const st of NOTICE_STARTERS) {
+      for (const lang of ['en', 'bn']) {
+        const t = st[lang];
+        const parsed = noticeInputSchema.safeParse({ ...base, title: t.title, body: t.body, smsText: t.sms });
+        expect(parsed.success, `${st.key}:${lang}`).toBe(true);
+        const out = renderTemplate(t.sms, { school: 'Nur Madrasa', title: t.title, body: t.body });
+        expect(out).not.toMatch(/\{\w+\}/);
+      }
+    }
+    expect(NOTICE_SMS_TOKENS).toEqual(['school', 'title', 'body']);
+  });
+});
+

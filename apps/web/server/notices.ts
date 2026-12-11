@@ -1,6 +1,6 @@
 import "server-only";
 import type { ClientSession } from "mongoose";
-import { can, institutionPolicySchema, noticeInputSchema, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
+import { can, institutionPolicySchema, NOTICE_SMS_DEFAULT, NOTICE_SMS_MAX_SEGMENTS, noticeInputSchema, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
 import { AcademicYear, AuditEvent, GradeLevel, Guardian, Institution, MessagingChannel, Notice, NotificationJob, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { getInstitutionPolicy } from "./policy";
@@ -48,15 +48,21 @@ async function recipientCap(institutionId: unknown): Promise<number> {
   return institutionPolicySchema.shape.messaging.parse(messaging).maxRecipientsPerNotice;
 }
 
-async function smsText(institutionId: unknown, title: string, body: string) {
+async function smsText(institutionId: unknown, title: string, body: string, template?: string) {
   const school = (await Institution.findOne({ _id: institutionId }).select("name").lean()) as unknown as { name?: string } | null;
-  return renderTemplate("{school}: {title} - {body}", { school: school?.name ?? "School", title, body });
+  return renderTemplate(template || NOTICE_SMS_DEFAULT, { school: school?.name ?? "School", title, body });
+}
+
+/** Custom wording is capped by segments (cost); the default keeps the old 1000-character limit. */
+function smsTooLong(text: string, segments: number, custom: boolean): string | null {
+  if (custom) return segments > NOTICE_SMS_MAX_SEGMENTS ? `The SMS is ${segments} segments (${text.length} characters). Keep it to ${NOTICE_SMS_MAX_SEGMENTS} or fewer.` : null;
+  return text.length > 1000 ? "Title and message are too long for one SMS" : null;
 }
 
 const firstError = (parsed: { error: { issues: Array<{ message: string }> } }) => parsed.error.issues[0]?.message ?? "Check the form";
 
 /** Counts and SMS cost before anything is sent. */
-export async function previewNotice(input: unknown, actor: Actor): Promise<Fail | { ok: true; students: number; guardians: number; smsRecipients: number; segmentsEach: number; segmentsTotal: number; cap: number; channelReady: boolean }> {
+export async function previewNotice(input: unknown, actor: Actor): Promise<Fail | { ok: true; students: number; guardians: number; smsRecipients: number; smsPreview: string; segmentsEach: number; segmentsTotal: number; cap: number; channelReady: boolean }> {
   if (!can(actor.role, "notices:send")) return { ok: false, error: "You cannot send notices" };
   const parsed = noticeInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed) };
@@ -67,10 +73,12 @@ export async function previewNotice(input: unknown, actor: Actor): Promise<Fail 
     smsRecipients(institutionId, ids),
     recipientCap(institutionId),
     MessagingChannel.exists({ institutionId, kind: "SMS", active: true }).then(Boolean),
-    smsText(institutionId, parsed.data.title, parsed.data.body),
+    smsText(institutionId, parsed.data.title, parsed.data.body, parsed.data.smsText),
   ]);
   const segmentsEach = smsSegments(text).segments;
-  return { ok: true, students: ids.length, guardians, smsRecipients: recipients.length, segmentsEach, segmentsTotal: segmentsEach * recipients.length, cap, channelReady };
+  const tooLong = smsTooLong(text, segmentsEach, Boolean(parsed.data.smsText));
+  if (tooLong) return { ok: false, error: tooLong };
+  return { ok: true, students: ids.length, guardians, smsRecipients: recipients.length, smsPreview: text, segmentsEach, segmentsTotal: segmentsEach * recipients.length, cap, channelReady };
 }
 
 /**
@@ -81,7 +89,7 @@ export async function sendNotice(input: unknown, actor: Actor): Promise<Fail | {
   if (!can(actor.role, "notices:send")) return { ok: false, error: "You cannot send notices" };
   const parsed = noticeInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstError(parsed) };
-  const { title, body, audience, sendSms, nonce } = parsed.data;
+  const { title, body, audience, sendSms, nonce, smsText: smsTemplate } = parsed.data;
   const { institutionId, membershipId } = actor;
 
   const prior = (await Notice.findOne({ institutionId, nonce }).lean()) as unknown as { _id: unknown; recipientCount: number } | null;
@@ -98,9 +106,11 @@ export async function sendNotice(input: unknown, actor: Actor): Promise<Fail | {
     recipients = (await smsRecipients(institutionId, ids)).recipients;
     const cap = await recipientCap(institutionId);
     if (recipients.length > cap) return { ok: false, error: `This would SMS ${recipients.length} guardians; your school's limit is ${cap}. Pick a smaller group.` };
-    text = await smsText(institutionId, title, body);
-    if (text.length > 1000) return { ok: false, error: "Title and message are too long for one SMS" };
+    text = await smsText(institutionId, title, body, smsTemplate);
     segments = smsSegments(text).segments;
+    if (!text) return { ok: false, error: "The SMS text is empty" };
+    const tooLong = smsTooLong(text, segments, Boolean(smsTemplate));
+    if (tooLong) return { ok: false, error: tooLong };
   }
 
   let createdId: unknown;
@@ -108,7 +118,7 @@ export async function sendNotice(input: unknown, actor: Actor): Promise<Fail | {
     const id = await withOptionalTransaction(async (txn: ClientSession | null) => {
       const opts = txn ? { session: txn } : {};
       const [notice] = await Notice.create(
-        [{ institutionId, title, body, audience, sendSms, studentCount: ids.length, recipientCount: recipients.length, segmentsTotal: segments * recipients.length, nonce, createdByMembershipId: membershipId }],
+        [{ institutionId, title, body, audience, sendSms, ...(sendSms && smsTemplate ? { smsTemplate } : {}), studentCount: ids.length, recipientCount: recipients.length, segmentsTotal: segments * recipients.length, nonce, createdByMembershipId: membershipId }],
         opts,
       );
       createdId = notice._id;
@@ -128,7 +138,7 @@ export async function sendNotice(input: unknown, actor: Actor): Promise<Fail | {
         );
       }
       await AuditEvent.create(
-        [{ institutionId, actorMembershipId: membershipId, action: "NOTICE_SENT", entityType: "Notice", entityId: String(notice._id), metadata: { title, audience, sendSms, students: ids.length, smsRecipients: recipients.length, segmentsTotal: segments * recipients.length } }],
+        [{ institutionId, actorMembershipId: membershipId, action: "NOTICE_SENT", entityType: "Notice", entityId: String(notice._id), metadata: { title, audience, sendSms, customSms: Boolean(sendSms && smsTemplate), students: ids.length, smsRecipients: recipients.length, segmentsTotal: segments * recipients.length } }],
         opts,
       );
       return String(notice._id);

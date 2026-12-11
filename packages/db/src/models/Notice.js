@@ -12,6 +12,7 @@ const schema = new mongoose.Schema({
     sectionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Section' },
   },
   sendSms: { type: Boolean, default: false },
+  smsTemplate: { type: String, trim: true, maxlength: 500 }, // the wording used for the SMS when it was customised
   studentCount: { type: Number, default: 0 },
   recipientCount: { type: Number, default: 0 }, // SMS jobs queued
   segmentsTotal: { type: Number, default: 0 },

@@ -1,6 +1,6 @@
 # Project map
 
-Read this first, then open only the files for the area you touch. Rules that apply everywhere: `CLAUDE.md`. Per-domain invariants: `docs/DOMAIN-RULES.md`. Goals and plan: `docs/PROJECT.md`. What is done and open: `docs/PROGRESS.md`. Pilot release gate: `docs/RELEASE-CHECKLIST.md`. Vision, network plan and marketing rules: `docs/GO-TO-MARKET.md`. Public landing page: `app/page.tsx` with copy in `lib/landing-copy.ts`.
+Read this first, then open only the files for the area you touch. Rules that apply everywhere: `CLAUDE.md`. Per-domain invariants: `docs/DOMAIN-RULES.md`. Goals and plan: `docs/PROJECT.md`. What is done and open: `docs/PROGRESS.md`. Pilot release gate: `docs/RELEASE-CHECKLIST.md`.
 
 ## Request flow (every feature follows it)
 

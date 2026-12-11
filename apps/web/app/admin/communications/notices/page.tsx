@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { can } from "@schoolos/core";
-import { connectDb } from "@schoolos/db";
+import { connectDb, Institution } from "@schoolos/db";
 import { NoticeComposer } from "@/components/admin/notice-composer";
 import { PageHeading } from "@/components/admin/page-heading";
 import { resolveActiveMembership } from "@/server/auth";
@@ -19,13 +19,17 @@ export default async function NoticesPage() {
   if (!can(actor.role, "notices:send")) {
     return <><PageHeading title="Notices" description="" /><Card><p className="m-0 text-sm text-fg-muted">Your role cannot send notices.</p></Card></>;
   }
-  const [options, recent] = await Promise.all([noticeAudienceOptions(actor), listNotices(actor)]);
+  const [options, recent, school] = await Promise.all([
+    noticeAudienceOptions(actor),
+    listNotices(actor),
+    Institution.findOne({ _id: actor.institutionId }).select("name").lean() as unknown as Promise<{ name?: string } | null>,
+  ]);
   return (
     <>
       <PageHeading title="Notices" description="Write to guardians of everyone, a class or a section. They see it in the app; SMS goes only to those who agreed." />
       <Card className="mb-4">
         <h2 className="m-0 text-base font-semibold">New notice</h2>
-        <NoticeComposer send={sendNoticeAction} preview={previewNoticeAction} nonce={randomUUID()} grades={options.grades} sections={options.sections} />
+        <NoticeComposer send={sendNoticeAction} preview={previewNoticeAction} nonce={randomUUID()} grades={options.grades} sections={options.sections} schoolName={school?.name ?? "School"} />
       </Card>
       <Card>
         <h2 className="m-0 text-base font-semibold">Recent notices</h2>

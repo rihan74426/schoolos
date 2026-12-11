@@ -104,6 +104,27 @@ describe("notices", () => {
     expect(await Notice.countDocuments({ institutionId: schoolA, nonce: same })).toBe(1);
   });
 
+  it("custom SMS wording is what parents get; unknown tokens and over-long text are refused and write nothing", async () => {
+    await saveChannel({ kind: "SMS", provider: "FAKE" }, as(schoolA));
+    const before = await Notice.countDocuments({ institutionId: schoolA });
+    const jobsBefore = await NotificationJob.countDocuments({ institutionId: schoolA });
+    const preview = await previewNotice(input({ sendSms: true, smsText: "{school}: URGENT {body}" }), as(schoolA));
+    expect(preview).toMatchObject({ ok: true, smsPreview: "Nur Madrasa: URGENT School closed Sunday." });
+    expect(await sendNotice(input({ sendSms: true, smsText: "Dear {guardian}, {body}" }), as(schoolA))).toMatchObject({ ok: false });
+    const long = await sendNotice(input({ sendSms: true, body: "ক".repeat(400), smsText: "{body}" }), as(schoolA));
+    expect(long).toMatchObject({ ok: false });
+    expect((long as { error: string }).error).toContain("segments");
+    expect(await Notice.countDocuments({ institutionId: schoolA })).toBe(before);
+    expect(await NotificationJob.countDocuments({ institutionId: schoolA })).toBe(jobsBefore);
+
+    const ok = await sendNotice(input({ sendSms: true, title: "Eid", smsText: "{school}: URGENT {body}" }), as(schoolA));
+    expect(ok).toMatchObject({ ok: true, smsQueued: 2 });
+    const texts = ((await NotificationJob.find({ institutionId: schoolA, kind: "NOTICE", text: /URGENT/ }).lean()) as unknown as Array<{ text: string }>).map((j) => j.text);
+    expect(texts).toEqual(["Nur Madrasa: URGENT School closed Sunday.", "Nur Madrasa: URGENT School closed Sunday."]);
+    const notice = (await Notice.findOne({ institutionId: schoolA, title: "Eid" }).lean()) as unknown as { smsTemplate?: string };
+    expect(notice.smsTemplate).toBe("{school}: URGENT {body}");
+  });
+
   it("refuses a send above the school's recipient cap", async () => {
     await InstitutionPolicy.create({ institutionId: schoolA, policy: { messaging: { maxRecipientsPerNotice: 1 } } });
     const before = await Notice.countDocuments({ institutionId: schoolA });

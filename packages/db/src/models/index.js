@@ -39,3 +39,5 @@ export { Question } from './Question.js';
 export { PaperTemplate } from './PaperTemplate.js';
 export { StoredFile } from './StoredFile.js';
 export { RateLimit } from './RateLimit.js';
+export { AiDraft } from './AiDraft.js';
+export { AiUsage } from './AiUsage.js';

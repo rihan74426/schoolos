@@ -15,7 +15,8 @@ import type { planSyllabus } from "@schoolos/core";
 import { listStructure } from "@/server/structure";
 import { listSubjects } from "@/server/subjects";
 import { getSyllabusPlan, listBooks } from "@/server/syllabus";
-import { createBookAction, saveSyllabusAction } from "./actions";
+import { listSyllabusDrafts } from "@/server/ai-syllabus";
+import { approveDraftAction, createBookAction, rejectDraftAction, requestDraftAction, saveSyllabusAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,8 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
   const chosen = pairs.find((p) => p.value === pair);
   type PlanRow = ReturnType<typeof planSyllabus>["chapters"][number];
   const year = structure.years.find((y) => y.isCurrent);
-  const [saved, books] = chosen ? await Promise.all([getSyllabusPlan(actor.institutionId, chosen.gradeLevelId, chosen.subjectId), listBooks(actor.institutionId, chosen.gradeLevelId, chosen.subjectId)]) : [null, []];
+  const canAi = can(actor.role, "ai:use") && can(actor.role, "ai:approve");
+  const [saved, books, drafts] = chosen ? await Promise.all([getSyllabusPlan(actor.institutionId, chosen.gradeLevelId, chosen.subjectId), listBooks(actor.institutionId, chosen.gradeLevelId, chosen.subjectId), canAi ? listSyllabusDrafts(actor.institutionId, chosen.gradeLevelId, chosen.subjectId) : Promise.resolve([])]) : [null, [], []];
 
   return (
     <>
@@ -79,6 +81,46 @@ export default async function SyllabusPage(props: { searchParams: Promise<{ pair
               </tbody>
             </table>
           </div>
+        </Card>
+      ) : null}
+
+      {chosen && year && canEdit && canAi ? (
+        <Card className="mb-4">
+          <h2 className="m-0 text-base font-semibold">Draft with AI</h2>
+          <p className="m-0 mb-3 text-sm text-fg-muted">Suggests chapter names and periods only. No student or staff data is sent. Nothing is saved until you edit and approve it.</p>
+          <ActionForm action={requestDraftAction} submitLabel="Create draft">
+            <input type="hidden" name="gradeLevelId" value={chosen.gradeLevelId} />
+            <input type="hidden" name="subjectId" value={chosen.subjectId} />
+            <label>Chapters<Input type="number" name="chapterCount" min={1} max={40} defaultValue={10} /></label>
+            <label>Language
+              <Select name="language" defaultValue="en"><option value="en">English</option><option value="bn">বাংলা</option><option value="ar">العربية</option></Select>
+            </label>
+            <label className="wide">Book (optional)
+              <Select name="bookId" defaultValue=""><option value="">None</option>{books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</Select>
+            </label>
+            <label className="wide">Hint (optional)<Input name="note" maxLength={300} /></label>
+          </ActionForm>
+          {drafts.map((d) => (
+            <div key={d.id} className="mt-4 border-t border-border pt-4">
+              <p className="m-0 mb-2 flex items-center gap-2 text-sm font-medium">Draft <Badge>{d.provider}</Badge></p>
+              <ActionForm action={approveDraftAction} submitLabel="Approve and save">
+                <input type="hidden" name="draftId" value={d.id} />
+                <input type="hidden" name="gradeLevelId" value={chosen.gradeLevelId} />
+                <input type="hidden" name="subjectId" value={chosen.subjectId} />
+                <input type="hidden" name="bookId" value={d.bookId} />
+                <label>Starts<Input type="date" name="startsOn" defaultValue={saved?.startsOn ?? year.startsOn} min={year.startsOn} max={year.endsOn} required /></label>
+                <label>Ends<Input type="date" name="endsOn" defaultValue={saved?.endsOn ?? year.endsOn} min={year.startsOn} max={year.endsOn} required /></label>
+                <label>Periods per week<Input type="number" name="periodsPerWeek" min={1} max={60} defaultValue={saved?.periodsPerWeek ?? 5} required /></label>
+                <label>Non-teaching weeks<Input type="number" name="nonTeachingWeeks" min={0} max={52} defaultValue={saved?.nonTeachingWeeks ?? 0} /></label>
+                <label className="wide">Chapters (edit freely)
+                  <Textarea name="chapters" rows={8} required defaultValue={d.chapters.map((c) => `${c.title} | ${c.periods}`).join("\n")} />
+                </label>
+              </ActionForm>
+              <ActionForm action={rejectDraftAction} submitLabel="Discard">
+                <input type="hidden" name="draftId" value={d.id} />
+              </ActionForm>
+            </div>
+          ))}
         </Card>
       ) : null}
 

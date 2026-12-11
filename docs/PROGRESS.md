@@ -37,6 +37,8 @@ Last updated: 2026-12-11.
 | Production safety | Production refuses to run without Mongo transactions; `/api/health` returns 503 then |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, RELEASE-CHECKLIST, GO-TO-MARKET, slim CLAUDE.md |
 
+| AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
+
 ## Branches
 
 All stack branches are merged into `main`. Open: `feat/guardian-composer` (PR #77, notice editor and this file). Delete merged remote branches on GitHub and require CI on `main` (owner task). Check the remote `main` before branching (`git ls-remote origin main`).
@@ -95,12 +97,13 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Next
 
-1. Requested, in order: AI syllabus skeleton (fake provider, drafts only, human approval, budget guard; no student data), then the Word-like paper editor with AI re-make of a question, then lifecycle and workflow polish.
+1. Requested, in order: pick a real AI provider (user, decide later) and add its adapter in `server/ai/provider.ts`, then the Word-like paper editor with AI re-make of a question, then lifecycle and workflow polish.
 2. Pilot gate in parallel (user). Pilot Release 0.1 comes before new modules.
 3. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, cashbook, offline reading, OCR, hostel and Campus scope.
 
 ## Changelog
 
+- 2026-12-11: AI syllabus skeleton (`feat/ai-syllabus`): drafts only, fake provider, human approval, monthly guard.
 - 2026-12-11: guardian message editor (templates, SMS wording, preview, counter); PWA and logo in the app; Clerk 7 upgrade; landing page and `GO-TO-MARKET.md`; this file rewritten (stack table dropped, gaps grouped).
 - 2026-12-10: review rounds 1 to 3: atomic admission convert, production needs Mongo transactions, SMS lock tokens, queue isolation per school, fee reminder paging and rotation, tenant aggregate guards (`$merge`/`$out`/`$lookup`), upload audit after storage, paper four-eyes approval and content hash, PDF grapheme-safe fitting, `RELEASE-CHECKLIST.md`, CI test fixes.
 - 2026-12-09: public admission form; first CI run of the DB tests (fixed empty logo bytes from the DB and 8 fixture bugs).

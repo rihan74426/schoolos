@@ -229,3 +229,100 @@ A UX change is complete only when:
 ## Immediate next step
 
 Implement UX-1 as a small, reviewable change, then validate the navigation with representative users before proceeding to the dashboard and setup journey.
+
+## First-time product tour
+
+The product tour is separate from institution setup. The tour teaches users how SchoolOS is organised; setup collects the information needed to operate their institution. Do not combine them into one long compulsory wizard.
+
+### Entry and consent
+
+On the first authenticated visit, show a calm welcome screen:
+
+- Explain the purpose of SchoolOS in one or two sentences.
+- Tell the user the tour takes about 2–3 minutes.
+- Offer three clear choices: **Take the tour**, **Skip for now**, and **Explore on my own**.
+- Do not start moving the user through screens automatically.
+- Make the tour available later from Help or the profile menu.
+
+Remember completion or dismissal per user, not just per institution. A teacher joining an already configured school should receive a role-specific tour, not the owner's setup tutorial.
+
+### Seven tour stops
+
+1. **Home — Your daily overview**  
+   Explain where important tasks, pending work and today's activity appear. Point out that the home screen changes according to role and permissions.
+
+2. **People — Everyone in your school**  
+   Explain how students, guardians, staff and admissions are organised. Demonstrate how a user finds a person, without exposing real private records during the tour.
+
+3. **Academic — Teaching and learning**  
+   Show where classes, subjects, attendance, timetable, syllabus, exams and question papers live. Explain the relationship between classes, sections and academic years in plain language.
+
+4. **Finance — Fees and collections**  
+   Explain where fee structures, student balances, payments and follow-up live. Do not show or expose actual financial details in sample tour content.
+
+5. **Communication — Keep everyone informed**  
+   Show notices, SMS, templates, audience selection and delivery history. Explain that sending a message is a consequential action and requires review before sending.
+
+6. **Institution — Your school's configuration**  
+   Explain where the institution profile, logo, academic setup, staff access and school policies are managed. Distinguish institution settings from personal account preferences.
+
+7. **Help and support — Find your way back**  
+   Show where users can replay the tour, find contextual help and understand common status messages. End with the next recommended action based on the user's role and setup state.
+
+### Tour interaction design
+
+- Use a lightweight anchored spotlight or side panel, not a full-screen modal on every step.
+- Keep each stop to one short explanation and one highlighted area.
+- Show a visible step count and progress indicator, such as "3 of 7".
+- Provide **Back**, **Next**, **Skip tour** and **Finish** controls.
+- Never require users to click a hidden control just to advance.
+- If the target is not available for the user's role or current screen, explain it in the panel and provide a safe route to the relevant area.
+- Keep the underlying page stable; do not unexpectedly navigate or trigger actions.
+- Do not use real student, guardian, staff, fee or message data in tour examples.
+- Make the overlay keyboard accessible: focus management, Escape behavior, clear focus indicators, screen-reader announcements and no keyboard trap.
+- Respect reduced-motion settings. Avoid bouncing pointers, pulsing targets or rapid animations.
+- On small screens, use a bottom sheet or step panel that does not obscure the highlighted control.
+- Allow the user to pause, leave and resume later.
+
+### Role-aware tours
+
+The first tour should adapt to the user's role:
+
+- **Owner / administrator:** institution overview, setup, people, academic operations, finance, communication and access controls.
+- **Teacher:** assigned classes, attendance, timetable, syllabus, marks and question papers.
+- **Accountant / finance staff:** fee collection, balances, payment records and finance reports.
+- **Guardian:** their child's overview, attendance, results, fees where permitted, notices and contact options.
+
+Only show destinations the current user is actually allowed to access. Never imply that a role can perform an action it cannot perform.
+
+### After the tour: guided next step
+
+At the end, do not dump users onto a crowded dashboard. Show one recommended next action:
+
+- An owner with an unconfigured institution goes to the first incomplete setup step.
+- An invited teacher goes to their profile or assigned-work introduction.
+- A guardian goes to the linked child's overview.
+- A returning user with setup complete goes to Home.
+
+The user can dismiss the recommendation. It must not block normal navigation.
+
+### Persistence and analytics
+
+Store tour state per user and tour version, for example: not_started, in_progress, completed, skipped. Persist the current step so users can resume after leaving. A new tour version may be offered as an optional update, but must not repeatedly interrupt returning users.
+
+Track only useful, privacy-conscious events: tour started, step completed, tour skipped, tour completed, and help opened. Do not record sensitive page content or student data as tour analytics.
+
+### Tour acceptance criteria
+
+- A first-time user can start, skip, finish and replay the tour.
+- Tour content matches the user's role and actual permissions.
+- Every tour target exists and is visible at the time it is highlighted.
+- The tour does not submit forms, send messages, change settings or mutate school data.
+- Users can navigate it using keyboard and assistive technology.
+- It works at 360px width, desktop, light/dark themes, Bangla and Arabic/RTL.
+- Dismissing or completing the tour never blocks access to the application.
+- The tour leads to one relevant next action, not a second wall of setup tasks.
+
+### Implementation order
+
+Build the tour after the navigation information architecture is stable. Otherwise the tour will teach users a navigation structure that is about to change. Implement the tour engine as reusable steps with role-specific content, then add the seven stops and test them with new users.

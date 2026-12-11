@@ -6,6 +6,8 @@ const isPublic = createRouteMatcher([
   "/sign-up(.*)",
   "/join(.*)",
   "/apply(.*)", // public admission form: signed token, honeypot and rate limits inside the service
+  "/offline", // shown by the service worker when there is no connection
+  "/pwa-icon(.*)",
   "/api/health",
   "/api/webhooks(.*)",
   "/api/cron(.*)", // protected by CRON_SECRET in the route

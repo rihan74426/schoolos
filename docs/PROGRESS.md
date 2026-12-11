@@ -73,6 +73,7 @@ Last updated: 2026-12-07.
 Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
 
 ## Known gaps
+- PWA: no offline data. A signed-in user with no connection sees the offline page. Reason: cached pages would keep child data on shared phones after sign-out. A read-only offline mode needs per-user, cleared-on-sign-out storage first. Install and offline page not yet tried on a real phone.
 
 - Public form: no documents or photos (unauthenticated upload deferred; private files exist but need their own abuse limits), no CAPTCHA (honeypot, token and rate limits only; add Turnstile if abused), no applicant confirmation SMS, no staff alert for new public applications, IP comes from `x-forwarded-for` (trusted only behind Vercel or your proxy). `public-admission.test.ts` is CI only; the upsert-with-filter write has not run against a real Mongo yet. Do not enable for a real school before the PDPA review.
 - Private files: nothing uses it yet; `files.test.ts` is CI only (mocks fetch), the SigV4 signer is tested against the AWS documentation vector, never against a real bucket (needs your bucket and `STORAGE_*` env, then upload/download once). No virus scan, no orphan sweep for objects whose row was deleted, no per-purpose reader roles (guardians cannot see files), no quota per school.
@@ -115,6 +116,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
+- 2026-12-11: PWA and logo in the app. School logo shows in the admin sidebar, mobile header and guardian header (fallback "S"). App is installable (manifest, generic icons, `Install app` button). Service worker caches only hashed build files and an offline page; pages and data always come from the network. Not done: offline reading of school data, offline attendance queue (needs conflict rules), Lighthouse/real-device install check.
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.

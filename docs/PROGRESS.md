@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Update this file at the end of every feature (done list, branch row, gaps, changelog).
 
-Last updated: 2026-12-07.
+Last updated: 2026-12-10.
 
 ## Verification state (be honest)
 
@@ -68,12 +68,15 @@ Last updated: 2026-12-07.
 | 24 | feat/export-fees | 1bb7832 |
 | 25 | chore/legacy-css | b580605 |
 | 26 | feat/private-files | 3bfc60e |
-| 27 | feat/public-admission | (this PR) |
+| 27 | feat/public-admission | merged (#62, #64) |
 
-Actual merge state: user said cleanup is "already handled"; not re-verified here. Check `git log origin/main` before branching.
+All stack branches are merged into `main`. Delete the merged remote branches on GitHub and require CI on `main` (owner task). Check `git log origin/main` before branching.
 
 ## Known gaps
-- PWA: no offline data. A signed-in user with no connection sees the offline page. Reason: cached pages would keep child data on shared phones after sign-out. A read-only offline mode needs per-user, cleared-on-sign-out storage first. Install and offline page not yet tried on a real phone.
+- Verification levels: CI (real Mongo, mocked S3 and SMS) is the highest level reached so far. Nothing has been verified against real S3, real SMS, an Atlas replica set, a backup restore or a deployed preview. Treat "done" in this file as "merged and CI green" until the pilot gate.
+- Fee reminders resume from the start on an incomplete run (idempotent, so safe, but the tail of a very large school can wait); the school rotation follows the clock, not saved progress.
+- Not done from review round 2: UNKNOWN SMS state (needs a provider id or idempotency key), file lifecycle states and orphan sweep, malware scan, per-school quota, trusted-proxy config and Turnstile, a shared tenant-safe `bulkWrite` helper, document-level access, cashbook, queue dashboard.
+- SMS delivery is at-least-once: a worker that dies after the provider accepted but before `SENT` is written can send twice after the 5-minute stale recovery (the provider gives no id to reconcile). Upload size is also capped by the host's body limit; set one at the proxy.
 
 - Public form: no documents or photos (unauthenticated upload deferred; private files exist but need their own abuse limits), no CAPTCHA (honeypot, token and rate limits only; add Turnstile if abused), no applicant confirmation SMS, no staff alert for new public applications, IP comes from `x-forwarded-for` (trusted only behind Vercel or your proxy). `public-admission.test.ts` is CI only; the upsert-with-filter write has not run against a real Mongo yet. Do not enable for a real school before the PDPA review.
 - Private files: nothing uses it yet; `files.test.ts` is CI only (mocks fetch), the SigV4 signer is tested against the AWS documentation vector, never against a real bucket (needs your bucket and `STORAGE_*` env, then upload/download once). No virus scan, no orphan sweep for objects whose row was deleted, no per-purpose reader roles (guardians cannot see files), no quota per school.
@@ -81,7 +84,7 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 - Attendance report: `attendance-report.test.ts` is CI only; raw counts, no percentages (what counts as attended is school policy); one range of at most 92 days; uses each student's current section, not past enrollments.
 - Student export: `student-export.test.ts` is CI only; capped at 5000 rows (flagged `truncated` in the audit, not in the file); the search box is not applied.
 - Admissions convert is one transaction (student, guardian, enrollment, application status, audit). Needs a replica set to roll back; the standalone dev fallback can still leave an orphan.
-- Production refuses to run without Mongo transactions (`withOptionalTransaction` throws; `/api/health` returns 503) unless `ALLOW_STANDALONE_MONGO=true`.
+- Production refuses to run without Mongo transactions (`withOptionalTransaction` throws; `/api/health` returns 503), with no override.
 - Manzil plan ignores weekly holidays; hifz has no lines-within-a-page tracking.
 - Exam documents have no start time; Bangla wording needs school review; digits print 0-9; Arabic falls back to English labels.
 - No timetable-vs-syllabus warning.
@@ -98,12 +101,14 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Pilot gate (user-owned, blocks real child data)
 
+Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
+
 - [ ] Browser pass: 360px, dark mode, print
 - [ ] Real sms.net.bd send/status/balance test
 - [ ] Backup restore test
 - [ ] PDPA legal review
 - [ ] `BOOTSTRAP_EMAIL` set in production
-- [ ] CI green on the merged stack
+- [x] CI green on the merged stack (re-check after each merge)
 
 ## Next
 
@@ -116,7 +121,11 @@ Actual merge state: user said cleanup is "already handled"; not re-verified here
 
 ## Changelog
 
-- 2026-12-11: PWA and logo in the app. School logo shows in the admin sidebar, mobile header and guardian header (fallback "S"). App is installable (manifest, generic icons, `Install app` button). Service worker caches only hashed build files and an offline page; pages and data always come from the network. Not done: offline reading of school data, offline attendance queue (needs conflict rules), Lighthouse/real-device install check.
+- 2026-12-10: added `docs/RELEASE-CHECKLIST.md` (Pilot Release 0.1, verification levels L1-L4).
+- 2026-12-10: fee-reminder tests match the `{ queued, complete }` result and cover the deadline case; PROJECT.md next steps now point at Pilot Release 0.1.
+- 2026-12-10: review round 3: approved papers store a content hash and refuse to print if it no longer matches; tenant aggregates reject `$merge`/`$out`; fee reminders honour the cron deadline and report `incomplete` instead of a silent page cap.
+- 2026-12-10: review round 2: fee reminders page through every due invoice (no 2000 cap), cron workers rotate the starting school, tenant aggregates reject operator scopes and cross-collection stages, upload audit written only after the object is stored.
+- 2026-12-10: paper approval four-eyes rule (OWNER/ADMIN may self-approve, audited), long-question render test, docs row fixes.
 - 2026-12-09: public admission form.
 - 2026-12-09: first CI run of the DB tests: fixed `getLogo` returning empty bytes (lean() gives a BSON Binary; the logo never printed from the DB path) and 8 test-fixture bugs (see commit).
 - 2026-12-09: audit fixes: atomic admission convert, production requires Mongo transactions (+ health check), docs scope sync.

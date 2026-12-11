@@ -16,8 +16,8 @@ export async function supportsTransactions() {
 // Production must never silently lose atomicity: standalone Mongo there is a deployment error.
 export async function withOptionalTransaction(fn) {
   if (!(await supportsTransactions())) {
-    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_STANDALONE_MONGO !== 'true') {
-      throw new Error('MongoDB transactions unavailable: production needs a replica set (Atlas). Set ALLOW_STANDALONE_MONGO=true only for a throwaway deployment.');
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('MongoDB transactions unavailable: production needs a replica set (Atlas).');
     }
     return fn(null);
   }

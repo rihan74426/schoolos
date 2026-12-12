@@ -12,23 +12,9 @@ import { MobileNav } from "./mobile-nav";
 import { SchoolLogo } from "@/components/school-logo";
 import { PwaRegister } from "@/components/pwa-register";
 import { NavLink } from "./nav-link";
+import { buildNav } from "@/lib/admin-nav";
 import { getActiveMemberships } from "@/server/auth";
 import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
-
-const navigation = [
-  { href: "/admin/dashboard", label: "overview", icon: "⌂", permission: null },
-  { href: "/admin/admissions", label: "admissions", icon: "↗", permission: "admissions:write" },
-  { href: "/admin/students", label: "students", icon: "♙", permission: "student:read" },
-  { href: "/admin/academics/attendance", label: "attendance", icon: "✓", permission: "attendance:submit" },
-  { href: "/admin/academics/schedule", label: "timetable", icon: "▦", permission: "structure:read" },
-  { href: "/admin/hifz", label: "hifz", icon: "❖", permission: "hifz:read" },
-  { href: "/admin/academics/syllabus", label: "syllabus", icon: "☰", permission: "structure:read" },
-  { href: "/admin/finance/fees", label: "fees", icon: "$", permission: "fees:read" },
-  { href: "/admin/papers", label: "papers", icon: "✎", permission: "papers:read" },
-  { href: "/admin/exams", label: "exams", icon: "▤", permission: "exams:read" },
-  { href: "/admin/communications", label: "notices", icon: "✉", permission: "notices:send" },
-  { href: "/admin/settings", label: "institutionSetup", icon: "⚙", permission: "structure:read" },
-];
 
 export async function AdminShell({ children }: { children: ReactNode }) {
   const { userId } = await auth();
@@ -52,9 +38,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   const role = activeMembership?.role;
   // Guardians never use the staff workspace; their pages live under /guardian.
   if (role && can(role, "guardian:read")) redirect("/guardian");
-  const visibleNav = navigation
-    .filter((item) => !item.permission || (role !== undefined && can(role, item.permission)))
-    .map((item) => ({ href: item.href, icon: item.icon, label: messages[item.label as keyof typeof locales.en] }));
+  const groups = buildNav((permission) => role !== undefined && can(role, permission), (key) => messages[key as keyof typeof locales.en]);
   const institutions =
     memberships.length > 0
       ? ((await Institution.find({
@@ -73,29 +57,31 @@ export async function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-[72px] flex-none flex-col bg-side px-2 pb-4 pt-5 text-side-text md:flex lg:w-[248px] lg:px-3.5 print:hidden">
-        <Link href="/admin/dashboard" className="flex items-center gap-3 px-2 pb-6 text-[17px] font-bold md:max-lg:justify-center">
+      <aside className="sticky top-0 hidden h-dvh w-[220px] flex-none flex-col bg-side px-3 pb-4 pt-5 text-side-text md:flex lg:w-[248px] lg:px-3.5 print:hidden">
+        <Link href="/admin/dashboard" className="flex items-center gap-3 px-2 pb-6 text-[17px] font-bold ">
           <SchoolLogo
             institutionId={activeMembership?.institutionId}
             className="size-9 flex-none rounded-[10px] bg-white object-contain p-0.5"
             fallback={<span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-[10px] bg-grad text-white shadow-[0_4px_14px_color-mix(in_srgb,var(--brand)_40%,transparent)]">S</span>}
           />
-          <span className="md:max-lg:sr-only">
+          <span>
             SchoolOS
             <small className="mt-0.5 block text-xs font-normal tracking-[0.12em] text-side-muted">ADMIN WORKSPACE</small>
           </span>
         </Link>
         <nav aria-label="Main navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto">
-          <p className="m-0 px-3 pb-1.5 pt-2.5 text-xs font-bold tracking-[0.12em] text-side-muted md:max-lg:sr-only">{messages.schoolOperations}</p>
-          {visibleNav.map((item) => (
-            <NavLink key={item.href} {...item} />
+          {groups.map((g) => (
+            <div key={g.id} role="group" aria-label={g.label} className="grid gap-1">
+              <p className="m-0 px-3 pb-1 pt-4 text-xs font-bold tracking-[0.12em] text-side-muted">{g.label}</p>
+              {g.items.map((item) => <NavLink key={item.href} {...item} />)}
+            </div>
           ))}
         </nav>
-        <div className="mt-auto flex items-center gap-2.5 border-t border-side-line px-2 pt-3.5 text-xs md:max-lg:justify-center">
+        <div className="mt-auto flex items-center gap-2.5 border-t border-side-line px-2 pt-3.5 text-xs">
           <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-full bg-side-hover font-semibold">
             {(institutionName ?? "S").slice(0, 1).toUpperCase()}
           </span>
-          <span className="min-w-0 md:max-lg:sr-only">
+          <span className="min-w-0">
             <span className="block truncate">{institutionName ?? "SchoolOS"}</span>
             <small className="block text-xs tracking-[0.08em] text-side-muted">{roleLabel}</small>
           </span>
@@ -124,6 +110,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
             <Link href="/admin/select-school" className={linkClass}>{messages.chooseInstitution}</Link>
           ) : null}
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
+          {groups.some((g) => g.id === "institution") ? <Link href="/admin/settings" className={`${linkClass} md:hidden`}>{messages.areaInstitution}</Link> : null}
           <PwaRegister />
           <form action={setThemeAction}>
             <input type="hidden" name="theme" value={nextTheme} />
@@ -135,7 +122,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
         </header>
         <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{children}</main>
       </div>
-      <MobileNav items={visibleNav} moreLabel={messages.more} />
+      <MobileNav groups={groups} />
     </div>
   );
 }

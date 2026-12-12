@@ -34,6 +34,8 @@ export const permissionMatrix = {
   'syllabus:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read
   // AI drafts: anyone who edits a syllabus may ask for a draft; approving it applies it, so it needs the same rank.
   'ai:use': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
+  // Remaking one question on a paper the person may already edit. Teachers included: the paper's own write checks still apply.
+  'ai:remake': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'ai:approve': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'timetable:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read (teachers see only their own classes)
   'teaching:assign': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],

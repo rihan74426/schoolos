@@ -31,7 +31,7 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
       <Card className="mb-4">
         {writable ? (
           <ActionForm action={savePaperAction} submitLabel="Save draft" className="grid gap-4">
-            <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable bank={bank as never} />
+            <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable bank={bank as never} canAi={can(actor.role, "ai:remake")} />
           </ActionForm>
         ) : <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable={false} />}
       </Card>

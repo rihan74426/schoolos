@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authFailure, requirePermission } from "@/server/auth";
+import { suggestRemake } from "@/server/ai-paper";
 import { archiveQuestion, saveToBank } from "@/server/question-bank";
 import { approvePaper, archiveTemplate, clonePaper, createTemplateFromPaper, createPaper, deletePaper, returnPaper, savePaper, submitPaper } from "@/server/papers";
 
@@ -127,5 +128,15 @@ export async function archiveTemplateAction(_: FormState, fd: FormData): Promise
     return { ok: true, message: "Template removed" };
   } catch (error) {
     return { ok: false, message: authFailure(error).error };
+  }
+}
+
+/** Suggest a rewrite of one question. Returns the suggestion only; the teacher applies it in the editor and saves. */
+export async function suggestRemakeAction(input: unknown) {
+  try {
+    const actor = await requirePermission("ai:remake");
+    return await suggestRemake(actor, input);
+  } catch (error) {
+    return { ok: false as const, error: authFailure(error).error };
   }
 }

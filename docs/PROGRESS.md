@@ -44,6 +44,7 @@ Last updated: 2026-12-11.
 | Setup journey (UX-3) | `/admin/setup`: six phases, seven steps (logo, year, classes, subjects, team, students, first register), each with why + Required/Optional; computed from saved data; optional steps never block or become "next". Gaps: no guided one-page wizards per phase yet, institution address/contact not collected. |
 | Brand logo | SchoolOS mark (`public/brand/schoolos-mark.png`, `components/brand-mark.tsx`) on landing, sign-in/up, onboarding, school picker, invite page, offline page, sidebar fallback when a school has no logo; favicon/apple icon (`app/icon.png`, `apple-icon.png`), install icon (`/pwa-icon`, mark on white), social card (`opengraph-image.jpg`). Not on school documents: those use the school logo only. Unverified: looked at icons and routes in dev, not the pages at 360px. |
 | First-visit tour | Staff roles (not guardians yet). Welcome card (Take the tour / Skip for now = this tab only / Explore on my own = remembered), 3-7 stops filtered to the areas the role can open, spotlight ring on the menu area, Back/Next/Skip/Finish, Esc pauses, Help in the header replays, final suggested next step. State per membership in `UserTour` (status + step, version 1). No school data shown or sent; no analytics events yet. English text only. Unverified: not seen in a browser (auth); check 360px, RTL, dark, keyboard. |
+| AI question remake | Paper editor: "Remake a question with AI" per section (similar, new numbers, new context, easier, harder, hint). Suggest-only: returns wording, teacher presses Replace then saves the draft; marks, part marks and answer-key rules stay in code (`mergeRemade`). Shares `AiUsage` limit; refuses providers without `zeroRetention`; audit has no question text. Fake provider only. NOT built: rich-text (bold/italic/alignment) editing, which needs span support in the PDF engine (`server/pdf/paper.ts`); a visual page-style editor. |
 
 ## Branches
 
@@ -109,6 +110,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-12: AI question remake in the paper editor (`feat/paper-editor`, stacked on `feat/tour`).
 - 2026-12-12: First-visit tour (`feat/tour`). Note: PRs #80-#85 merged into stacked branches, not main; rollup PR #87 carries them, and the tour PR includes it.
 - 2026-12-12: SchoolOS brand mark in the product (`feat/brand-logo`, stacked on `feat/setup-journey`); service worker cache v2.
 - 2026-12-12: UX-3 setup journey (`feat/setup-journey`, stacked on `feat/settings-split`). Next: first-visit tour (after nav is stable), Word-like paper editor, real AI provider.

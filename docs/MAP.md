@@ -33,8 +33,8 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 |---|---|---|---|---|
 | Auth, tenancy, roles | `permissions` | Institution, Membership, Invitation, AuditEvent | `auth.ts`, `bootstrap.ts`, `invitations.ts`, `staff.ts` | `/sign-in`, `/onboarding`, `/join/[token]`, `/admin/select-school`, `/admin/welcome`, `/api/webhooks/clerk` |
 | Policy and setup | `policy`, `setup`, `grading`, `schemas.js` | InstitutionPolicy, GradingScheme |
-| Branding (logo) | `branding` | InstitutionLogo | `logo.ts`, `pdf/kit.ts` (`topLogo`, watermark) | `/admin/settings#branding`, `/api/logo` (also shown in the admin shell and guardian header via `components/school-logo.tsx`) | `policy.ts`, `setup.ts`, `dashboard.ts` | `/admin/settings`, `/admin/dashboard` |
-| Structure | `structure` | AcademicYear, Campus, GradeLevel, Section, TeachingAssignment | `structure.ts` | `/admin/settings` |
+| Branding (logo) | `branding` | InstitutionLogo | `logo.ts`, `pdf/kit.ts` (`topLogo`, watermark) | `/admin/settings/branding`, `/api/logo` (also shown in the admin shell and guardian header via `components/school-logo.tsx`) | `policy.ts`, `setup.ts`, `dashboard.ts` | `/admin/settings/*`, `/admin/dashboard` |
+| Structure | `structure` | AcademicYear, Campus, GradeLevel, Section, TeachingAssignment | `structure.ts` | `/admin/settings/academics`, `/admin/settings/team` |
 | Students, guardians | `students` | Student, Guardian, Enrollment | `students.ts` | `/admin/students`, `/admin/students/[studentId]`, `/admin/students/import` |
 | Admissions (lite) | `admissions` | Application | `admissions.ts` | `/admin/admissions` |
 | Attendance | `attendance` | AttendanceSession | `attendance.ts` | `/admin/academics/attendance` |

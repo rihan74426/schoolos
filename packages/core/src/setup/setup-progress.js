@@ -1,7 +1,7 @@
 // Pure: turns record counts into the dashboard setup checklist.
 export const setupStepDefs = [
-  { key: 'academic-year', title: 'Create the academic year', description: 'Set dates and mark the current session.', href: '/admin/settings#years' },
-  { key: 'structure', title: 'Add grades and sections', description: 'Create the class structure for the session.', href: '/admin/settings#classes' },
+  { key: 'academic-year', title: 'Create the academic year', description: 'Set dates and mark the current session.', href: '/admin/settings/academics#years' },
+  { key: 'structure', title: 'Add grades and sections', description: 'Create the class structure for the session.', href: '/admin/settings/academics#classes' },
   { key: 'students', title: 'Add students and guardians', description: 'Import or create student records.', href: '/admin/students' },
   { key: 'attendance', title: 'Start attendance', description: 'Record a class register and review exceptions.', href: '/admin/academics/attendance' },
 ];

@@ -38,11 +38,6 @@ Last updated: 2026-12-11.
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, RELEASE-CHECKLIST, GO-TO-MARKET, slim CLAUDE.md |
 
 | AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
-| Navigation (UX-1) | Six work areas (Home, People, Academic, Finance, Communication, Institution) from one list in `lib/admin-nav.ts`; sidebar groups, phone tabs per area with a sheet for multi-page areas; role-filtered, empty areas hidden; SVG area icons. Unverified: not seen in a browser here (auth blocks it); check at 360px, RTL, dark. |
-| Home (UX-2) | Dashboard: Needs attention (warn/err tiles first), Do next (role-based quick actions), setup checklist collapsed and hidden once done, healthy tiles last; module tiles removed (duplicated nav). `lib/home.ts`. Unverified visually. |
-| Settings split (UX-4) | `/admin/settings` is a hub; four pages `/admin/settings/{academics,team,branding,rules}` (`lib/settings-areas.ts`, `settings-category.tsx`); same actions, permissions and ids; setup steps link to the new pages. Old `/admin/settings#id` links land on the hub. |
-| Setup journey (UX-3) | `/admin/setup`: six phases, seven steps (logo, year, classes, subjects, team, students, first register), each with why + Required/Optional; computed from saved data; optional steps never block or become "next". Gaps: no guided one-page wizards per phase yet, institution address/contact not collected. |
-| Brand logo | SchoolOS mark (`public/brand/schoolos-mark.png`, `components/brand-mark.tsx`) on landing, sign-in/up, onboarding, school picker, invite page, offline page, sidebar fallback when a school has no logo; favicon/apple icon (`app/icon.png`, `apple-icon.png`), install icon (`/pwa-icon`, mark on white), social card (`opengraph-image.jpg`). Not on school documents: those use the school logo only. Unverified: looked at icons and routes in dev, not the pages at 360px. |
 
 ## Branches
 
@@ -108,11 +103,6 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
-- 2026-12-12: SchoolOS brand mark in the product (`feat/brand-logo`, stacked on `feat/setup-journey`); service worker cache v2.
-- 2026-12-12: UX-3 setup journey (`feat/setup-journey`, stacked on `feat/settings-split`). Next: first-visit tour (after nav is stable), Word-like paper editor, real AI provider.
-- 2026-12-12: UX-4 Settings split (`feat/settings-split`, stacked on `feat/home-ux`). Next: UX-3 setup journey.
-- 2026-12-12: UX-2 Home screen (`feat/home-ux`, stacked on `feat/nav-redesign`). Next: UX-3 setup journey, UX-4 Settings split, tour.
-- 2026-12-12: UX-1 navigation by work area (`feat/nav-redesign`, stacked on `feat/ai-syllabus`). Next from `docs/UX-REDESIGN.md`: UX-2 Home, onboarding, Settings split, tour.
 - 2026-12-11: AI syllabus skeleton (`feat/ai-syllabus`): drafts only, fake provider, human approval, monthly guard.
 - 2026-12-11: guardian message editor (templates, SMS wording, preview, counter); PWA and logo in the app; Clerk 7 upgrade; landing page and `GO-TO-MARKET.md`; this file rewritten (stack table dropped, gaps grouped).
 - 2026-12-10: review rounds 1 to 3: atomic admission convert, production needs Mongo transactions, SMS lock tokens, queue isolation per school, fee reminder paging and rotation, tenant aggregate guards (`$merge`/`$out`/`$lookup`), upload audit after storage, paper four-eyes approval and content hash, PDF grapheme-safe fitting, `RELEASE-CHECKLIST.md`, CI test fixes.

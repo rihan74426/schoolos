@@ -54,7 +54,7 @@ async function run(
     const actor = await requirePermission(permission);
     const result = await fn(actor);
     if (!result.ok) return { ok: false, message: result.error };
-    revalidatePath("/admin/settings");
+    revalidatePath("/admin/settings", "layout");
     return { ok: true, message: okMessage };
   } catch (error) {
     const failure = authFailure(error);
@@ -177,7 +177,7 @@ export async function createInviteAction(_: InviteState, fd: FormData): Promise<
     await connectDb();
     const school = (await Institution.findOne({ _id: actor.institutionId }).lean()) as unknown as { name: string } | null;
     const link = `${await appOrigin()}/join/${result.token}`;
-    revalidatePath("/admin/settings");
+    revalidatePath("/admin/settings", "layout");
     return {
       ok: true,
       message: "Link ready. It works once and expires in 7 days. Copy it now; it is not shown again.",

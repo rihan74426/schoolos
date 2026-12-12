@@ -32,6 +32,9 @@ export const permissionMatrix = {
   'papers:approve': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'papers:template': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // the school's standard paper structures
   'syllabus:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read
+  // AI drafts: anyone who edits a syllabus may ask for a draft; approving it applies it, so it needs the same rank.
+  'ai:use': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
+  'ai:approve': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'timetable:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'], // read: structure:read (teachers see only their own classes)
   'teaching:assign': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'staff:invite': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],

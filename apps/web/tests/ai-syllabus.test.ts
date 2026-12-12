@@ -24,23 +24,23 @@ beforeAll(async () => {
   await ClassSubject.create({ institutionId: school, gradeLevelId: grade, subjectId: math, defaultMaxMarks: 100 });
   await AcademicYear.create({ institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true });
 });
-beforeEach(async () => { vi.unstubAllEnvs(); await Promise.all([AiDraft.deleteMany({}), AiUsage.deleteMany({}), Syllabus.deleteMany({}), AuditEvent.deleteMany({})]); });
+beforeEach(async () => { vi.unstubAllEnvs(); await Promise.all([AiDraft.collection.deleteMany({}), AiUsage.collection.deleteMany({}), Syllabus.collection.deleteMany({}), AuditEvent.collection.deleteMany({})]); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 
 describe("requestSyllabusDraft", () => {
   it("makes a DRAFT only: nothing live changes", async () => {
     const r = await requestSyllabusDraft(req(), admin);
     expect(r.ok).toBe(true);
-    expect(await Syllabus.countDocuments({})).toBe(0);
+    expect(await Syllabus.countDocuments({ institutionId: school })).toBe(0);
     expect(await AiDraft.countDocuments({ institutionId: school, status: "DRAFT" })).toBe(1);
-    expect(await AuditEvent.countDocuments({ action: "AI_DRAFT_CREATED" })).toBe(1);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "AI_DRAFT_CREATED" })).toBe(1);
   });
   it("rejects bad ids, operator ids, wrong class/subject pairs and other schools", async () => {
     expect(await requestSyllabusDraft(req({ subjectId: { $ne: null } }), admin)).toMatchObject({ ok: false });
     expect(await requestSyllabusDraft(req({ subjectId: "junk" }), admin)).toMatchObject({ ok: false });
     expect(await requestSyllabusDraft(req({ subjectId: String(art) }), admin)).toMatchObject({ ok: false, error: "That subject is not set up for this class" });
     expect(await requestSyllabusDraft(req(), { ...admin, institutionId: other })).toMatchObject({ ok: false });
-    expect(await AiUsage.countDocuments({})).toBe(0);
+    expect(await AiUsage.countDocuments({ institutionId: school })).toBe(0);
   });
   it("stops at the monthly limit, even under a race", async () => {
     vi.stubEnv("AI_MONTHLY_REQUEST_LIMIT", "2");
@@ -61,7 +61,7 @@ describe("approve and reject", () => {
     if (!r.ok) throw new Error("setup");
     expect(await approveSyllabusDraft(r.draftId, approval(), admin)).toEqual({ ok: true });
     expect((await Syllabus.findOne({ institutionId: school }))?.chapters[0]?.title).toBe("Edited");
-    expect(await AuditEvent.findOne({ action: "AI_DRAFT_APPROVED" })).toMatchObject({ metadata: { edited: true } });
+    expect(await AuditEvent.findOne({ institutionId: school, action: "AI_DRAFT_APPROVED" })).toMatchObject({ metadata: { edited: true } });
     expect(await approveSyllabusDraft(r.draftId, approval(), admin)).toMatchObject({ ok: false });
   });
   it("a double approval race saves once", async () => {
@@ -69,13 +69,13 @@ describe("approve and reject", () => {
     if (!r.ok) throw new Error("setup");
     const rs = await Promise.all([approveSyllabusDraft(r.draftId, approval(), admin), approveSyllabusDraft(r.draftId, approval(), admin)]);
     expect(rs.filter((x) => x.ok)).toHaveLength(1);
-    expect(await AuditEvent.countDocuments({ action: "AI_DRAFT_APPROVED" })).toBe(1);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "AI_DRAFT_APPROVED" })).toBe(1);
   });
   it("a failed save puts the draft back so nothing is lost", async () => {
     const r = await requestSyllabusDraft(req(), admin);
     if (!r.ok) throw new Error("setup");
     expect(await approveSyllabusDraft(r.draftId, approval({ startsOn: "2025-01-01" }), admin)).toMatchObject({ ok: false });
-    expect((await AiDraft.findById(r.draftId))?.status).toBe("DRAFT");
+    expect((await AiDraft.findOne({ _id: r.draftId, institutionId: school }))?.status).toBe("DRAFT");
   });
   it("never crosses schools and rejects bad ids", async () => {
     const r = await requestSyllabusDraft(req(), admin);

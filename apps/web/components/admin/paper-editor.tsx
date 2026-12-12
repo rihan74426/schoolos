@@ -5,6 +5,7 @@ import { checkPaper, QUESTION_KINDS } from "@schoolos/core";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { suggestRemakeAction } from "@/app/admin/papers/actions";
 import { formatItems, parseItems, type EditItem, type Kind } from "@/lib/paper-text";
 
 type Content = {
@@ -26,8 +27,56 @@ const HELP: Record<Kind, string> = {
 const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
 
 type BankQ = { id: string; kind: Kind; item: EditItem };
+const MODES = [["SIMILAR", "Similar question"], ["NEW_NUMBERS", "New numbers"], ["NEW_CONTEXT", "New context"], ["EASIER", "Easier"], ["HARDER", "Harder"]] as const;
 
-export function PaperEditor({ initial, id, version, writable, bank = [] }: { initial: Content; id: string; version: number; writable: boolean; bank?: BankQ[] }) {
+/** Ask for a rewrite of one question. The suggestion only changes the text box below; nothing is saved until you save the draft. */
+function RemakePanel({ paperId, lang, kind, text, onReplace }: { paperId: string; lang: string; kind: Kind; text: string; onReplace: (next: string) => void }) {
+  const items = useMemo(() => parseItems(kind, text), [kind, text]);
+  const [idx, setIdx] = useState(0);
+  const [mode, setMode] = useState<string>("SIMILAR");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [sugg, setSugg] = useState<{ at: number; item: EditItem } | null>(null);
+  const at = Math.min(idx, Math.max(0, items.length - 1));
+  if (items.length === 0) return null;
+  const ask = async () => {
+    setBusy(true); setMsg(""); setSugg(null);
+    const r = await suggestRemakeAction({ paperId, kind, item: items[at], mode, lang, ...(note.trim() ? { note: note.trim() } : {}) });
+    setBusy(false);
+    if (r.ok) setSugg({ at, item: r.item as EditItem }); else setMsg(r.error);
+  };
+  return (
+    <details className="rounded-[10px] border border-border p-3">
+      <summary className="min-h-11 cursor-pointer text-sm font-semibold">Remake a question with AI</summary>
+      <div className="mt-2 grid gap-3 sm:grid-cols-3">
+        <label className="grid gap-1 text-sm font-medium">Question
+          <Select value={at} onChange={(e) => { setIdx(Number(e.target.value)); setSugg(null); }}>{items.map((q, k) => <option key={k} value={k}>{k + 1}. {q.text.slice(0, 40)}</option>)}</Select>
+        </label>
+        <label className="grid gap-1 text-sm font-medium">Change
+          <Select value={mode} onChange={(e) => setMode(e.target.value)}>{MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
+        </label>
+        <label className="grid gap-1 text-sm font-medium">Hint (optional)<Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></label>
+      </div>
+      <p className="m-0 mt-2 text-xs text-fg-muted">Marks and the answer key stay as they are. The question text is sent to the AI provider; nothing is saved until you replace it and save the draft.</p>
+      <button type="button" disabled={busy} onClick={ask} className="mt-2 min-h-11 rounded-[10px] border border-border px-4 text-sm font-semibold disabled:opacity-60">{busy ? "Working…" : "Suggest"}</button>
+      <div role="status" aria-live="polite">
+        {msg ? <p className="m-0 mt-2 text-sm text-err">{msg}</p> : null}
+        {sugg ? (
+          <div className="mt-3 grid gap-2">
+            <pre className="m-0 whitespace-pre-wrap rounded-[10px] bg-surface-2 p-3 text-sm">{formatItems(kind, [sugg.item])}</pre>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="min-h-11 rounded-[10px] bg-brand px-4 text-sm font-semibold text-white" onClick={() => { const next = items.map((q, k) => (k === sugg.at ? sugg.item : q)); onReplace(formatItems(kind, next)); setSugg(null); }}>Replace question {sugg.at + 1}</button>
+              <button type="button" className="min-h-11 text-sm font-semibold text-fg-muted" onClick={() => setSugg(null)}>Discard</button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
+export function PaperEditor({ initial, id, version, writable, bank = [], canAi = false }: { initial: Content; id: string; version: number; writable: boolean; bank?: BankQ[]; canAi?: boolean }) {
   const [meta, setMeta] = useState({ examName: initial.header.examName, durationMinutes: String(initial.durationMinutes), fullMarks: String(initial.fullMarks), showPartMarks: initial.showPartMarks });
   const [secs, setSecs] = useState<Sec[]>(initial.sections.map((s) => ({
     heading: s.heading ?? "", title: s.title, instruction: s.instruction ?? "", passage: s.passage ?? "", kind: s.kind, numbering: s.numbering ?? "",
@@ -80,6 +129,7 @@ export function PaperEditor({ initial, id, version, writable, bank = [] }: { ini
             </label>
           ) : null}
           <label className="grid gap-1 text-sm font-medium">Questions<Textarea rows={6} value={s.text} onChange={(e) => set(i, { text: e.target.value })} /><span className="text-xs font-normal text-fg-muted">{HELP[s.kind]}</span></label>
+          {writable && canAi ? <RemakePanel paperId={id} lang={initial.lang} kind={s.kind} text={s.text} onReplace={(text) => set(i, { text })} /> : null}
           <button type="button" className="justify-self-start text-sm font-semibold text-err" onClick={() => setSecs((all) => all.filter((_, k) => k !== i))}>Remove section</button>
         </fieldset>
       ))}

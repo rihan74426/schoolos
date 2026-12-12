@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { MobileNav } from "./mobile-nav";
 import { SchoolLogo } from "@/components/school-logo";
+import { BrandMark } from "@/components/brand-mark";
 import { PwaRegister } from "@/components/pwa-register";
 import { NavLink } from "./nav-link";
 import { buildNav } from "@/lib/admin-nav";
@@ -62,7 +63,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           <SchoolLogo
             institutionId={activeMembership?.institutionId}
             className="size-9 flex-none rounded-[10px] bg-white object-contain p-0.5"
-            fallback={<span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-[10px] bg-grad text-white shadow-[0_4px_14px_color-mix(in_srgb,var(--brand)_40%,transparent)]">S</span>}
+            fallback={<BrandMark className="h-9 w-auto flex-none rounded-[10px] bg-white p-1" />}
           />
           <span>
             SchoolOS

@@ -77,6 +77,11 @@ Detailed invariants per domain. Read only the section for the area you are touch
 
 - Custom SMS wording allows only `{school}`, `{title}`, `{body}`; any other token is rejected so parents never see raw braces. Custom wording is capped at 4 segments (cost). SMS still goes only to opted-in guardians, one per phone, through `NotificationJob`.
 
+## Branding: platform mark vs school logo
+
+- The SchoolOS mark is for the product itself (landing, auth, install icon, empty states). Every generated school document uses only the school's logo (`resolveLogo`); never put the platform mark on a PDF, notice or the public admission form.
+- A school with no logo shows the platform mark as the sidebar fallback, never a generic letter.
+
 ## PWA and service worker
 
 - `public/sw.js` may cache only hashed `/_next/static/` files, `/pwa-icon/` and the `/offline` page. Never pages, `/api/*`, server actions or anything school-specific: a shared phone must not keep child data after sign-out. `tests/pwa.test.ts` guards this.

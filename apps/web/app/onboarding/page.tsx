@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/brand-mark";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
@@ -22,6 +23,7 @@ export default async function OnboardingPage() {
     <main className="grid min-h-dvh place-items-center bg-bg p-4">
       <section className="w-full max-w-lg rounded-[20px] border border-line bg-surface p-6 shadow-card sm:p-8">
         <p className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.12em] text-fg-muted">SchoolOS setup</p>
+        <BrandMark className="mb-3 h-10 w-auto" />
         <h1 className="m-0 mb-3 text-2xl font-bold text-fg">
           {isBootstrapAvailable
             ? "Set up your school"

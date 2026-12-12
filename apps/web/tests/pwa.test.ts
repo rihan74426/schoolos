@@ -21,3 +21,16 @@ describe("PWA", () => {
     expect(sw).not.toMatch(/\/api|\/admin|\/guardian/);
   });
 });
+
+describe("brand assets", () => {
+  const root = new URL("../", import.meta.url);
+  it("ships the mark, app icons and social card", async () => {
+    const { existsSync, readFileSync } = await import("node:fs");
+    for (const f of ["public/brand/schoolos-mark.png", "app/icon.png", "app/apple-icon.png", "app/opengraph-image.jpg"]) expect(existsSync(new URL(f, root)), f).toBe(true);
+    expect(readFileSync(new URL("public/brand/schoolos-mark.png", root)).subarray(1, 4).toString()).toBe("PNG");
+  });
+  it("the service worker caches the mark so the offline page can show it", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync(new URL("public/sw.js", root), "utf8")).toContain('"/brand/"');
+  });
+});

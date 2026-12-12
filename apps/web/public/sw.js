@@ -1,6 +1,6 @@
 // SchoolOS service worker. It caches only public, versioned assets and one offline page.
 // It never stores pages, API responses or server-action posts: those hold school and child data, and a shared phone must not keep them after sign-out.
-const VERSION = "v1";
+const VERSION = "v2"; // bump when the offline page or a /brand file changes
 const STATIC = `schoolos-static-${VERSION}`;
 const OFFLINE = "/offline";
 
@@ -21,7 +21,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Hashed build files never change, so they load instantly from the cache after the first visit.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icon/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icon/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(
       caches.open(STATIC).then(async (cache) => {
         const hit = await cache.match(req);

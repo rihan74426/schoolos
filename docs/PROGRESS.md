@@ -39,6 +39,7 @@ Last updated: 2026-12-11.
 
 | AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
 | Navigation (UX-1) | Six work areas (Home, People, Academic, Finance, Communication, Institution) from one list in `lib/admin-nav.ts`; sidebar groups, phone tabs per area with a sheet for multi-page areas; role-filtered, empty areas hidden; SVG area icons. Unverified: not seen in a browser here (auth blocks it); check at 360px, RTL, dark. |
+| Home (UX-2) | Dashboard: Needs attention (warn/err tiles first), Do next (role-based quick actions), setup checklist collapsed and hidden once done, healthy tiles last; module tiles removed (duplicated nav). `lib/home.ts`. Unverified visually. |
 
 ## Branches
 
@@ -104,6 +105,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-12: UX-2 Home screen (`feat/home-ux`, stacked on `feat/nav-redesign`). Next: UX-3 setup journey, UX-4 Settings split, tour.
 - 2026-12-12: UX-1 navigation by work area (`feat/nav-redesign`, stacked on `feat/ai-syllabus`). Next from `docs/UX-REDESIGN.md`: UX-2 Home, onboarding, Settings split, tour.
 - 2026-12-11: AI syllabus skeleton (`feat/ai-syllabus`): drafts only, fake provider, human approval, monthly guard.
 - 2026-12-11: guardian message editor (templates, SMS wording, preview, counter); PWA and logo in the app; Clerk 7 upgrade; landing page and `GO-TO-MARKET.md`; this file rewritten (stack table dropped, gaps grouped).

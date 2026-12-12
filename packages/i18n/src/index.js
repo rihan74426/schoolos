@@ -1,4 +1,10 @@
 const en = {
+  areaHome: "Home",
+  areaPeople: "People",
+  areaAcademic: "Academic",
+  areaFinance: "Finance",
+  areaCommunication: "Communication",
+  areaInstitution: "Institution",
   appName: "SchoolOS",
   overview: "Overview",
   more: "More",
@@ -35,6 +41,12 @@ const en = {
 };
 
 const bn = {
+  areaHome: "হোম",
+  areaPeople: "ব্যক্তি",
+  areaAcademic: "একাডেমিক",
+  areaFinance: "অর্থ",
+  areaCommunication: "যোগাযোগ",
+  areaInstitution: "প্রতিষ্ঠান",
   appName: "স্কুলওএস",
   overview: "সারসংক্ষেপ",
   more: "আরও",
@@ -72,6 +84,12 @@ const bn = {
 };
 
 const ar = {
+  areaHome: "الرئيسية",
+  areaPeople: "الأشخاص",
+  areaAcademic: "الأكاديمي",
+  areaFinance: "المالية",
+  areaCommunication: "التواصل",
+  areaInstitution: "المؤسسة",
   appName: "مدرسة أوس",
   overview: "نظرة عامة",
   more: "المزيد",

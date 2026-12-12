@@ -41,6 +41,7 @@ Last updated: 2026-12-11.
 | Navigation (UX-1) | Six work areas (Home, People, Academic, Finance, Communication, Institution) from one list in `lib/admin-nav.ts`; sidebar groups, phone tabs per area with a sheet for multi-page areas; role-filtered, empty areas hidden; SVG area icons. Unverified: not seen in a browser here (auth blocks it); check at 360px, RTL, dark. |
 | Home (UX-2) | Dashboard: Needs attention (warn/err tiles first), Do next (role-based quick actions), setup checklist collapsed and hidden once done, healthy tiles last; module tiles removed (duplicated nav). `lib/home.ts`. Unverified visually. |
 | Settings split (UX-4) | `/admin/settings` is a hub; four pages `/admin/settings/{academics,team,branding,rules}` (`lib/settings-areas.ts`, `settings-category.tsx`); same actions, permissions and ids; setup steps link to the new pages. Old `/admin/settings#id` links land on the hub. |
+| Setup journey (UX-3) | `/admin/setup`: six phases, seven steps (logo, year, classes, subjects, team, students, first register), each with why + Required/Optional; computed from saved data; optional steps never block or become "next". Gaps: no guided one-page wizards per phase yet, institution address/contact not collected. |
 
 ## Branches
 
@@ -106,6 +107,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-12: UX-3 setup journey (`feat/setup-journey`, stacked on `feat/settings-split`). Next: first-visit tour (after nav is stable), Word-like paper editor, real AI provider.
 - 2026-12-12: UX-4 Settings split (`feat/settings-split`, stacked on `feat/home-ux`). Next: UX-3 setup journey.
 - 2026-12-12: UX-2 Home screen (`feat/home-ux`, stacked on `feat/nav-redesign`). Next: UX-3 setup journey, UX-4 Settings split, tour.
 - 2026-12-12: UX-1 navigation by work area (`feat/nav-redesign`, stacked on `feat/ai-syllabus`). Next from `docs/UX-REDESIGN.md`: UX-2 Home, onboarding, Settings split, tour.

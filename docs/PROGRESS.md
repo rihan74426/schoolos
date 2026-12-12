@@ -42,6 +42,7 @@ Last updated: 2026-12-11.
 | Home (UX-2) | Dashboard: Needs attention (warn/err tiles first), Do next (role-based quick actions), setup checklist collapsed and hidden once done, healthy tiles last; module tiles removed (duplicated nav). `lib/home.ts`. Unverified visually. |
 | Settings split (UX-4) | `/admin/settings` is a hub; four pages `/admin/settings/{academics,team,branding,rules}` (`lib/settings-areas.ts`, `settings-category.tsx`); same actions, permissions and ids; setup steps link to the new pages. Old `/admin/settings#id` links land on the hub. |
 | Setup journey (UX-3) | `/admin/setup`: six phases, seven steps (logo, year, classes, subjects, team, students, first register), each with why + Required/Optional; computed from saved data; optional steps never block or become "next". Gaps: no guided one-page wizards per phase yet, institution address/contact not collected. |
+| Brand logo | SchoolOS mark (`public/brand/schoolos-mark.png`, `components/brand-mark.tsx`) on landing, sign-in/up, onboarding, school picker, invite page, offline page, sidebar fallback when a school has no logo; favicon/apple icon (`app/icon.png`, `apple-icon.png`), install icon (`/pwa-icon`, mark on white), social card (`opengraph-image.jpg`). Not on school documents: those use the school logo only. Unverified: looked at icons and routes in dev, not the pages at 360px. |
 
 ## Branches
 
@@ -107,6 +108,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-12: SchoolOS brand mark in the product (`feat/brand-logo`, stacked on `feat/setup-journey`); service worker cache v2.
 - 2026-12-12: UX-3 setup journey (`feat/setup-journey`, stacked on `feat/settings-split`). Next: first-visit tour (after nav is stable), Word-like paper editor, real AI provider.
 - 2026-12-12: UX-4 Settings split (`feat/settings-split`, stacked on `feat/home-ux`). Next: UX-3 setup journey.
 - 2026-12-12: UX-2 Home screen (`feat/home-ux`, stacked on `feat/nav-redesign`). Next: UX-3 setup journey, UX-4 Settings split, tour.

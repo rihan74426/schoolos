@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/brand-mark";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Institution, Membership } from "@schoolos/db";
@@ -31,6 +32,7 @@ export default async function SelectSchoolPage() {
     <main className="grid min-h-dvh place-items-center bg-bg p-4">
       <section className="w-full max-w-lg rounded-[20px] border border-line bg-surface p-6 shadow-card sm:p-8">
         <p className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.12em] text-fg-muted">SchoolOS</p>
+        <BrandMark className="mb-3 h-10 w-auto" />
         <h1 className="m-0 mb-2 text-2xl font-bold text-fg">Choose an institution</h1>
         <p className="m-0 text-sm text-fg-muted">Select the school workspace you want to open.</p>
         <div className="mt-5 grid gap-2.5">

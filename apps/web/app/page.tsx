@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLockup } from "@/components/brand-mark";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,10 +25,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <main className="min-h-dvh bg-bg text-fg" lang={l}>
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-4">
-        <span className="flex items-center gap-2 font-bold">
-          <span aria-hidden="true" className="grid size-9 place-items-center rounded-[10px] bg-grad text-white">S</span>
-          SchoolOS
-        </span>
+        <BrandLockup />
         <nav aria-label="Language and sign in" className="flex items-center gap-2 text-sm">
           <Link href="/?lang=en" aria-current={l === "en" ? "true" : undefined} className={l === "en" ? "font-bold text-brand" : "text-fg-muted"}>English</Link>
           <span aria-hidden="true" className="text-line-strong">|</span>

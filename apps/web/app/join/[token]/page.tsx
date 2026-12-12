@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/brand-mark";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
@@ -36,6 +37,7 @@ export default async function JoinPage(props: { params: Promise<{ token: string 
     <main className="grid min-h-dvh place-items-center bg-bg p-4">
       <Card className="mx-auto grid w-full max-w-md gap-3 p-6">
         <p className="m-0 mb-2 text-xs font-bold tracking-[0.12em] text-fg-muted">YOU ARE INVITED</p>
+        <BrandMark className="mb-3 h-10 w-auto" />
         <h1 className="m-0 text-xl font-bold">Welcome to {preview.institutionName}</h1>
         <p className="m-0 text-sm text-fg-muted">
           {preview.inviteeNote ? `${preview.inviteeNote} — ` : ""}you have been invited to join as <strong>{role}</strong>.

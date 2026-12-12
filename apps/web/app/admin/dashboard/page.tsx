@@ -65,6 +65,7 @@ export default async function DashboardPage() {
             <p className="m-0 text-sm text-fg-muted">Next: {progress.next.title.toLowerCase()}.</p>
           </div>
           <Link className={buttonVariants({ className: "w-full sm:w-auto" })} href={progress.next.href}>Continue setup</Link>
+          <Link className="text-sm font-semibold text-brand" href="/admin/setup">See all steps</Link>
         </section>
       ) : null}
       {!setupDone ? (

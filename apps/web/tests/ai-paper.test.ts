@@ -32,7 +32,7 @@ beforeAll(async () => {
   await TeachingAssignment.collection.insertOne({ institutionId: school, membershipId: teacher.membershipId, sectionId: sec, subjectId: subject, status: "ACTIVE" });
   await InstitutionPolicy.collection.insertOne({ institutionId: school, version: 1, policy: {} });
 }, 120_000);
-beforeEach(async () => { vi.unstubAllEnvs(); override = null; await Promise.all([AiUsage.deleteMany({}), AuditEvent.deleteMany({})]); });
+beforeEach(async () => { vi.unstubAllEnvs(); override = null; await Promise.all([AiUsage.collection.deleteMany({}), AuditEvent.collection.deleteMany({})]); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 
 const make = async (who = teacher) => { const r = await createPaper(who, { gradeLevelId: String(level), subjectId: String(subject), lang: "en", layout: "WRITTEN", examName: "E", durationMinutes: 60, fullMarks: 4 }); if (!r.ok) throw new Error(r.error); return r.id; };
@@ -41,11 +41,11 @@ const req = (paperId: string, over: Record<string, unknown> = {}) => ({ paperId,
 describe("suggestRemake", () => {
   it("returns a suggestion and changes nothing on the paper", async () => {
     const id = await make();
-    const before = await Paper.findById(id).lean();
+    const before = await Paper.findOne({ _id: id, institutionId: school }).lean();
     const r = await suggestRemake(teacher, req(id));
     expect(r).toMatchObject({ ok: true, item: { text: "What is 6 plus 7?" } });
-    expect(await Paper.findById(id).lean()).toEqual(before);
-    const ev = await AuditEvent.findOne({ action: "AI_ITEM_SUGGESTED" }).lean();
+    expect(await Paper.findOne({ _id: id, institutionId: school }).lean()).toEqual(before);
+    const ev = await AuditEvent.findOne({ institutionId: school, action: "AI_ITEM_SUGGESTED" }).lean();
     expect(JSON.stringify(ev)).not.toContain("plus");
   });
   it("keeps marks and part marks from the original", async () => {
@@ -63,19 +63,19 @@ describe("suggestRemake", () => {
     expect(await suggestRemake(teacher, req({ $ne: null } as never))).toMatchObject({ ok: false });
     await Paper.updateOne({ _id: id }, { $set: { status: "REVIEW" } });
     expect(await suggestRemake(teacher, req(id))).toMatchObject({ ok: false, error: "Paper not found" });
-    expect(await AiUsage.countDocuments({})).toBe(0);
+    expect(await AiUsage.countDocuments({ institutionId: school })).toBe(0);
   });
   it("refuses a provider that keeps prompts", async () => {
     const id = await make();
     override = { ...fakeProvider, name: "KEEPS", zeroRetention: false };
     expect(await suggestRemake(teacher, req(id))).toEqual({ ok: false, error: "This AI provider is not approved for exam questions" });
-    expect(await AiUsage.countDocuments({})).toBe(0);
+    expect(await AiUsage.countDocuments({ institutionId: school })).toBe(0);
   });
   it("gives the request back when the answer is unusable", async () => {
     const id = await make();
     override = { ...fakeProvider, remakeItem: async () => ({ raw: { text: "" }, model: "m", costMicros: 0 }) };
     expect(await suggestRemake(teacher, req(id))).toMatchObject({ ok: false });
-    expect((await AiUsage.findOne({}))?.requests ?? 0).toBe(0);
+    expect((await AiUsage.findOne({ institutionId: school }))?.requests ?? 0).toBe(0);
   });
   it("shares the monthly limit, even under a race", async () => {
     const id = await make();
@@ -89,6 +89,6 @@ describe("suggestRemake", () => {
     if (!r.ok) throw new Error("setup");
     const body = { lang: "en", layout: "WRITTEN", header: { schoolName: "S", examName: "E", className: "Five", subjectName: "Fiqh" }, durationMinutes: 60, fullMarks: 4, showPartMarks: false, sections: [{ title: "Short", kind: "SHORT", marksEach: 4, items: [r.item] }] };
     expect(await savePaper(teacher, id, 1, body)).toMatchObject({ ok: true });
-    expect((await Paper.findById(id).lean() as unknown as { content: { sections: Array<{ items: Array<{ text: string }> }> } }).content.sections[0]?.items[0]?.text).toBe("What is 6 plus 7?");
+    expect((await Paper.findOne({ _id: id, institutionId: school }).lean() as unknown as { content: { sections: Array<{ items: Array<{ text: string }> }> } }).content.sections[0]?.items[0]?.text).toBe("What is 6 plus 7?");
   });
 });

@@ -12,7 +12,7 @@ const colleague = { institutionId: school, membershipId: oid() } as typeof me;
 const elsewhere = { institutionId: other, membershipId: me.membershipId } as typeof me;
 
 beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await UserTour.syncIndexes(); });
-beforeEach(() => UserTour.deleteMany({}));
+beforeEach(() => UserTour.collection.deleteMany({}));
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 
 describe("tour state", () => {
@@ -52,7 +52,7 @@ describe("tour state", () => {
     expect((await getTourState(me))?.step).toBe(0);
     await saveTourProgress(me, Number.NaN, 7);
     expect((await getTourState(me))?.step).toBe(0);
-    await UserTour.deleteMany({});
+    await UserTour.collection.deleteMany({});
     await Promise.all([startTour(me), startTour(me), dismissTour(me)]);
     expect(await UserTour.countDocuments({ institutionId: school, membershipId: me.membershipId })).toBe(1);
   });

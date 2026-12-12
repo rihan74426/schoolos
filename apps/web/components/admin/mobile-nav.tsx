@@ -23,15 +23,15 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
     <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
       {tabs.map((g) => {
         const active = g.items.some((i) => isActive(pathname, i.href));
-        const cls = cn(tab, active && "font-semibold text-brand");
+        const cls = cn(tab, "data-[tour-on=true]:rounded-lg data-[tour-on=true]:ring-2 data-[tour-on=true]:ring-inset data-[tour-on=true]:ring-brand", active && "font-semibold text-brand");
         const inner = (<><AreaIcon id={g.id} /><span className="max-w-full truncate">{g.label}</span></>);
         const only = g.items[0];
         if (g.items.length === 1 && only) {
-          return <Link key={g.id} href={only.href} className={cls} aria-current={active ? "page" : undefined}>{inner}</Link>;
+          return <Link key={g.id} data-tour={g.id} href={only.href} className={cls} aria-current={active ? "page" : undefined}>{inner}</Link>;
         }
         return (
           <Sheet key={g.id}>
-            <SheetTrigger className={cls}>{inner}</SheetTrigger>
+            <SheetTrigger data-tour={g.id} className={cls}>{inner}</SheetTrigger>
             <SheetContent aria-describedby={undefined}>
               <SheetTitle className="mb-3 text-base font-semibold text-fg">{g.label}</SheetTitle>
               <ul className="m-0 grid list-none gap-2 p-0">

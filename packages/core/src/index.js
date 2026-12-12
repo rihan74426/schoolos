@@ -23,6 +23,7 @@ export { NOTICE_STARTERS } from './notices/starters.js';
 export { toCsv, csvCell } from './export/csv.js';
 export { APPLICATION_STATUSES, applicationInputSchema, publicApplicationSchema, applicationStatusSchema, applicationConvertSchema, nextStatuses, canTransition, reasonRequired, applicantKey } from './admissions/admissions.js';
 export { HIFZ_KINDS, HIFZ_PARAS, HIFZ_RATINGS, HIFZ_POLICY_DEFAULTS, hifzPolicySchema, hifzEntryInputSchema, hifzProgress, sabqiPlan, manzilPlan, compressPages, addDays, pageKey } from './hifz/hifz.js';
+export { TOUR_VERSION, TOUR_STATUSES, tourStops } from './tour/tour.js';
 export { aiSyllabusOutputSchema, aiSyllabusRequestSchema, checkSyllabusDraft } from './ai/syllabus-draft.js';
 export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate, weeksBetween, distributeMarks, planSyllabus } from './syllabus/syllabus.js';
 export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';

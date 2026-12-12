@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Institution } from "@schoolos/db";
-import { can } from "@schoolos/core";
+import { can, tourStops } from "@schoolos/core";
 import { locales } from "@schoolos/i18n";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -14,7 +14,11 @@ import { BrandMark } from "@/components/brand-mark";
 import { PwaRegister } from "@/components/pwa-register";
 import { NavLink } from "./nav-link";
 import { buildNav } from "@/lib/admin-nav";
+import { quickActions } from "@/lib/home";
 import { getActiveMemberships } from "@/server/auth";
+import { getSetupProgress } from "@/server/setup";
+import { getTourState } from "@/server/tour";
+import { Tour, TourHelp } from "./tour";
 import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
 
 export async function AdminShell({ children }: { children: ReactNode }) {
@@ -40,6 +44,16 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   // Guardians never use the staff workspace; their pages live under /guardian.
   if (role && can(role, "guardian:read")) redirect("/guardian");
   const groups = buildNav((permission) => role !== undefined && can(role, permission), (key) => messages[key as keyof typeof locales.en]);
+  // Tour: only for staff with a school. Stops come from the same area list the menu uses, so they match what this role can open.
+  let tour: { stops: ReturnType<typeof tourStops>; state: Awaited<ReturnType<typeof getTourState>>; nextAction: { label: string; href: string } } | null = null;
+  if (activeMembership && role) {
+    const allowed = (permission: string) => can(role, permission);
+    const stops = tourStops(role, groups.map((g) => g.id));
+    const actor = { institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as Parameters<typeof getTourState>[0];
+    const [state, setup] = await Promise.all([getTourState(actor), allowed("structure:write") ? getSetupProgress(activeMembership.institutionId) : Promise.resolve(null)]);
+    const first = quickActions(allowed, 1)[0];
+    tour = { stops, state, nextAction: setup?.next ? { label: setup.next.title, href: setup.next.href } : first ? { label: first.label, href: first.href } : { label: "Go to Home", href: "/admin/dashboard" } };
+  }
   const institutions =
     memberships.length > 0
       ? ((await Institution.find({
@@ -72,7 +86,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Main navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto">
           {groups.map((g) => (
-            <div key={g.id} role="group" aria-label={g.label} className="grid gap-1">
+            <div key={g.id} role="group" aria-label={g.label} data-tour={g.id} className="grid gap-1 rounded-lg data-[tour-on=true]:ring-2 data-[tour-on=true]:ring-brand data-[tour-on=true]:ring-offset-2">
               <p className="m-0 px-3 pb-1 pt-4 text-xs font-bold tracking-[0.12em] text-side-muted">{g.label}</p>
               {g.items.map((item) => <NavLink key={item.href} {...item} />)}
             </div>
@@ -112,6 +126,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           ) : null}
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
           {groups.some((g) => g.id === "institution") ? <Link href="/admin/settings" className={`${linkClass} md:hidden`}>{messages.areaInstitution}</Link> : null}
+          {tour ? <TourHelp className={linkClass} /> : null}
           <PwaRegister />
           <form action={setThemeAction}>
             <input type="hidden" name="theme" value={nextTheme} />
@@ -124,6 +139,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
         <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{children}</main>
       </div>
       <MobileNav groups={groups} />
+      {tour ? <Tour stops={tour.stops} status={tour.state?.status ?? "NONE"} step={tour.state?.step ?? 0} nextAction={tour.nextAction} /> : null}
     </div>
   );
 }

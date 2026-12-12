@@ -61,7 +61,7 @@ describe("suggestRemake", () => {
     expect(await suggestRemake(guardian, req(id))).toMatchObject({ ok: false });
     expect(await suggestRemake(teacher, req("junk"))).toMatchObject({ ok: false });
     expect(await suggestRemake(teacher, req({ $ne: null } as never))).toMatchObject({ ok: false });
-    await Paper.updateOne({ _id: id }, { $set: { status: "REVIEW" } });
+    await Paper.updateOne({ _id: id, institutionId: school }, { $set: { status: "REVIEW" } });
     expect(await suggestRemake(teacher, req(id))).toMatchObject({ ok: false, error: "Paper not found" });
     expect(await AiUsage.countDocuments({ institutionId: school })).toBe(0);
   });

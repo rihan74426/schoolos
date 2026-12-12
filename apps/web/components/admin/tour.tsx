@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { dismissTourAction, startTourAction, tourProgressAction } from "@/app/admin/tour-actions";
+import { Button } from "@/components/ui/button";
+
+type Stop = { id: string; title: string; body: string };
+type Props = { stops: Stop[]; status: "NONE" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED"; step: number; nextAction: { label: string; href: string } };
+
+const panel = "fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 grid gap-3 rounded-card border border-line-strong bg-surface p-4 shadow-card md:inset-x-auto md:bottom-4 md:end-4 md:w-96 print:hidden";
+
+// "Skip for now" lasts for this browser tab only, so the welcome returns on the next visit.
+const LATER = "tour-later";
+const laterListeners = new Set<() => void>();
+const readLater = () => { try { return sessionStorage.getItem(LATER) === "1"; } catch { return false; } };
+const subscribeLater = (cb: () => void) => { laterListeners.add(cb); return () => { laterListeners.delete(cb); }; };
+const setLater = () => { try { sessionStorage.setItem(LATER, "1"); } catch { /* storage can be blocked */ } laterListeners.forEach((f) => f()); };
+
+/** Marks the matching menu area (desktop sidebar or phone tab, whichever is on screen) while a stop is shown. */
+function useHighlight(id: string | undefined) {
+  useEffect(() => {
+    if (!id) return;
+    const lit = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${id}"]`)).filter((el) => el.offsetParent !== null);
+    lit.forEach((el) => el.setAttribute("data-tour-on", "true"));
+    return () => lit.forEach((el) => el.removeAttribute("data-tour-on"));
+  }, [id]);
+}
+
+/**
+ * First-visit tour. A small panel, never a full-screen block: the page underneath stays usable and unchanged.
+ * Escape or Pause hides it without losing the place; Help brings it back. No school data is shown or sent.
+ */
+export function Tour(props: Props) {
+  // Remount when the saved state changes (start, replay, finish) so local state always begins from the server value.
+  return <TourInner key={`${props.status}-${props.step}`} {...props} />;
+}
+
+function TourInner({ stops, status, step: savedStep, nextAction }: Props) {
+  const [, start] = useTransition();
+  const [open, setOpen] = useState(status === "IN_PROGRESS");
+  const welcomeHidden = useSyncExternalStore(subscribeLater, readLater, () => false);
+  const [step, setStep] = useState(Math.min(savedStep, stops.length - 1));
+  const [done, setDone] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const stop = stops[step];
+  const last = step === stops.length - 1;
+  useHighlight(open && !done ? stop?.id : undefined);
+
+  useEffect(() => { if (open) heading.current?.focus(); }, [open, step, done]);
+  useEffect(() => {
+    const reopen = () => setOpen(true);
+    window.addEventListener("tour-open", reopen);
+    return () => window.removeEventListener("tour-open", reopen);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  if (stops.length === 0) return null;
+
+  if (status === "NONE" && !welcomeHidden) {
+    return (
+      <section aria-labelledby="tour-welcome" className={panel}>
+        <h2 id="tour-welcome" className="m-0 text-base font-semibold text-fg">Welcome to SchoolOS</h2>
+        <p className="m-0 text-sm text-fg-muted">One place to run attendance, fees, exams and messages for your school. A quick tour takes 2 to 3 minutes. Nothing in it changes your data.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => start(() => startTourAction())}>Take the tour</Button>
+          <Button type="button" variant="secondary" onClick={setLater}>Skip for now</Button>
+          <Button type="button" variant="ghost" onClick={() => start(() => dismissTourAction())}>Explore on my own</Button>
+        </div>
+      </section>
+    );
+  }
+  if (!open || !stop) return null;
+
+  const go = (to: number) => { setStep(to); start(() => tourProgressAction(to, stops.length)); };
+  const finish = (outcome: "COMPLETED" | "SKIPPED") => { start(() => tourProgressAction(step, stops.length, outcome)); if (outcome === "COMPLETED") setDone(true); else setOpen(false); };
+
+  if (done) {
+    return (
+      <section aria-labelledby="tour-done" className={panel}>
+        <h2 id="tour-done" ref={heading} tabIndex={-1} className="m-0 text-base font-semibold text-fg">You are all set</h2>
+        <p className="m-0 text-sm text-fg-muted">Suggested next step:</p>
+        <div className="flex flex-wrap gap-2">
+          <Link href={nextAction.href} className="inline-flex min-h-tap items-center rounded-[10px] bg-grad px-4 text-sm font-semibold text-white" onClick={() => setOpen(false)}>{nextAction.label}</Link>
+          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Close</Button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section aria-labelledby="tour-title" className={panel}>
+      <p className="m-0 text-xs font-semibold text-fg-muted" aria-live="polite">{step + 1} of {stops.length}</p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={stops.length} aria-label="Tour progress">
+        <div className="h-full rounded-full bg-grad" style={{ width: `${((step + 1) / stops.length) * 100}%` }} />
+      </div>
+      <h2 id="tour-title" ref={heading} tabIndex={-1} className="m-0 text-base font-semibold text-fg">{stop.title}</h2>
+      <p className="m-0 text-sm text-fg-muted">{stop.body}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="secondary" disabled={step === 0} onClick={() => go(step - 1)}>Back</Button>
+        {last ? <Button type="button" onClick={() => finish("COMPLETED")}>Finish</Button> : <Button type="button" onClick={() => go(step + 1)}>Next</Button>}
+        <Button type="button" variant="ghost" className="ms-auto" onClick={() => finish("SKIPPED")}>Skip tour</Button>
+      </div>
+      <button type="button" className="w-fit border-0 bg-transparent p-0 text-xs text-fg-muted underline" onClick={() => setOpen(false)}>Pause (Esc)</button>
+    </section>
+  );
+}
+
+/** Header Help button: replays the tour from the start. */
+export function TourHelp({ className }: { className?: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" data-tour="help" disabled={pending} onClick={() => start(async () => { await startTourAction(); window.dispatchEvent(new Event("tour-open")); })} className={`${className ?? ""} border-0 bg-transparent p-0 data-[tour-on=true]:rounded data-[tour-on=true]:ring-2 data-[tour-on=true]:ring-brand data-[tour-on=true]:ring-offset-2`}>
+      Help
+    </button>
+  );
+}

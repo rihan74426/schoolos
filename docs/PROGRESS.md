@@ -43,6 +43,7 @@ Last updated: 2026-12-11.
 | Settings split (UX-4) | `/admin/settings` is a hub; four pages `/admin/settings/{academics,team,branding,rules}` (`lib/settings-areas.ts`, `settings-category.tsx`); same actions, permissions and ids; setup steps link to the new pages. Old `/admin/settings#id` links land on the hub. |
 | Setup journey (UX-3) | `/admin/setup`: six phases, seven steps (logo, year, classes, subjects, team, students, first register), each with why + Required/Optional; computed from saved data; optional steps never block or become "next". Gaps: no guided one-page wizards per phase yet, institution address/contact not collected. |
 | Brand logo | SchoolOS mark (`public/brand/schoolos-mark.png`, `components/brand-mark.tsx`) on landing, sign-in/up, onboarding, school picker, invite page, offline page, sidebar fallback when a school has no logo; favicon/apple icon (`app/icon.png`, `apple-icon.png`), install icon (`/pwa-icon`, mark on white), social card (`opengraph-image.jpg`). Not on school documents: those use the school logo only. Unverified: looked at icons and routes in dev, not the pages at 360px. |
+| First-visit tour | Staff roles (not guardians yet). Welcome card (Take the tour / Skip for now = this tab only / Explore on my own = remembered), 3-7 stops filtered to the areas the role can open, spotlight ring on the menu area, Back/Next/Skip/Finish, Esc pauses, Help in the header replays, final suggested next step. State per membership in `UserTour` (status + step, version 1). No school data shown or sent; no analytics events yet. English text only. Unverified: not seen in a browser (auth); check 360px, RTL, dark, keyboard. |
 
 ## Branches
 
@@ -108,6 +109,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-12: First-visit tour (`feat/tour`). Note: PRs #80-#85 merged into stacked branches, not main; rollup PR #87 carries them, and the tour PR includes it.
 - 2026-12-12: SchoolOS brand mark in the product (`feat/brand-logo`, stacked on `feat/setup-journey`); service worker cache v2.
 - 2026-12-12: UX-3 setup journey (`feat/setup-journey`, stacked on `feat/settings-split`). Next: first-visit tour (after nav is stable), Word-like paper editor, real AI provider.
 - 2026-12-12: UX-4 Settings split (`feat/settings-split`, stacked on `feat/home-ux`). Next: UX-3 setup journey.

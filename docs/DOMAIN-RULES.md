@@ -94,3 +94,9 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - An `AiDraft` is never live. Approval claims it once (`status: DRAFT` guard), then saves through the normal service with the human's edits; a failed save restores DRAFT. Approve, reject and create are audited (`AI_DRAFT_*`, no prompt text).
 - Budget: reserve one request with a guarded upsert on `AiUsage` (unique `institutionId+period`) before calling the provider; release on provider failure. Limit is platform env, not school data.
 - The FAKE provider is refused in production unless `ALLOW_FAKE_AI=true`. Permissions `ai:use` and `ai:approve` are separate keys.
+
+## Product tour
+
+- Content is fixed text with no school, student, fee or message data. Stops come from the same area list as the menu (`tourStops(role, areas)`), so a role never sees a stop for a page it cannot open.
+- State is per membership (`UserTour`, unique per institution, membership and tour). Writes are guarded: progress only applies while `IN_PROGRESS`; "explore on my own" only inserts; replay is the only way back to `IN_PROGRESS`.
+- The tour never submits forms or navigates by itself; Esc pauses; skipping or finishing never blocks the app. A new `TOUR_VERSION` is never forced on a returning user.

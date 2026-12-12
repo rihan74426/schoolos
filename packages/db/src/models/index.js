@@ -41,3 +41,4 @@ export { StoredFile } from './StoredFile.js';
 export { RateLimit } from './RateLimit.js';
 export { AiDraft } from './AiDraft.js';
 export { AiUsage } from './AiUsage.js';
+export { UserTour } from './UserTour.js';

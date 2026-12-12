@@ -81,3 +81,11 @@ Detailed invariants per domain. Read only the section for the area you are touch
 
 - `public/sw.js` may cache only hashed `/_next/static/` files, `/pwa-icon/` and the `/offline` page. Never pages, `/api/*`, server actions or anything school-specific: a shared phone must not keep child data after sign-out. `tests/pwa.test.ts` guards this.
 - The install icon is generic. The school logo is private to its members (`/api/logo`) and is not used in the manifest.
+
+## AI drafts
+
+- A provider receives class, subject and book names only. Never student, guardian or staff data.
+- Output is zod-validated (`aiSyllabusOutputSchema`: chapters and periods). Dates, marks and the weekly plan stay code.
+- An `AiDraft` is never live. Approval claims it once (`status: DRAFT` guard), then saves through the normal service with the human's edits; a failed save restores DRAFT. Approve, reject and create are audited (`AI_DRAFT_*`, no prompt text).
+- Budget: reserve one request with a guarded upsert on `AiUsage` (unique `institutionId+period`) before calling the provider; release on provider failure. Limit is platform env, not school data.
+- The FAKE provider is refused in production unless `ALLOW_FAKE_AI=true`. Permissions `ai:use` and `ai:approve` are separate keys.

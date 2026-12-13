@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-11.
+Last updated: 2026-12-13.
 
 ## Verification state (be honest)
 
@@ -38,6 +38,10 @@ Last updated: 2026-12-11.
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, RELEASE-CHECKLIST, GO-TO-MARKET, slim CLAUDE.md |
 
 | AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
+| Product tour | Per-user first-login tour (`UserTour`, versioned), replayable from Help |
+| Brand mark | SchoolOS mark for product surfaces only (icons, sign-in, landing, social card); school documents use only the school logo |
+| AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
+| Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 
 ## Branches
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { checkPaper, QUESTION_KINDS } from "@schoolos/core";
+import { useMemo, useRef, useState } from "react";
+import { checkPaper, parseMarkup, QUESTION_KINDS, stripMarkup, toggleMarker } from "@schoolos/core";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,7 +51,7 @@ function RemakePanel({ paperId, lang, kind, text, onReplace }: { paperId: string
       <summary className="min-h-11 cursor-pointer text-sm font-semibold">Remake a question with AI</summary>
       <div className="mt-2 grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1 text-sm font-medium">Question
-          <Select value={at} onChange={(e) => { setIdx(Number(e.target.value)); setSugg(null); }}>{items.map((q, k) => <option key={k} value={k}>{k + 1}. {q.text.slice(0, 40)}</option>)}</Select>
+          <Select value={at} onChange={(e) => { setIdx(Number(e.target.value)); setSugg(null); }}>{items.map((q, k) => <option key={k} value={k}>{k + 1}. {stripMarkup(q.text).slice(0, 40)}</option>)}</Select>
         </label>
         <label className="grid gap-1 text-sm font-medium">Change
           <Select value={mode} onChange={(e) => setMode(e.target.value)}>{MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
@@ -93,6 +93,15 @@ export function PaperEditor({ initial, id, version, writable, bank = [], canAi =
   }), [initial, meta, secs]);
   const check = useMemo(() => { try { return checkPaper(content as never); } catch { return null; } }, [content]);
   const dis = !writable;
+  const areas = useRef<Array<HTMLTextAreaElement | null>>([]);
+  // Wrap the selected words in **bold** or ++underline++ (or unwrap them). The PDF prints them as real bold and underline.
+  const format = (i: number, marker: "**" | "++") => {
+    const el = areas.current[i];
+    if (!el) return;
+    const r = toggleMarker(secs[i]?.text ?? "", el.selectionStart, el.selectionEnd, marker);
+    set(i, { text: r.text });
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(r.start, r.end); });
+  };
 
   return (
     <div className="grid gap-4">
@@ -124,11 +133,27 @@ export function PaperEditor({ initial, id, version, writable, bank = [], canAi =
             <label className="grid gap-1 text-sm font-medium">Add from question bank
               <Select value="" onChange={(e) => { const q = bank.find((b) => b.id === e.target.value); if (q) set(i, { text: s.text.trim() ? `${s.text.trimEnd()}${s.kind === "CREATIVE" ? "\n\n" : "\n"}${formatItems(s.kind, [q.item])}` : formatItems(s.kind, [q.item]) }); }}>
                 <option value="">Choose a question…</option>
-                {bank.filter((b) => b.kind === s.kind).map((b) => <option key={b.id} value={b.id}>{b.item.text.slice(0, 80)}</option>)}
+                {bank.filter((b) => b.kind === s.kind).map((b) => <option key={b.id} value={b.id}>{stripMarkup(b.item.text).slice(0, 80)}</option>)}
               </Select>
             </label>
           ) : null}
-          <label className="grid gap-1 text-sm font-medium">Questions<Textarea rows={6} value={s.text} onChange={(e) => set(i, { text: e.target.value })} /><span className="text-xs font-normal text-fg-muted">{HELP[s.kind]}</span></label>
+          <div className="grid gap-1 text-sm font-medium">
+            <label htmlFor={`q-${i}`}>Questions</label>
+            {writable ? (
+              <div role="toolbar" aria-label="Text formatting" className="flex gap-2">
+                <button type="button" aria-label="Bold (Ctrl+B)" title="Bold (Ctrl+B)" onClick={() => format(i, "**")} className="min-h-11 min-w-11 rounded-[10px] border border-border text-sm font-bold">B</button>
+                <button type="button" aria-label="Underline (Ctrl+U)" title="Underline (Ctrl+U)" onClick={() => format(i, "++")} className="min-h-11 min-w-11 rounded-[10px] border border-border text-sm underline">U</button>
+              </div>
+            ) : null}
+            <Textarea id={`q-${i}`} ref={(el) => { areas.current[i] = el; }} rows={6} value={s.text} onChange={(e) => set(i, { text: e.target.value })}
+              onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "b" || e.key === "u") && writable) { e.preventDefault(); format(i, e.key === "b" ? "**" : "++"); } }} />
+            <span className="text-xs font-normal text-fg-muted">{HELP[s.kind]} Select words, then press B or U (Ctrl+B, Ctrl+U).</span>
+            {/\*\*|\+\+/.test(s.text) ? (
+              <div className="rounded-[10px] bg-surface-2 p-3 text-sm font-normal" aria-label="Formatted preview">
+                {s.text.split(/\r?\n/).map((line, k) => <p key={k} className="m-0">{parseMarkup(line).map((seg, n) => <span key={n} className={`${seg.bold ? "font-bold" : ""} ${seg.underline ? "underline" : ""}`}>{seg.text}</span>)}</p>)}
+              </div>
+            ) : null}
+          </div>
           {writable && canAi ? <RemakePanel paperId={id} lang={initial.lang} kind={s.kind} text={s.text} onReplace={(text) => set(i, { text })} /> : null}
           <button type="button" className="justify-self-start text-sm font-semibold text-err" onClick={() => setSecs((all) => all.filter((_, k) => k !== i))}>Remove section</button>
         </fieldset>

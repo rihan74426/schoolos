@@ -17,6 +17,29 @@ const secs: PaperDoc["sections"] = [
   { title: "সৃজনশীল", kind: "CREATIVE", marksEach: 10, items: [creative] },
 ];
 
+describe("renderPaper rich text", () => {
+  const rich = (lang: "bn" | "en" | "ar", text: string) => base({ lang, sections: [{ title: "T", kind: "LONG", marksEach: 5, items: [{ ...long, text }] }], fullMarks: 5 });
+  it("bold and underline render in en, bn and ar, across wrapped lines", async () => {
+    const long40 = "**" + "alpha beta ".repeat(40) + "** and ++under++";
+    for (const [lang, t] of [["en", long40], ["bn", "**ব্যাখ্যা** কর ++নীচে++ " + "শব্দ ".repeat(60)], ["ar", "**اختر** ++الإجابة++ الصحيحة"]] as const) {
+      expect(isPdf(await renderPaper(rich(lang, t)))).toBe(true);
+    }
+  });
+  it("forged control characters and lone markers do not break rendering", async () => {
+    expect(isPdf(await renderPaper(rich("en", "a \uE000 b ** c ++ d ______")))).toBe(true);
+  });
+  it("markup-free paper is unchanged and bold output differs", async () => {
+    const a = await renderPaper(rich("en", "plain words"));
+    const b = await renderPaper(rich("en", "**plain** words"));
+    expect(a.equals(b)).toBe(false);
+    expect(pages(a)).toBe(pages(b));
+  });
+  it("MCQ options accept markup", async () => {
+    const b = await renderPaper(base({ sections: [{ title: "T", kind: "MCQ", marksEach: 1, items: [{ ...mcq, options: ["**ক**", "++খ++", "গ", "ঘ"] }] }], fullMarks: 1 }));
+    expect(isPdf(b)).toBe(true);
+  });
+});
+
 describe("renderPaper", () => {
   it("bn written paper with MCQ, long and creative", async () => {
     const b = await renderPaper(base({ sections: secs }));

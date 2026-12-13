@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
-import { can, paperItemSchema, QUESTION_KINDS } from "@schoolos/core";
+import { can, paperItemSchema, QUESTION_KINDS, stripMarkup } from "@schoolos/core";
 import { AuditEvent, Question, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { loadScoped, mayWrite } from "./papers";
@@ -11,7 +11,8 @@ type Fail = { ok: false; error: string };
 type Kind = (typeof QUESTION_KINDS)[number];
 type QRow = { _id: unknown; kind: Kind; lang: "bn" | "en" | "ar"; item: ReturnType<typeof paperItemSchema.parse>; usedCount: number };
 
-const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+// Formatting marks (**bold**, ++underline++) do not make a different question.
+const norm = (s: string) => stripMarkup(s).replace(/\s+/g, " ").trim().toLowerCase();
 export const questionHash = (kind: string, item: { text: string; options?: string[] }) =>
   createHash("sha256").update([kind, norm(item.text), ...(item.options ?? []).map(norm)].join("\u0001")).digest("hex");
 

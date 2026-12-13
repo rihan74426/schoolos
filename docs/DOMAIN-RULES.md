@@ -73,6 +73,13 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Private files: bytes live in a PRIVATE S3-compatible bucket, never public. Object key is `<institutionId>/<random>` generated server-side; every read/delete looks the `StoredFile` row up by `{_id, institutionId}` first. Type comes from the bytes (PDF/PNG/JPEG only, ≤5 MB), never from the client; SVG/HTML refused. Download is a 302 to a 60-second signed URL and is audited (`FILE_DOWNLOADED`); upload and delete are audited. Row is written before the bytes and removed if the upload fails; delete flips ACTIVE→DELETED once (guarded), then removes the object best-effort. Credentials are env only (`STORAGE_*`).
 - Public admission form: the only unauthenticated write. Disabled unless `policy.admissions.publicForm.enabled` AND `PUBLIC_FORM_SECRET` is set; a disabled or unknown school looks identical. Defences, in order: honeypot, HMAC token bound to the school (3 s to 2 h old), per-IP-hash (5/hour) and per-school daily limits (`RateLimit`, fixed window, TTL), zod validation with a required consent tick, class and year checked against the school. Duplicates (same child, guardian phone, class, year) and honeypot hits return the same success message, so the form never reveals who applied. Rows are `source: PUBLIC`, status APPLIED, `consentAt` set; staff review them like any other application. The institution comes from the slug only; no client id is trusted. Raw IPs are never stored.
 
+## Rich text in papers
+
+- Syntax: `**bold**` and `++underline++`, in question text, part text and MCQ options. Not `_` (`______` is the fill-blank). No italic or alignment (no italic font faces).
+- Markers format only when paired; a lone or unmatched marker prints literally. `parseMarkup`/`toggleMarker`/`stripMarkup` live in `packages/core/src/papers/markup.js`.
+- The PDF engine carries styles as four private-use control characters (U+E000..U+E003) made only by `richText()` in `server/pdf/kit.ts`; any such character already in user text is stripped first, so input cannot forge formatting. Wrapping re-opens styles per line.
+- Question-bank hash and the bank/remake labels ignore markup (`stripMarkup`), so formatting never creates a duplicate question.
+
 ## Notices and SMS wording
 
 - Custom SMS wording allows only `{school}`, `{title}`, `{body}`; any other token is rejected so parents never see raw braces. Custom wording is capped at 4 segments (cost). SMS still goes only to opted-in guardians, one per phone, through `NotificationJob`.

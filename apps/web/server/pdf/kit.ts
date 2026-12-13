@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import PDFDocument from "pdfkit";
+import { parseMarkup } from "@schoolos/core";
 
 /**
  * Small PDF toolkit. pdfkit shapes Bangla conjuncts and joins Arabic, but each font file covers one script,
@@ -68,6 +69,43 @@ export function scriptRuns(text: string): Array<{ script: Script; text: string }
   return runs;
 }
 
+// Inline formatting travels inside the string as four invisible private-use characters, so wrapping and measuring
+// keep working on plain strings. Callers turn **bold** / ++underline++ markup into them with richText().
+const B1 = "\uE000", B0 = "\uE001", U1 = "\uE002", U0 = "\uE003";
+const CTL = /[\uE000-\uE003]/;
+type Styled = { text: string; bold: boolean; underline: boolean };
+
+/** Markup to control characters. Any control character already in the text is removed first, so input cannot forge styling. */
+export function richText(text: string): string {
+  const clean = text.replace(/[\uE000-\uE003]/g, "");
+  const segs = parseMarkup(clean) as Styled[];
+  if (segs.every((s) => !s.bold && !s.underline)) return clean;
+  return segs.map((s) => `${s.bold ? B1 : ""}${s.underline ? U1 : ""}${s.text}${s.underline ? U0 : ""}${s.bold ? B0 : ""}`).join("");
+}
+
+function styled(text: string): Styled[] {
+  const out: Styled[] = [];
+  let bold = false, underline = false, cur = "";
+  const flush = () => { if (cur) out.push({ text: cur, bold, underline }); cur = ""; };
+  for (const ch of text) {
+    if (ch === B1) { flush(); bold = true; } else if (ch === B0) { flush(); bold = false; } else if (ch === U1) { flush(); underline = true; } else if (ch === U0) { flush(); underline = false; } else cur += ch;
+  }
+  flush();
+  return out;
+}
+
+/** After wrapping, each line must stand alone: close what is open at its end and reopen it at the start of the next. */
+function carryStyles(lines: string[]): string[] {
+  let bold = false, underline = false;
+  return lines.map((line) => {
+    const open = `${bold ? B1 : ""}${underline ? U1 : ""}`;
+    for (const ch of line) {
+      if (ch === B1) bold = true; else if (ch === B0) bold = false; else if (ch === U1) underline = true; else if (ch === U0) underline = false;
+    }
+    return `${open}${line}${underline ? U0 : ""}${bold ? B0 : ""}`;
+  });
+}
+
 export type Pdf = PDFKit.PDFDocument;
 /** Institution logo for one document. TOP = small mark in the header, WATERMARK = faint centred mark, BOTH = each. */
 export type PdfLogo = { bytes: Buffer; placement: "NONE" | "TOP" | "WATERMARK" | "BOTH" };
@@ -109,6 +147,7 @@ function setFont(doc: Pdf, script: Script, weight: Weight, size: number) {
 }
 
 export function textWidth(doc: Pdf, text: string, size: number, weight: Weight = "regular"): number {
+  if (CTL.test(text)) return styled(text).reduce((a, s) => a + textWidth(doc, s.text, size, s.bold ? "bold" : weight), 0);
   let w = 0;
   for (const r of scriptRuns(text)) { setFont(doc, r.script, weight, size); w += doc.widthOfString(r.text); }
   return w;
@@ -134,13 +173,15 @@ export function cell(doc: Pdf, text: string, x: number, y: number, width: number
   const shown = fit(doc, text, size, weight, width);
   const total = textWidth(doc, shown, size, weight);
   let cx = o.align === "right" ? x + width - total : o.align === "center" ? x + (width - total) / 2 : x;
-  const runs = scriptRuns(shown);
+  const runs = (CTL.test(shown) ? styled(shown) : [{ text: shown, bold: false, underline: false }]).flatMap((seg) => scriptRuns(seg.text).map((r) => ({ ...r, bold: seg.bold, underline: seg.underline })));
   if (o.rtl) runs.reverse(); // right-to-left paragraph: runs sit in reverse order, each run shapes itself
   for (const r of runs) {
-    setFont(doc, r.script, weight, size);
+    setFont(doc, r.script, r.bold ? "bold" : weight, size);
     const drawn = r.script === "ard" ? r.text.replace(REV_DIGITS, (d) => [...d].reverse().join("")) : r.text;
     doc.text(drawn, cx, y, { lineBreak: false });
-    cx += doc.widthOfString(r.text);
+    const rw = doc.widthOfString(r.text);
+    if (r.underline && rw > 0) doc.save().lineWidth(Math.max(0.4, size * 0.05)).moveTo(cx, y + size * 1.08).lineTo(cx + rw, y + size * 1.08).stroke().restore();
+    cx += rw;
   }
 }
 
@@ -158,7 +199,8 @@ export function wrapLines(doc: Pdf, text: string, width: number, size: number, w
     lines.push(cur);
   }
   // A word wider than the line is split between graphemes instead of being cut off with an ellipsis.
-  return lines.flatMap((ln) => (textWidth(doc, ln, size, weight) <= width ? [ln] : breakLong(doc, ln, width, size, weight)));
+  const wrapped = lines.flatMap((ln) => (textWidth(doc, ln, size, weight) <= width ? [ln] : breakLong(doc, ln, width, size, weight)));
+  return CTL.test(text) ? carryStyles(wrapped) : wrapped;
 }
 
 function breakLong(doc: Pdf, text: string, width: number, size: number, weight: Weight): string[] {

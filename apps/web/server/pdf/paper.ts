@@ -1,6 +1,6 @@
 import "server-only";
 import { sectionTotal, splitDuration } from "@schoolos/core";
-import { cell, finish, fitSize, newPdf, textWidth, topLogo, wrapLines, type Pdf, type PdfLogo } from "./kit";
+import { cell, finish, fitSize, newPdf, richText, textWidth, topLogo, wrapLines, type Pdf, type PdfLogo } from "./kit";
 
 type Item = { text: string; options: string[]; correctIndex?: number; parts: Array<{ text: string; marks: number }>; marks?: number };
 type Section = { heading?: string; title: string; instruction?: string; passage?: string; kind: "MCQ" | "FILL" | "TRUE_FALSE" | "SHORT" | "LONG" | "CREATIVE" | "ORAL"; numbering?: "NUMBER" | "LETTER" | "NONE"; answerCount?: number; marksEach?: number; items: Item[] };
@@ -61,7 +61,8 @@ class Flow {
   gap(h: number) { if (this.y > this.colTop) this.y += h; }
 
   /** A wrapped paragraph. `prefix` hangs at the start edge, `endText` sits at the end edge of the first line. */
-  para(text: string, o: { size?: number; weight?: "regular" | "bold"; indent?: number; prefix?: string; endText?: string; center?: boolean; after?: number } = {}) {
+  para(raw: string, o: { size?: number; weight?: "regular" | "bold"; indent?: number; prefix?: string; endText?: string; center?: boolean; after?: number } = {}) {
+    const text = richText(raw); // **bold** and ++underline++ from the editor
     const size = o.size ?? 10.5;
     const weight = o.weight ?? "regular";
     const lh = size * 1.45;
@@ -91,7 +92,8 @@ class Flow {
   }
 
   /** Options laid out as one row, two columns or a stack, whichever fits. */
-  options(labels: string[], indent: number, size: number) {
+  options(rawLabels: string[], indent: number, size: number) {
+    const labels = rawLabels.map(richText);
     const lh = size * 1.45;
     const n = labels.length;
     const avail = this.w - indent;

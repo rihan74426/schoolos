@@ -7,4 +7,8 @@ describe("questionHash", () => {
     expect(questionHash("MCQ", { text: "q", options: ["a", "b"] })).not.toBe(questionHash("MCQ", { text: "q", options: ["b", "a"] }));
     expect(questionHash("SHORT", { text: "q" })).not.toBe(questionHash("LONG", { text: "q" }));
   });
+  it("formatting markup does not change the hash", () => {
+    expect(questionHash("SHORT", { text: "What is **X**?" })).toBe(questionHash("SHORT", { text: "What is X?" }));
+    expect(questionHash("SHORT", { text: "What is ++X++?" })).toBe(questionHash("SHORT", { text: "What is X?" }));
+  });
 });

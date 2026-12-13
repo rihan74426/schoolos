@@ -63,6 +63,17 @@ describe("submitAttendance", () => {
     expect((again as { error: string }).error).toMatch(/correction reason/);
   });
 
+  it("an identical resubmission (offline queue retry) succeeds without a second write or audit event", async () => {
+    const day = { date: "2026-11-25" };
+    const before = await AuditEvent.countDocuments({ institutionId: schoolA, action: "ATTENDANCE_SUBMITTED" });
+    expect((await submitAttendance(input(day), actor("ADMIN"))).ok).toBe(true);
+    const replay = await submitAttendance(input(day), actor("ADMIN"));
+    expect(replay).toMatchObject({ ok: true, replayed: true });
+    expect(await AuditEvent.countDocuments({ institutionId: schoolA, action: "ATTENDANCE_SUBMITTED" })).toBe(before + 1);
+    // A different register for the same day is still refused, never silently overwritten.
+    expect(await submitAttendance(input(day, records("ABSENT")), actor("ADMIN"))).toMatchObject({ ok: false });
+  });
+
   it("stores a before/after diff on correction and rejects no-op corrections", async () => {
     const reason = "Marked wrong student by mistake";
     const fixed = await submitAttendance(input({ correctionReason: reason }, records("ABSENT")), actor("ADMIN"));

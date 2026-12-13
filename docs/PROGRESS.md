@@ -42,6 +42,7 @@ Last updated: 2026-12-13.
 | Brand mark | SchoolOS mark for product surfaces only (icons, sign-in, landing, social card); school documents use only the school logo |
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
+| Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
 
 ## Branches
 
@@ -116,3 +117,4 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 - 2026-12-06: logo storage and placement on every PDF; routine PDFs in the school's layouts.
 - 2026-12-05: fonts switched to Josefin Sans / Hind Siliguri / Noto Kufi Arabic; first routine PDFs; review fixes.
 - Earlier: foundation, exams, fees, messaging, guardian portal, timetable, syllabus, hifz, admissions (see git log).
+- Offline attendance: cannot open the register with no signal (pages and rosters are deliberately not cached, a shared phone must not keep child names). Queued items stay in localStorage until sent, dismissed or 3 days old, including after sign-out (ids and statuses only). Not tested on a real phone with a flaky network; `OfflineSync` has no automated browser test.

@@ -12,6 +12,7 @@ import { MobileNav } from "./mobile-nav";
 import { SchoolLogo } from "@/components/school-logo";
 import { BrandMark } from "@/components/brand-mark";
 import { PwaRegister } from "@/components/pwa-register";
+import { OfflineSync } from "./offline-sync";
 import { NavLink } from "./nav-link";
 import { buildNav } from "@/lib/admin-nav";
 import { quickActions } from "@/lib/home";
@@ -136,7 +137,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           </form>
           <span className="font-semibold text-fg">{activeMembership?.role ?? messages.setupRequired}</span>
         </header>
-        <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{children}</main>
+        <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{activeMembership && role && can(role, "attendance:submit") ? <OfflineSync actorKey={String(activeMembership._id)} /> : null}{children}</main>
       </div>
       <MobileNav groups={groups} />
       {tour ? <Tour stops={tour.stops} status={tour.state?.status ?? "NONE"} step={tour.state?.step ?? 0} nextAction={tour.nextAction} /> : null}

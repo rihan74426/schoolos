@@ -6,6 +6,7 @@ import { submitAttendanceAction } from "@/app/admin/academics/attendance/actions
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { queueAttendance } from "@/lib/offline-attendance";
 import { cn } from "@/lib/utils";
 
 type Status = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
@@ -21,6 +22,7 @@ const OPTIONS: Array<{ value: Status; short: string; label: string; on: string }
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
 
 export function RosterClient({
+  actorKey,
   sectionId,
   date,
   students,
@@ -28,6 +30,7 @@ export function RosterClient({
   submittedAt,
   canCorrect,
 }: {
+  actorKey: string;
   sectionId: string;
   date: string;
   students: Student[];
@@ -55,12 +58,23 @@ export function RosterClient({
   async function send(correctionReason?: string) {
     setBusy(true);
     setMessage(null);
-    const res = (await submitAttendanceAction({
-      sectionId,
-      date,
-      ...(correctionReason ? { correctionReason: correctionReason.trim() } : {}),
-      records: marked.map((s) => ({ studentId: s.id, status: marks[s.id] })),
-    })) as { ok: boolean; error?: string };
+    const records = marked.map((s) => ({ studentId: s.id, status: marks[s.id] as Status }));
+    let res: { ok: boolean; error?: string };
+    try {
+      res = (await submitAttendanceAction({
+        sectionId,
+        date,
+        ...(correctionReason ? { correctionReason: correctionReason.trim() } : {}),
+        records,
+      })) as { ok: boolean; error?: string };
+    } catch {
+      // The request never got an answer (no signal). Keep a new register on this phone and send it later; corrections are not queued.
+      setBusy(false);
+      if (!isCorrection && queueAttendance({ actorKey, sectionId, date, records })) {
+        return setMessage({ ok: true, text: "No connection. Saved on this phone, it will be sent when you are online." });
+      }
+      return setMessage({ ok: false, text: "No connection. Attendance was not saved. Try again when you are online." });
+    }
     setBusy(false);
     if (!res.ok) return setMessage({ ok: false, text: res.error ?? "Could not save attendance" });
     setAskReason(false);

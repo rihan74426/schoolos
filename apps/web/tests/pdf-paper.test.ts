@@ -31,7 +31,7 @@ describe("renderPaper rich text", () => {
   it("markup-free paper is unchanged and bold output differs", async () => {
     const a = await renderPaper(rich("en", "plain words"));
     const b = await renderPaper(rich("en", "**plain** words"));
-    expect(a.equals(b)).toBe(false);
+    expect(a.toString("base64") === b.toString("base64")).toBe(false);
     expect(pages(a)).toBe(pages(b));
   });
   it("MCQ options accept markup", async () => {

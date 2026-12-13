@@ -40,6 +40,8 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Students, guardians | `students` | Student, Guardian, Enrollment | `students.ts` | `/admin/students`, `/admin/students/[studentId]`, `/admin/students/import` |
 | Admissions (lite) | `admissions` | Application | `admissions.ts` | `/admin/admissions` |
 | Attendance | `attendance` | AttendanceSession | `attendance.ts` | `/admin/academics/attendance` |
+
+Offline attendance: queue logic `packages/core/src/attendance/offline-queue.js`, browser storage `apps/web/lib/offline-attendance.ts`, sender `components/admin/offline-sync.tsx` (mounted in `admin-shell.tsx`), roster fallback in `roster-client.tsx`.
 | Timetable | `timetable` | TimetableSlot | `timetable.ts`, `routine-documents.ts`, `pdf/routines.ts` | `/admin/academics/schedule` (+ `class-pdf`, `teacher-pdf`, `department-pdf`) |
 | Syllabus, books | `syllabus` | Syllabus, Book | `syllabus.ts` | `/admin/academics/syllabus` |
 | AI question remake | `ai` | AiUsage | `ai-paper.ts` | `/admin/papers/[paperId]` (editor panel) |

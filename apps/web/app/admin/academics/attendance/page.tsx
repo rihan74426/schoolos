@@ -51,6 +51,7 @@ export default async function AttendancePage(props: { searchParams: Promise<{ se
         <Card>
           <RosterClient
             key={`${sectionId}-${date}-${roster.session?.submittedAt ?? "new"}`}
+            actorKey={String(actor.membershipId)}
             sectionId={sectionId}
             date={date}
             students={roster.students}

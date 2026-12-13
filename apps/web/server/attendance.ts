@@ -126,6 +126,16 @@ export async function submitAttendance(
       error: "Archived attendance sessions cannot be changed",
     };
   }
+  // Replay-safe: an identical resubmission (a retry after a lost response, e.g. from the offline queue) succeeds without writing or auditing again.
+  if (existing?.status === "ACTIVE" && !correctionReason) {
+    const same =
+      existing.entries.length === entries.length &&
+      entries.every((e) => {
+        const before = existing.entries.find((x) => String(x.studentId) === e.studentId);
+        return before?.status === e.status && (before?.note ?? undefined) === ("note" in e ? e.note : undefined);
+      });
+    if (same) return { ok: true as const, replayed: true as const, sessionId: String(existing._id), submittedAt: existing.updatedAt?.toISOString?.() };
+  }
   if (existing?.status === "ACTIVE" && !correctionReason) {
     return {
       ok: false as const,

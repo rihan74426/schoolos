@@ -1,4 +1,5 @@
 export { attendanceRules, isAttendanceEligible } from './attendance/attendance-rules.js';
+export { QUEUE_MAX_AGE_MS, QUEUE_MAX_ITEMS, parseQueue as parseAttendanceQueue, enqueue as enqueueAttendance, prune as pruneAttendanceQueue, pendingFor as pendingAttendanceFor, rejectedFor as rejectedAttendanceFor, remove as removeAttendanceItem, reject as rejectAttendanceItem, toSubmission as attendanceSubmissionOf } from './attendance/offline-queue.js';
 export { attendanceStatusSchema, attendanceRecordSchema, attendanceSubmissionSchema, summarizeAttendance } from './attendance/attendance-workflow.js';
 export { feeRules, calculateLateFee } from './fees/fee-waiver-rules.js';
 export { gradingRules, computeGrade } from './grading/grade-policy.js';

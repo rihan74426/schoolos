@@ -71,6 +71,29 @@ describe("suggestRemake", () => {
     expect(await suggestRemake(teacher, req(id))).toEqual({ ok: false, error: "This AI provider is not approved for exam questions" });
     expect(await AiUsage.countDocuments({ institutionId: school })).toBe(0);
   });
+  it("free-tier providers in the chain are never called for exam questions; a zero-retention one still works", async () => {
+    vi.stubEnv("AI_PROVIDERS", "openrouter,gemini");
+    vi.stubEnv("OPENROUTER_API_KEY", "k1"); vi.stubEnv("AI_OPENROUTER_MODEL", "m1");
+    vi.stubEnv("GEMINI_API_KEY", "k2"); vi.stubEnv("AI_GEMINI_MODEL", "m2");
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"text":"What is 3+3?","options":["5","6","7","8"],"correctIndex":1}' } }] }), { status: 200 });
+    });
+    try {
+      const id = await make();
+      expect(await suggestRemake(teacher, req(id))).toEqual({ ok: false, error: "This AI provider is not approved for exam questions" });
+      expect(urls).toEqual([]);
+      expect(await AiUsage.countDocuments({ institutionId: school })).toBe(0);
+      vi.stubEnv("AI_OPENROUTER_ZERO_RETENTION", "true");
+      const ok = await suggestRemake(teacher, req(id));
+      expect(ok.ok).toBe(true);
+      expect(urls).toHaveLength(1);
+      expect(urls[0]).toContain("openrouter.ai"); // gemini (not zero retention) was not used
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("gives the request back when the answer is unusable", async () => {
     const id = await make();
     override = { ...fakeProvider, remakeItem: async () => ({ raw: { text: "" }, model: "m", costMicros: 0 }) };

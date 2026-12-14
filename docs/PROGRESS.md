@@ -40,6 +40,7 @@ Last updated: 2026-12-14.
 | Navigation and Home | Six areas (Home, People, Academic, Finance, Communication, Institution), mobile tab per area, Home with needs-attention, do-next and collapsed setup checklist |
 | Settings and setup journey | Settings hub with category pages; `/admin/setup` seven-step journey with required vs optional steps |
 | AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
+| AI providers with fallback | OpenRouter first, then Gemini or any OpenAI-compatible host, in the order of `AI_PROVIDERS`; next provider on any failure. Free tiers are not zero retention, so exam-question remake needs a provider the owner has marked zero retention. Never run against a real provider: tests use a mocked `fetch`; model names and the zero-retention terms must be checked by the owner |
 | Product tour | Per-user first-login tour (`UserTour`, versioned), replayable from Help |
 | Tour in Bangla and Arabic | Tour panel, stop text and role notes in en, bn, ar (keys `tour*` in `packages/i18n`); a missing key falls back to English. Bangla and Arabic wording written by Claude, not yet read by a native speaker |
 | Brand mark | SchoolOS mark for product surfaces only (icons, sign-in, landing, social card); school documents use only the school logo |

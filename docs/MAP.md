@@ -47,7 +47,7 @@ Offline attendance: queue logic `packages/core/src/attendance/offline-queue.js`,
 | Timetable | `timetable` | TimetableSlot | `timetable.ts`, `routine-documents.ts`, `pdf/routines.ts` | `/admin/academics/schedule` (+ `class-pdf`, `teacher-pdf`, `department-pdf`) |
 | Syllabus, books | `syllabus` | Syllabus, Book | `syllabus.ts` | `/admin/academics/syllabus` |
 | AI question remake | `ai` | AiUsage | `ai-paper.ts` | `/admin/papers/[paperId]` (editor panel) |
-| AI syllabus drafts | `ai` | AiDraft, AiUsage | `ai-syllabus.ts`, `ai/provider.ts` | `/admin/academics/syllabus` (Draft with AI) |
+| AI syllabus drafts | `ai` | AiDraft, AiUsage | `ai-syllabus.ts`, `ai/provider.ts` (chain and fallback), `ai/providers.ts` (OpenRouter, Gemini, compat), `ai/prompts.ts` | `/admin/academics/syllabus` (Draft with AI) |
 | Exams, marks, results | `exams` | Subject, ClassSubject, Exam, Assessment, MarkSheet, ResultSnapshot, MarkCorrection | `subjects.ts`, `exams.ts`, `results.ts` | `/admin/exams/**` |
 | Exam PDFs | | | `marksheet-export.ts`, `exam-documents.ts`, `pdf/` | `/admin/exams/[examId]/{marksheet,admit-cards,routine}` |
 | Fees | `fees`, `export` | FeePlan, Invoice, Payment, Counter | `fees.ts`, `invoices.ts` | `/admin/finance/fees/**` |

@@ -49,6 +49,32 @@ describe("requestSyllabusDraft", () => {
     expect(rs.find((r) => !r.ok)).toMatchObject({ error: "This month's AI limit is used up" });
     expect((await AiUsage.findOne({ institutionId: school }))?.requests).toBe(2);
   });
+  it("falls back to the next configured provider when the first fails, and audits who answered", async () => {
+    vi.stubEnv("AI_PROVIDERS", "openrouter,gemini");
+    vi.stubEnv("OPENROUTER_API_KEY", "k1"); vi.stubEnv("AI_OPENROUTER_MODEL", "m1");
+    vi.stubEnv("GEMINI_API_KEY", "k2"); vi.stubEnv("AI_GEMINI_MODEL", "m2");
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      calls.push(url);
+      if (url.includes("openrouter")) return new Response("busy", { status: 429 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chapters":[{"title":"One","periods":4}]}' }] } }] }), { status: 200 });
+    });
+    try {
+      const r = await requestSyllabusDraft(req(), admin);
+      expect(r.ok).toBe(true);
+      expect(calls).toHaveLength(2);
+      expect(await AiDraft.findOne({ institutionId: school, provider: "gemini" })).toBeTruthy();
+      expect(await AuditEvent.findOne({ institutionId: school, action: "AI_DRAFT_CREATED", "metadata.provider": "gemini" })).toMatchObject({ metadata: { fallbackFrom: ["openrouter:http_429"] } });
+      expect(JSON.stringify(await AuditEvent.find({ institutionId: school }).lean())).not.toMatch(/k1|k2/);
+      // Every provider down: nothing saved and the monthly request is given back.
+      const before = (await AiUsage.findOne({ institutionId: school }))?.requests ?? 0;
+      vi.stubGlobal("fetch", async () => new Response("down", { status: 500 }));
+      expect(await requestSyllabusDraft(req(), admin)).toEqual({ ok: false, error: "The AI provider failed. Try again later." });
+      expect((await AiUsage.findOne({ institutionId: school }))?.requests).toBe(before);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("refuses the fake provider in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
     expect(await requestSyllabusDraft(req(), admin)).toEqual({ ok: false, error: "AI is not set up yet" });

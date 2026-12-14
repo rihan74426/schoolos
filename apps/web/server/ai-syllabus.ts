@@ -49,7 +49,7 @@ export async function requestSyllabusDraft(input: unknown, actor: Actor): Promis
   if (!(await reserve(institutionId))) return { ok: false, error: "This month's AI limit is used up" };
   let result;
   try {
-    result = await provider.draftSyllabus({ className: level.name, subjectName: subject.name, ...(book ? { bookTitle: book.title } : {}), chapterCount, language, ...(note ? { note } : {}) });
+    result = await provider.draftSyllabus({ className: level.name, subjectName: subject.name, ...(book ? { bookTitle: book.title } : {}), chapterCount, language, ...(note ? { note } : {}) }, (raw) => aiSyllabusOutputSchema.safeParse(raw).success);
   } catch {
     await release(institutionId);
     return { ok: false, error: "The AI provider failed. Try again later." };
@@ -60,8 +60,8 @@ export async function requestSyllabusDraft(input: unknown, actor: Actor): Promis
     return { ok: false, error: "The AI answer was not usable. Try again." };
   }
   await AiUsage.updateOne({ institutionId, period: period() }, { $inc: { costMicros: result.costMicros } });
-  const [row] = await AiDraft.create([{ institutionId, kind: "SYLLABUS", gradeLevelId, subjectId, ...(bookId ? { bookId } : {}), chapters: out.data.chapters, provider: provider.name, model: result.model, costMicros: result.costMicros, createdByMembershipId: actor.membershipId }]);
-  await audit(actor, "AI_DRAFT_CREATED", row._id, { kind: "SYLLABUS", provider: provider.name, model: result.model, chapters: out.data.chapters.length });
+  const [row] = await AiDraft.create([{ institutionId, kind: "SYLLABUS", gradeLevelId, subjectId, ...(bookId ? { bookId } : {}), chapters: out.data.chapters, provider: result.provider ?? provider.name, model: result.model, costMicros: result.costMicros, createdByMembershipId: actor.membershipId }]);
+  await audit(actor, "AI_DRAFT_CREATED", row._id, { kind: "SYLLABUS", provider: result.provider ?? provider.name, model: result.model, chapters: out.data.chapters.length, ...(result.failed?.length ? { fallbackFrom: result.failed } : {}) });
   return { ok: true, draftId: String(row._id) };
 }
 

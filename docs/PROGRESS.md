@@ -41,6 +41,7 @@ Last updated: 2026-12-14.
 | Settings and setup journey | Settings hub with category pages; `/admin/setup` seven-step journey with required vs optional steps |
 | AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
 | Product tour | Per-user first-login tour (`UserTour`, versioned), replayable from Help |
+| Tour in Bangla and Arabic | Tour panel, stop text and role notes in en, bn, ar (keys `tour*` in `packages/i18n`); a missing key falls back to English. Bangla and Arabic wording written by Claude, not yet read by a native speaker |
 | Brand mark | SchoolOS mark for product surfaces only (icons, sign-in, landing, social card); school documents use only the school logo |
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |

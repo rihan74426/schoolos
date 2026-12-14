@@ -39,6 +39,7 @@ Last updated: 2026-12-13.
 
 | AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
 | Product tour | Per-user first-login tour (`UserTour`, versioned), replayable from Help |
+| Old settings links | `/admin/settings#classes` style links redirect (client side) to the page that now holds the section; only known section ids are followed |
 | Brand mark | SchoolOS mark for product surfaces only (icons, sign-in, landing, social card); school documents use only the school logo |
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
@@ -108,6 +109,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-14: old Settings hash links redirect to the new pages.
 - 2026-12-11: AI syllabus skeleton (`feat/ai-syllabus`): drafts only, fake provider, human approval, monthly guard.
 - 2026-12-11: guardian message editor (templates, SMS wording, preview, counter); PWA and logo in the app; Clerk 7 upgrade; landing page and `GO-TO-MARKET.md`; this file rewritten (stack table dropped, gaps grouped).
 - 2026-12-10: review rounds 1 to 3: atomic admission convert, production needs Mongo transactions, SMS lock tokens, queue isolation per school, fee reminder paging and rotation, tenant aggregate guards (`$merge`/`$out`/`$lookup`), upload audit after storage, paper four-eyes approval and content hash, PDF grapheme-safe fitting, `RELEASE-CHECKLIST.md`, CI test fixes.

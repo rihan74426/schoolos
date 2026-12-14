@@ -31,11 +31,13 @@ Go-to-market, the network plan and persuasion rules: `docs/GO-TO-MARKET.md`.
 
 **Built but off until the pilot gate**: public admissions form (policy switch + `PUBLIC_FORM_SECRET`, after the PDPA review) and private file storage (no UI yet, unverified against a real bucket).
 
-**Out of first release**: AI engine, hostel, ranking, mobile app (`apps/mobile` frozen), WhatsApp, per-school SMS templates, timetable solver and substitutions.
+**Out of first release**: hostel, ranking, mobile app (`apps/mobile` frozen), WhatsApp, per-school SMS templates, timetable solver and substitutions.
+
+**AI: skeleton, fake provider only.** Syllabus drafts and paper question remake exist behind human approval and a monthly request guard; no real provider is chosen, production returns no provider unless `ALLOW_FAKE_AI=true`, and no student data goes to a provider. A real provider is a later decision.
 
 ## Stack decisions
 
-pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` middleware, webhook sync); MongoDB + Mongoose 8 with `tenantPlugin`; zod; Tailwind 3.4 + shadcn-style `components/ui` (preflight ON, legacy CSS removed); pdfkit for PDFs; GitHub Actions as scheduler (no worker). The blueprint docx still says PostgreSQL/Prisma; the decision is MongoDB/Mongoose.
+pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v7 auth (`proxy.ts` middleware, webhook sync); MongoDB + Mongoose 8 with `tenantPlugin`; zod; Tailwind 3.4 + shadcn-style `components/ui` (preflight ON, legacy CSS removed); pdfkit for PDFs; GitHub Actions as scheduler (no worker). The blueprint docx still says PostgreSQL/Prisma; the decision is MongoDB/Mongoose.
 
 ## Plan (order)
 
@@ -43,10 +45,10 @@ pnpm 9 + Turborepo; Next.js 16 App Router, React 19; Clerk v6 auth (`proxy.ts` m
 2. **Pilot gate (blocks any real child data)**: browser pass at 360px, dark mode and print; real sms.net.bd test; backup restore test; PDPA legal review; set `BOOTSTRAP_EMAIL` in production.
 3. ~~Legacy CSS cleanup~~ done (`chore/legacy-css`); preflight is on but still needs the browser check (light and dark, 360px, print).
 4. **Done (no AI)**: routine PDFs, logo, question bank + paper composer + templates, exports (arrears, students, attendance, fee collection), private file storage. Public admission form built, off until the PDPA review. **Next: Pilot Release 0.1, no new modules.** Preview deploy on a Mongo replica set (all PDF routes, Bangla/Arabic), real sms.net.bd and S3 tests, backup restore, 360px/dark/print pass, PDPA review, one school on synthetic data. **After the pilot**: queue/health dashboard, file lifecycle, SMS `UNKNOWN` state, cashbook, then OCR/AI, hostel and Campus scope.
-5. **After the pilot gate: AI engine** (design below).
+5. **After the pilot gate: real AI provider and wider AI features** (skeleton already built, design below).
 6. **Later**: hostel, ranking, leader design studio (`docs/later-design-studio.md`), more messaging providers (`docs/messaging-providers.md`), portable profiles (`docs/later-portable-profiles.md`).
 
-## AI engine design (deferred)
+## AI engine design (skeleton built, fake provider only)
 
 Pipeline, same pattern as the SMS queue: action (permission) → AI service → scoped source load (no student names) → provider adapter → zod-validate output → deterministic checks → `AiDraft` (DRAFT, sources, model, cost) → human edit/approve → the normal service publishes → `AuditEvent`. Models (tenant-scoped): `AiJob`, `AiDraft`, `AiUsage`. Permissions `ai:use` and `ai:approve` separate; teachers draft inside their assignments only. Per-school monthly budget enforced with an atomic guarded `$inc`. Provider keys: a platform default plus school-supplied keys, encrypted like `MessagingChannel`. First feature: wording of weekly syllabus topics on top of `planSyllabus`. Other wedges: routine builder (solver is code), OCR import (validate with side-by-side view), question composer.
 
@@ -56,5 +58,5 @@ Pipeline, same pattern as the SMS queue: action (permission) → AI service → 
 - Bangla wording on SMS templates and PDF labels needs review by a school.
 - Hostel tracker is in the wedge list but out of first release (core has pure room rules, no model): decide before building.
 - Boys/girls branches: permissions are not branch-scoped. Sections model it for the pilot; real branch scope (unused `Campus`) is needed before a second branch shares one school.
-- Not built from the blueprint: Google Meet tab, library. Not built from the wedge list: OCR import, routine solver, AI engine.
+- Not built from the blueprint: Google Meet tab, library. Not built from the wedge list: OCR import, routine solver, a real AI provider.
 - Whether schools need Bangla digits on printed documents.

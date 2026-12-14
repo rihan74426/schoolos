@@ -19,7 +19,8 @@ import { quickActions } from "@/lib/home";
 import { getActiveMemberships } from "@/server/auth";
 import { getSetupProgress } from "@/server/setup";
 import { getTourState } from "@/server/tour";
-import { Tour, TourHelp } from "./tour";
+import { Tour, TourHelp, type TourLabels } from "./tour";
+import { tourText } from "@/lib/tour-text";
 import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
 
 export async function AdminShell({ children }: { children: ReactNode }) {
@@ -46,10 +47,11 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   if (role && can(role, "guardian:read")) redirect("/guardian");
   const groups = buildNav((permission) => role !== undefined && can(role, permission), (key) => messages[key as keyof typeof locales.en]);
   // Tour: only for staff with a school. Stops come from the same area list the menu uses, so they match what this role can open.
-  let tour: { stops: ReturnType<typeof tourStops>; state: Awaited<ReturnType<typeof getTourState>>; nextAction: { label: string; href: string } } | null = null;
+  let tour: { stops: Array<{ id: string; title: string; body: string }>; state: Awaited<ReturnType<typeof getTourState>>; nextAction: { label: string; href: string } } | null = null;
   if (activeMembership && role) {
     const allowed = (permission: string) => can(role, permission);
-    const stops = tourStops(role, groups.map((g) => g.id));
+    const m = messages as Record<string, string>;
+    const stops = tourStops(role, groups.map((g) => g.id)).map((s) => tourText(m, role, s as { id: string; title: string; body: string; note?: string }));
     const actor = { institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as Parameters<typeof getTourState>[0];
     const [state, setup] = await Promise.all([getTourState(actor), allowed("structure:write") ? getSetupProgress(activeMembership.institutionId) : Promise.resolve(null)]);
     const first = quickActions(allowed, 1)[0];
@@ -127,7 +129,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           ) : null}
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
           {groups.some((g) => g.id === "institution") ? <Link href="/admin/settings" className={`${linkClass} md:hidden`}>{messages.areaInstitution}</Link> : null}
-          {tour ? <TourHelp className={linkClass} /> : null}
+          {tour ? <TourHelp className={linkClass} label={messages.tourHelp} /> : null}
           <PwaRegister />
           <form action={setThemeAction}>
             <input type="hidden" name="theme" value={nextTheme} />
@@ -140,7 +142,13 @@ export async function AdminShell({ children }: { children: ReactNode }) {
         <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{activeMembership && role && can(role, "attendance:submit") ? <OfflineSync actorKey={String(activeMembership._id)} /> : null}{children}</main>
       </div>
       <MobileNav groups={groups} />
-      {tour ? <Tour stops={tour.stops} status={tour.state?.status ?? "NONE"} step={tour.state?.step ?? 0} nextAction={tour.nextAction} /> : null}
+      {tour ? <Tour labels={tourLabels(messages as Record<string, string>)} stops={tour.stops} status={tour.state?.status ?? "NONE"} step={tour.state?.step ?? 0} nextAction={tour.nextAction} /> : null}
     </div>
   );
 }
+
+const tourLabels = (m: Record<string, string>): TourLabels => ({
+  welcomeTitle: m.tourWelcomeTitle, welcomeBody: m.tourWelcomeBody, start: m.tourStart, later: m.tourLater, own: m.tourOwn,
+  back: m.tourBack, next: m.tourNext, finish: m.tourFinish, skip: m.tourSkip, pause: m.tourPause, close: m.tourClose,
+  stepOf: m.tourStepOf, progress: m.tourProgress, doneTitle: m.tourDoneTitle, doneNext: m.tourDoneNext, help: m.tourHelp,
+});

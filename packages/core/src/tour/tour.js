@@ -28,7 +28,8 @@ export function tourStops(role, availableAreas) {
   const have = new Set(availableAreas);
   return STOPS.filter((s) => s.id === 'home' || s.id === 'help' || have.has(s.id)).map((s) => {
     const note = ROLE_NOTES[role]?.[s.id];
-    return note ? { ...s, body: `${s.body} ${note}` } : s;
+    // `body` is the English text with the role line joined; `note` lets the web app translate the two parts separately.
+    return note ? { ...s, body: `${s.body} ${note}`, note } : s;
   });
 }
 

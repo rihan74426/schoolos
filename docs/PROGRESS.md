@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-14.
 
 ## Verification state (be honest)
 
@@ -29,7 +29,7 @@ Last updated: 2026-12-13.
 | Hifz | Sabaq/Sabqi/Manzil tracker, staff and guardian views |
 | Admissions | Staff-entered applications, status flow, atomic convert to student (one transaction) |
 | Public admission form | `/apply/<slug>`: off by default, consent, honeypot, signed token, per-IP and per-school limits, uniform responses |
-| Question papers | Composer (no AI), bn/en/ar, written and oral layouts, DRAFT→REVIEW→APPROVED, four-eyes approval (OWNER/ADMIN self-approval audited), content hash checked at print, question bank, templates |
+| Question papers | Composer (AI remake and rich text are separate rows below), bn/en/ar, written and oral layouts, DRAFT→REVIEW→APPROVED, four-eyes approval (OWNER/ADMIN self-approval audited), content hash checked at print, question bank, templates |
 | Exports | Arrears, student list, attendance, fee collection CSV (audited) |
 | Private files | `StoredFile` + S3-compatible storage (SigV4, no SDK), signed download, audited. No UI yet |
 | PWA | Manifest, generic icons, install button, service worker (hashed assets + offline page only, no school data cached) |
@@ -37,9 +37,12 @@ Last updated: 2026-12-13.
 | Production safety | Production refuses to run without Mongo transactions; `/api/health` returns 503 then |
 | Docs | MAP, PROJECT, PROGRESS, DOMAIN-RULES, RELEASE-CHECKLIST, GO-TO-MARKET, slim CLAUDE.md |
 
+| Navigation and Home | Six areas (Home, People, Academic, Finance, Communication, Institution), mobile tab per area, Home with needs-attention, do-next and collapsed setup checklist |
+| Settings and setup journey | Settings hub with category pages; `/admin/setup` seven-step journey with required vs optional steps |
 | AI syllabus drafts (skeleton) | Fake provider only. Chapter names and periods; `AiDraft` DRAFT→APPROVED/REJECTED, human edits then saves via `saveSyllabus`; `AiUsage` monthly request guard (`AI_MONTHLY_REQUEST_LIMIT`, default 50); `ai:use`/`ai:approve`; FAKE refused in production. Unverified: DB tests run in CI only. |
 | AI providers with fallback | OpenRouter first, then Gemini or any OpenAI-compatible host, in the order of `AI_PROVIDERS`; next provider on any failure. Free tiers are not zero retention, so exam-question remake needs a provider the owner has marked zero retention. Never run against a real provider: tests use a mocked `fetch`; model names and the zero-retention terms must be checked by the owner |
 | Product tour | Per-user first-login tour (`UserTour`, versioned), replayable from Help |
+| Tour in Bangla and Arabic | Tour panel, stop text and role notes in en, bn, ar (keys `tour*` in `packages/i18n`); a missing key falls back to English. Bangla and Arabic wording written by Claude, not yet read by a native speaker |
 | Brand mark | SchoolOS mark for product surfaces only (icons, sign-in, landing, social card); school documents use only the school logo |
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
@@ -47,7 +50,8 @@ Last updated: 2026-12-13.
 
 ## Branches
 
-All stack branches are merged into `main`. Open: `feat/guardian-composer` (PR #77, notice editor and this file). Delete merged remote branches on GitHub and require CI on `main` (owner task). Check the remote `main` before branching (`git ls-remote origin main`).
+Delete merged remote branches on GitHub and require CI on `main` (owner task). Check the remote `main` before branching (`git ls-remote origin main`).
+All feature branches through #99 are merged into `main`. Always target `main` with a PR; a PR stacked on another branch is lost when its base merges first.
 
 ## Known gaps
 
@@ -109,7 +113,10 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
-- 2026-12-14: real AI provider chain (OpenRouter, Gemini, compat) with fallback.
+- 2026-12-14: docs sync (this file, PROJECT stack and AI status).
+- 2026-12-13: offline attendance queue (#98); rich text in question papers (#97); typecheck fix (#99).
+- 2026-12-12: product tour, brand mark, AI question remake (suggest-only), navigation redesign, Home, settings split, setup journey (#80 to #96); CI test-scope fixes.
+
 - 2026-12-11: AI syllabus skeleton (`feat/ai-syllabus`): drafts only, fake provider, human approval, monthly guard.
 - 2026-12-11: guardian message editor (templates, SMS wording, preview, counter); PWA and logo in the app; Clerk 7 upgrade; landing page and `GO-TO-MARKET.md`; this file rewritten (stack table dropped, gaps grouped).
 - 2026-12-10: review rounds 1 to 3: atomic admission convert, production needs Mongo transactions, SMS lock tokens, queue isolation per school, fee reminder paging and rotation, tenant aggregate guards (`$merge`/`$out`/`$lookup`), upload audit after storage, paper four-eyes approval and content hash, PDF grapheme-safe fitting, `RELEASE-CHECKLIST.md`, CI test fixes.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { can } from "@schoolos/core";
 import { PageHeading } from "@/components/admin/page-heading";
+import { SettingsHashRedirect } from "@/components/admin/settings-hash-redirect";
 import { Card } from "@/components/ui/card";
 import { SETTINGS_CATEGORIES } from "@/lib/settings-areas";
 import { resolveActiveMembership } from "@/server/auth";
@@ -20,6 +21,7 @@ export default async function SettingsHubPage() {
   const cats = SETTINGS_CATEGORIES.filter((c) => c.slug !== "team" || can(actor.role, "staff:invite") || can(actor.role, "teaching:assign"));
   return (
     <>
+      <SettingsHashRedirect />
       <PageHeading title="Institution" description="Pick what you want to change. Each page is short and saves on its own." />
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {cats.map((c) => (

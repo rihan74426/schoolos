@@ -22,3 +22,17 @@ describe("settings categories", () => {
     }
   });
 });
+
+describe("old settings links", () => {
+  it("every old section id maps to the page that holds it", async () => {
+    const { SETTINGS_CATEGORIES, settingsLinkFor } = await import("@/lib/settings-areas");
+    for (const c of SETTINGS_CATEGORIES) for (const s of c.sections) {
+      expect(settingsLinkFor(`#${s}`)).toBe(`/admin/settings/${c.slug}#${s}`);
+      expect(settingsLinkFor(s)).toBe(`/admin/settings/${c.slug}#${s}`);
+    }
+  });
+  it("unknown or hostile hashes go nowhere", async () => {
+    const { settingsLinkFor } = await import("@/lib/settings-areas");
+    for (const h of ["", "#", "#nope", "#//evil.com", "#https://evil.com", "#years/../x", "#constructor", "#__proto__"]) expect(settingsLinkFor(h)).toBeNull();
+  });
+});

@@ -8,3 +8,13 @@ export const SETTINGS_CATEGORIES = [
 
 export type SettingsSlug = (typeof SETTINGS_CATEGORIES)[number]["slug"];
 export const findCategory = (slug: string) => SETTINGS_CATEGORIES.find((c) => c.slug === slug);
+
+/**
+ * Old links looked like /admin/settings#classes, from before Settings was split into pages.
+ * Maps a known section id to its new page. Anything else returns null, so a hash can never send someone elsewhere.
+ */
+export function settingsLinkFor(hash: string): string | null {
+  const id = hash.replace(/^#/, "");
+  const cat = SETTINGS_CATEGORIES.find((c) => (c.sections as readonly string[]).includes(id));
+  return cat ? `/admin/settings/${cat.slug}#${id}` : null;
+}

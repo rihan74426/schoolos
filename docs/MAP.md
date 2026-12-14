@@ -41,6 +41,8 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Admissions (lite) | `admissions` | Application | `admissions.ts` | `/admin/admissions` |
 | Attendance | `attendance` | AttendanceSession | `attendance.ts` | `/admin/academics/attendance` |
 
+Tour text: stops from `packages/core/src/tour/tour.js`, translated by `apps/web/lib/tour-text.ts` from `tour*` keys in `packages/i18n/src/index.js`, labels passed to `components/admin/tour.tsx` by `admin-shell.tsx`. A new stop or role note needs its keys in all three languages (`tests/tour-text.test.ts` enforces it).
+
 Offline attendance: queue logic `packages/core/src/attendance/offline-queue.js`, browser storage `apps/web/lib/offline-attendance.ts`, sender `components/admin/offline-sync.tsx` (mounted in `admin-shell.tsx`), roster fallback in `roster-client.tsx`.
 | Timetable | `timetable` | TimetableSlot | `timetable.ts`, `routine-documents.ts`, `pdf/routines.ts` | `/admin/academics/schedule` (+ `class-pdf`, `teacher-pdf`, `department-pdf`) |
 | Syllabus, books | `syllabus` | Syllabus, Book | `syllabus.ts` | `/admin/academics/syllabus` |

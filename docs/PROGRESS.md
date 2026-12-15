@@ -48,6 +48,7 @@ Last updated: 2026-12-14.
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
 | Guardian portal in Bangla and Arabic | Guardian home and child pages follow the school default language (`schoolos-locale` cookie, `g*` keys in `packages/i18n`); statuses, ratings, weekdays, fees, results and the SMS toggle message are translated; Arabic arrow flips in RTL. Wording written by Claude, needs a native read; not seen in a browser (needs a signed-in guardian) |
+| New applications tile | Home shows APPLIED applications to roles with `admissions:write`, as a needs-attention item when above zero |
 | SMS uncertain state | Unknown-outcome sends become `UNCERTAIN`, shown in the delivery log with Send again / Do not send (audited, guarded once); the Home tile counts failed and uncertain |
 
 ## Branches
@@ -69,7 +70,7 @@ All feature branches through #99 are merged into `main`. Always target `main` wi
 - Nothing uses private files yet. `files.test.ts` mocks fetch; the signer is checked against the AWS vector, never a real bucket (needs `STORAGE_*` env, then one upload and download). No virus scan, orphan sweep, per-purpose reader roles, quota, or lifecycle states.
 
 **Public admission form**
-- No documents or photos, no CAPTCHA (add Turnstile if abused), no applicant SMS, no staff alert for new applications. `public-admission.test.ts` is CI only. Do not enable for a real school before the PDPA review.
+- No documents or photos, no CAPTCHA (add Turnstile if abused), no applicant SMS. Staff see new applications as a Home tile ("New applications", APPLIED only, links to the filtered list); there is no SMS or email push to staff. `public-admission.test.ts` is CI only. Do not enable for a real school before the PDPA review.
 
 **Messaging**
 - Notices: no scheduling, no saved school templates, no per-guardian fields (child's name), SMS is plain text. Notices page has no rich text yet.
@@ -118,6 +119,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 ## Changelog
 
 - 2026-12-15: guardian portal in Bangla and Arabic.
+- 2026-12-15: Home tile for new admission applications.
 - 2026-12-15: SMS `UNCERTAIN` state instead of automatic resend after an unknown outcome.
 - 2026-12-15: silence the Turbopack whole-project tracing warning at the PDF font lookup.
 - 2026-12-14: docs sync (this file, PROJECT stack and AI status).

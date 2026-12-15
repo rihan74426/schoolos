@@ -1,12 +1,19 @@
 import "server-only";
 import { can } from "@schoolos/core";
-import { MarkSheet, NotificationJob } from "@schoolos/db";
+import { Application, MarkSheet, NotificationJob } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { sectionsMissingAttendance } from "./attendance";
 import { todayInDhaka } from "./dates";
 import { collectionSummary } from "./invoices";
 
 export type Kpi = { key: string; label: string; value: string; hint: string; href: string; tone: "ok" | "warn" | "err" | "brand" };
+
+/** New applications nobody has looked at yet (public form or staff entered). Counts APPLIED only: once staff shortlist or decide, it leaves the tile. */
+export async function admissionsTile(actor: Actor): Promise<Kpi | null> {
+  if (!can(actor.role, "admissions:write")) return null;
+  const n = await Application.countDocuments({ institutionId: actor.institutionId, status: "APPLIED" });
+  return { key: "applications", label: "New applications", value: String(n), hint: n ? "Waiting for a first look" : "No new applications", href: "/admin/admissions?status=APPLIED", tone: n ? "warn" : "ok" };
+}
 
 /** Role-aware headline numbers. Each tile appears only if the role may open the page behind it. */
 export async function getKpis(actor: Actor): Promise<Kpi[]> {
@@ -20,6 +27,7 @@ export async function getKpis(actor: Actor): Promise<Kpi[]> {
       tone: missing.length ? "warn" : "ok",
     } as Kpi)));
   }
+  tiles.push(admissionsTile(actor));
   if (can(role, "fees:read")) {
     tiles.push(collectionSummary(actor).then((s) => ({
       key: "overdue", label: "Overdue invoices", value: String(s.overdueCount), hint: s.overdueCount ? "Follow up with guardians" : "Nothing overdue",

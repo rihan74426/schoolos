@@ -23,10 +23,11 @@ function fontBytes(rel: string): Buffer {
   const hit = fontCache.get(rel);
   if (hit) return hit;
   // Next runs from apps/web locally; a monorepo deploy may start one or two levels higher.
-  for (const base of [process.cwd(), path.join(process.cwd(), "apps/web"), path.join(process.cwd(), "..")]) {
-    const file = path.join(base, "node_modules", rel);
+  // The fonts are listed in next.config.mjs (outputFileTracingIncludes), so the bundler must not also trace the whole project for these lookups.
+  for (const base of [process.cwd(), path.join(/*turbopackIgnore: true*/ process.cwd(), "apps/web"), path.join(/*turbopackIgnore: true*/ process.cwd(), "..")]) {
+    const file = path.join(/*turbopackIgnore: true*/ base, "node_modules", rel);
     if (fs.existsSync(file)) {
-      const bytes = fs.readFileSync(file);
+      const bytes = fs.readFileSync(/*turbopackIgnore: true*/ file);
       fontCache.set(rel, bytes);
       return bytes;
     }

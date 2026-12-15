@@ -47,6 +47,7 @@ Last updated: 2026-12-14.
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
+| Language switch | EN / বাং / عر buttons in the admin header and the guardian header; the choice is a per-browser cookie (`schoolos-locale-pref`, 1 year) that beats the school default; Arabic flips the page to RTL. Not tied to the account, so a new browser starts at the school default |
 | Guardian portal in Bangla and Arabic | Guardian home and child pages follow the school default language (`schoolos-locale` cookie, `g*` keys in `packages/i18n`); statuses, ratings, weekdays, fees, results and the SMS toggle message are translated; Arabic arrow flips in RTL. Wording written by Claude, needs a native read; not seen in a browser (needs a signed-in guardian) |
 | New applications tile | Home shows APPLIED applications to roles with `admissions:write`, as a needs-attention item when above zero |
 | SMS uncertain state | Unknown-outcome sends become `UNCERTAIN`, shown in the delivery log with Send again / Do not send (audited, guarded once); the Home tile counts failed and uncertain |
@@ -118,6 +119,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-15: language switch for staff and guardians.
 - 2026-12-15: guardian portal in Bangla and Arabic.
 - 2026-12-15: Home tile for new admission applications.
 - 2026-12-15: SMS `UNCERTAIN` state instead of automatic resend after an unknown outcome.

@@ -1,10 +1,14 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { locales } from "@schoolos/i18n";
+import { pickLocale, type Locale } from "./locale-pick";
 
-/** Language strings for this visitor. The cookie is set from the school's default language; anything unknown falls back to English. */
+export async function getLocale(): Promise<Locale> {
+  const store = await cookies();
+  return pickLocale((name) => store.get(name)?.value);
+}
+
+/** Language strings for this visitor (own choice, else the school default, else English). */
 export async function getMessages(): Promise<Record<string, string>> {
-  const requested = (await cookies()).get("schoolos-locale")?.value;
-  const key = requested && Object.prototype.hasOwnProperty.call(locales, requested) ? (requested as keyof typeof locales) : "en";
-  return locales[key] as Record<string, string>;
+  return locales[await getLocale()] as Record<string, string>;
 }

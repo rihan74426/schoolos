@@ -21,6 +21,8 @@ import { getSetupProgress } from "@/server/setup";
 import { getTourState } from "@/server/tour";
 import { Tour, TourHelp, type TourLabels } from "./tour";
 import { tourText } from "@/lib/tour-text";
+import { pickLocale } from "@/lib/locale-pick";
+import { LanguageSwitch } from "@/components/language-switch";
 import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
 
 export async function AdminShell({ children }: { children: ReactNode }) {
@@ -28,12 +30,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   const memberships = userId ? await getActiveMemberships(userId) : [];
   const cookieStore = await cookies();
   const activeSchoolId = cookieStore.get("active-school")?.value;
-  const requestedLocale = cookieStore.get("schoolos-locale")?.value;
-  const locale =
-    requestedLocale &&
-    Object.prototype.hasOwnProperty.call(locales, requestedLocale)
-      ? (requestedLocale as keyof typeof locales)
-      : "en";
+  const locale = pickLocale((name) => cookieStore.get(name)?.value);
   const messages = locales[locale];
   const themeCookie = cookieStore.get("schoolos-theme")?.value;
   const theme = themeCookie === "light" || themeCookie === "dark" ? themeCookie : "system";
@@ -130,6 +127,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
           {groups.some((g) => g.id === "institution") ? <Link href="/admin/settings" className={`${linkClass} md:hidden`}>{messages.areaInstitution}</Link> : null}
           {tour ? <TourHelp className={linkClass} label={messages.tourHelp} /> : null}
+          <LanguageSwitch current={locale} label={messages.language} />
           <PwaRegister />
           <form action={setThemeAction}>
             <input type="hidden" name="theme" value={nextTheme} />

@@ -119,6 +119,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-15: browser-tab icon (`app/icon.png`) is transparent; the iPhone home-screen icon and the installed-app icon stay on white on purpose (iOS fills transparency with black).
 - 2026-12-15: signed-in visitors on the landing page get "Open dashboard"; sign-in and sign-up send people to /admin/dashboard (fixes the loop back to the landing page).
 - 2026-12-15: language switch for staff and guardians.
 - 2026-12-15: guardian portal in Bangla and Arabic.

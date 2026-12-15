@@ -326,3 +326,205 @@ Track only useful, privacy-conscious events: tour started, step completed, tour 
 ### Implementation order
 
 Build the tour after the navigation information architecture is stable. Otherwise the tour will teach users a navigation structure that is about to change. Implement the tour engine as reusable steps with role-specific content, then add the seven stops and test them with new users.
+
+
+---
+
+## Next working plan: focused tour, staff tasks, navigation, localization and speed
+
+Status: planned work only. No feature implementation or performance improvement is claimed by this section. Work through the phases in order, keeping each phase independently reviewable and tested. Do not start several large redesigns in parallel.
+
+### UX-6: Rebuild the product tour as an anchored spotlight
+
+The existing tour panel is fixed to a screen corner and its current highlight behavior marks navigation groups. That is not the intended guided experience. Replace it with a target-aware spotlight tour.
+
+Interaction model:
+
+- Each step must identify a real, visible element on the current page using a stable tour target.
+- Scroll the target into view before presenting the step. Wait for layout movement to settle before measuring its position.
+- Dim the surrounding interface and cut a clear spotlight around the target. Give the target a strong but calm outline, surface elevation and contrast so the user's eye lands there immediately.
+- Position the explanation panel directly above the highlighted target, close enough that the relationship is unmistakable. Keep the panel anchored to the target as the viewport changes.
+- If there is genuinely insufficient room above the target, use the nearest usable position beside or below it. Do not send the explanation to the opposite corner of the screen.
+- The panel should explain the specific control or area, what it is for, and the next safe action. Use a short title, concise description and one optional example.
+- Use a restrained focus treatment rather than scaling the target with CSS transforms that could misalign layout, intercept clicks or create visual instability.
+- Provide Back, Next, Skip, Pause and Finish. Do not require the user to click a highlighted control to advance unless a step explicitly teaches that interaction and offers a safe, reversible demo.
+- Recalculate target position on resize, scroll, zoom and responsive layout changes. If a target is absent or hidden by role permissions, skip it safely or use a role-appropriate alternative.
+- On mobile, use a compact anchored panel or bottom sheet that keeps the target visible and does not cover the control being explained.
+- Preserve keyboard operation, focus restoration, Escape behavior, screen-reader announcements, reduced-motion preferences and 200% zoom support.
+- Avoid fake magnification, flashing, pulsing, auto-clicking or any tour step that mutates real school data.
+
+Acceptance checks: every step points to the correct live element; the explanation appears adjacent and preferably above it; no panel is clipped at viewport edges; the overlay works on desktop, tablet and 360px mobile; keyboard and screen-reader tests pass; no action is performed without the user's explicit input.
+
+### UX-7: Build a daily Task Center for founders and administrators
+
+Create a dedicated **Tasks** area for institution owners/founders and authorized administrators. It should make today's work visible without turning the dashboard into another crowded wall of cards.
+
+Administrator view:
+
+- Show today's tasks first, with overdue and upcoming tasks clearly separated.
+- Include a clear **Create task** action.
+- Each task has a plain-language title, description, due date/time, priority, optional category, creator and relevant institution context.
+- Show task state explicitly: Open, Awaiting acceptance, Accepted, In progress, Completed, Declined, Cancelled or Overdue (overdue may be a derived indicator).
+- Provide a staff availability list with each staff member's name, role/designation, active status and declared availability. Do not equate an online session with actual availability. If no availability data exists, show **Availability not set**, not a guessed status.
+- Allow an authorized founder/administrator to select a staff member and send a task invitation from the same Task Center.
+- Show pending invitations separately from accepted work. Allow an administrator to withdraw or reassign an invitation, with an audit trail.
+- Provide useful filters: Today, Upcoming, Overdue, Unassigned, Awaiting acceptance, In progress and Completed.
+- Keep task creation short. Put optional details behind an expandable section.
+
+Staff view:
+
+- Show tasks addressed to the signed-in staff member, with due date, priority, context and clear accept/decline actions.
+- A staff member must explicitly accept before the task becomes their accepted assignment.
+- On acceptance, show the task in **My tasks** and allow status changes to In progress and Completed, subject to permissions.
+- If declined, return the task to the unassigned pool and notify the task creator/authorized administrators. Optionally ask for a short reason, but do not force a long explanation.
+- Staff must not see other staff members' private task details unless their role permits it.
+
+Assignment semantics (important):
+
+- A task with no accepted owner remains **Unassigned**.
+- Sending an invitation creates an **Awaiting acceptance** offer with an invitee, but does not set the accepted assignee.
+- Only an explicit acceptance sets the accepted assignee and changes the state to **Accepted**.
+- A declined, withdrawn or expired offer returns the task to **Unassigned**, ready for another invitation.
+- Keep the offer/invitation history separate from the accepted assignee field so the system never reports a task as owned before acceptance.
+- Prevent two staff members from accepting the same task concurrently. Use an atomic conditional update/transaction and return a clear conflict message to the second attempt.
+- Record creation, invitation, acceptance, decline, reassignment, status changes and completion in an audit history.
+
+Suggested task lifecycle:
+
+1. **Unassigned** — created and available to be assigned.
+2. **Awaiting acceptance** — invitation sent; accepted assignee remains empty.
+3. **Accepted** — staff member accepted; accepted assignee is now set.
+4. **In progress** — accepted staff member started work.
+5. **Completed** — work finished.
+6. **Declined / Withdrawn / Expired** — invitation ended; task returns to Unassigned unless cancelled.
+
+Before implementation, inspect the existing membership, staff-profile, role-permission, notification and audit models. Reuse those sources of truth. Do not create a second staff directory or duplicate staff identity. Enforce institution/tenant isolation and role permissions on the server for every read and mutation, not just by hiding buttons in the UI. Define whether founders are represented by the existing OWNER role or require a distinct permission; do not invent a new role if the current permission model can express the capability safely.
+
+Initial release should support task creation, staff invitation, acceptance/decline, reassignment, status changes, due dates, notifications and audit history. Defer recurring tasks, comments, attachments, complex dependencies, time tracking and workload scoring until the basic workflow is proven.
+
+### UX-8: Thorough sidebar and navigation audit
+
+Audit the complete navigation system before changing its visual design. Review desktop, tablet, mobile, keyboard-only, RTL and role-filtered states.
+
+Inspect and resolve:
+
+- Incorrect, missing, duplicate or misleading destinations and labels.
+- Active-route matching, including nested routes and routes whose prefixes overlap.
+- Whether all roles see the right destinations and no unauthorized destination leaks through the UI.
+- Desktop width, scrolling, long labels, collapsed/expanded behavior and institution identity placement.
+- Tablet breakpoints and whether icon-only or compressed navigation hides discoverability.
+- Mobile tab count, sheet contents, safe-area spacing, scroll behavior, focus return and current-page indication.
+- Sidebar/header overlap, sticky positioning, content width, z-index, browser zoom and small laptop viewports.
+- Light/dark contrast, hover, focus, active, disabled and high-contrast states.
+- Bangla labels, Arabic labels, RTL direction, mixed-direction text and long institution names.
+- Consistency between desktop sidebar, mobile navigation, breadcrumbs, page headings and tour targets.
+
+Deliver a route/role matrix and a breakpoint test checklist. Fix navigation logic and accessibility before polishing animation or decoration. Do not hide important destinations merely to make the sidebar look shorter.
+
+### UX-9: Translation completeness across the application
+
+The current translation package exists, but several dashboard and shell strings are authored directly in English, and tour text can silently fall back to English. This must become a systematic localization pass, not a few isolated label replacements.
+
+- Audit every user-visible string in the dashboard, sidebar, header, link-style actions, buttons, empty states, errors, forms, dialogs, tables, notifications and tour.
+- Move visible copy into the existing i18n message dictionaries and use the established locale selection mechanism.
+- Complete English, Bangla and Arabic values for every key used by each route.
+- Replace silent English fallback for required production keys with a development/test warning and a visible, intentional fallback policy. Do not ship blank labels or unexplained English fragments in a translated interface.
+- Add automated checks for missing keys, unused keys where practical, interpolation placeholders and locale parity.
+- Check pluralization, dates, numbers, currency, punctuation and text expansion.
+- Verify Arabic RTL behavior for icons, chevrons, alignment, form controls and mixed Latin/Bangla/Arabic strings.
+- Include link-style buttons and header actions in the audit; a link that looks like a button must have the same translated label and accessible name as its destination/action.
+- Keep server and client locale selection consistent to avoid hydration mismatches or a page that changes language after loading.
+
+Definition of done: no unexplained untranslated English text remains in Bangla or Arabic views across the audited routes; all interactive controls have localized accessible names; automated locale parity tests pass.
+
+### UX-10: Light-mode and design-token correction
+
+Treat light mode as a functional theme, not merely a palette swap.
+
+- Reproduce the reported problems in an actual browser and identify whether each issue comes from tokens, hard-coded utility classes, native browser controls, third-party components or incorrect theme selection.
+- Review the root `color-scheme` declaration and ensure it matches the selected theme, including forced light/dark modes and system preference.
+- Audit every shared surface, text, border, muted text, sidebar, input, select, dialog, popover, badge, table, disabled state and focus ring.
+- Remove hard-coded dark-only or light-only colors from shared components where they conflict with theme tokens.
+- Check contrast for normal text, muted text, placeholder text, icons and focus indicators.
+- Test theme switching without a flash, hydration mismatch or stale theme cookie.
+- Verify print styles independently; print should remain legible and should not inherit a dark application canvas.
+
+Definition of done: light and dark themes are both readable and consistent across the audited pages, controls and states, with no invisible text or low-contrast interactive elements.
+
+### UX-11: Link and button consistency
+
+Audit every navigation link, button-looking link and action button. Make semantics and appearance agree.
+
+- Use links for navigation and buttons for actions that mutate state or submit forms.
+- Standardize primary, secondary, quiet/link, destructive and icon-only treatments.
+- Ensure link-style actions remain visibly identifiable and have hover, focus, active and disabled states where applicable.
+- Give icon-only controls accessible names and tooltips where useful.
+- Check minimum touch targets, focus visibility, visited/contrast behavior and RTL spacing.
+- Prevent nested links/buttons and accidental form submission.
+- Ensure loading, pending, success and error states are explicit and prevent duplicate submissions where necessary.
+- Review the shared button component and all local one-off link classes; consolidate only after checking existing route behavior.
+
+### UX-12: Dashboard redesign and localization
+
+After navigation and shared controls are stable, make the dashboard the daily command center.
+
+- Show institution, academic year and current role clearly.
+- Prioritize actionable attention items and today's work.
+- Add a role-aware Task Center summary for founders/administrators and a **My tasks** summary for staff.
+- Keep setup progress compact and only prominent while setup is incomplete.
+- Remove duplicate module directories and redundant KPI cards.
+- Provide useful empty states, clear dates and direct actions.
+- Load only the data required for the current role and visible dashboard sections.
+- Localize every title, description, hint, status, action and empty state.
+- Do not expose finance, admissions or student data to roles without permission.
+
+### PERF-1: Measure performance before optimizing
+
+The reported slowness needs a reproducible baseline. Do not start by adding caching everywhere; stale school data and cross-tenant cache mistakes are not performance improvements.
+
+Measure on a representative low/mid-range device and realistic network:
+
+- Cold and warm navigation to dashboard and the most-used admin routes.
+- Server response time and database query duration/count.
+- Largest Contentful Paint, Interaction to Next Paint, Cumulative Layout Shift and total JavaScript transferred.
+- Client hydration and long tasks.
+- Image/font loading and layout shifts.
+- Time spent in authentication, membership lookup, setup progress and dashboard KPI queries.
+- Slow routes and expensive MongoDB queries, including missing or ineffective indexes.
+
+Record baseline numbers and the exact environment before changing code.
+
+### PERF-2: Optimize verified bottlenecks one at a time
+
+Prioritize measured causes:
+
+1. Remove duplicate or unnecessary database round trips; parallelize independent reads where safe.
+2. Select only required MongoDB fields and use lean reads for read-only queries.
+3. Add or adjust indexes only after examining query patterns and explain plans.
+4. Avoid repeating membership, institution, setup and permission lookups within the same request.
+5. Split heavy client components and defer non-critical UI only where it improves real loading/interaction metrics.
+6. Optimize images, fonts and route-level JavaScript; avoid loading large assets on every page.
+7. Add caching only for data with a documented freshness and tenant/role-safe cache key. Never cache private institution data across tenants.
+8. Review expensive dashboard aggregation and avoid querying data for hidden or unauthorized widgets.
+9. Check loading states and skeletons so perceived speed improves without pretending data is ready.
+
+After each change, rerun the same baseline tests and compare the numbers. Keep or revert changes based on evidence.
+
+### Delivery order and working rules
+
+Work through this sequence, with a separate small PR or reviewable commit for each phase:
+
+1. **Audit and reproduce:** sidebar/navigation, light mode, untranslated dashboard/shell strings, link/button inconsistencies and slow routes. Record screenshots, routes, roles and baseline performance.
+2. **Sidebar and shared shell:** fix navigation correctness, responsive behavior, active states and accessibility.
+3. **Localization foundation:** complete the shared shell and dashboard translations; add missing-key tests.
+4. **Light mode and shared controls:** correct theme tokens, native controls, links and buttons.
+5. **Dashboard:** simplify daily priorities and integrate role-aware task summaries.
+6. **Task Center data model and permissions:** define task lifecycle, tenant boundaries, concurrency-safe acceptance and audit events before building the UI.
+7. **Task Center workflows:** founder/admin creation and invitations, staff availability, acceptance/decline, reassignment and staff My Tasks.
+8. **Anchored tour:** build after navigation and dashboard targets are stable; teach the real interface, not a temporary layout.
+9. **Performance optimization:** address the bottlenecks measured in phase 1 and verify every improvement.
+10. **End-to-end validation:** test owner/founder, administrator, teacher, finance staff and guardian experiences; desktop/tablet/mobile; light/dark; English/Bangla/Arabic/RTL; keyboard/screen reader; permission-denied and tenant-isolation cases.
+
+Each phase must include typecheck, lint, relevant unit/integration tests and a manual browser check. For task workflows, test duplicate acceptance, declined invitations, reassignment, expired invitations, unauthorized access, cross-institution IDs and audit history. For the tour, test missing targets and responsive repositioning. For performance, include before/after measurements.
+
+Do not mark a phase complete because the code compiles. Record what was actually tested, what remains unverified and any known limitations. Preserve the existing release-verification gates.

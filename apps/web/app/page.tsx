@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { auth } from "@clerk/nextjs/server";
 import { BrandLockup } from "@/components/brand-mark";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
@@ -19,8 +20,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const saved = (await cookies()).get("schoolos-locale")?.value;
   const l: LandingLang = lang === "bn" || lang === "en" ? lang : saved === "bn" ? "bn" : "en";
   const t = landingCopy[l];
+  // Signed-in visitors get a way into the app. Clerk sends them back here from /sign-in, so a plain "Sign in" button would look broken.
+  const { userId } = await auth();
   const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
-  const pilotHref = contact ? `mailto:${contact}?subject=SchoolOS%20pilot` : "/sign-in";
+  const pilotHref = contact ? `mailto:${contact}?subject=SchoolOS%20pilot` : userId ? "/admin/dashboard" : "/sign-in";
 
   return (
     <main className="min-h-dvh bg-bg text-fg" lang={l}>
@@ -30,7 +33,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <Link href="/?lang=en" aria-current={l === "en" ? "true" : undefined} className={l === "en" ? "font-bold text-brand" : "text-fg-muted"}>English</Link>
           <span aria-hidden="true" className="text-line-strong">|</span>
           <Link href="/?lang=bn" aria-current={l === "bn" ? "true" : undefined} className={l === "bn" ? "font-bold text-brand" : "text-fg-muted"}>বাংলা</Link>
-          <Link href="/sign-in" className={buttonVariants({ variant: "secondary", size: "sm", className: "ms-2" })}>{t.signIn}</Link>
+          <Link href={userId ? "/admin/dashboard" : "/sign-in"} className={buttonVariants({ variant: userId ? "primary" : "secondary", size: "sm", className: "ms-2" })}>{userId ? t.openApp : t.signIn}</Link>
         </nav>
       </header>
 

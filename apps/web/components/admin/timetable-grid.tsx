@@ -5,15 +5,15 @@ type Slot = { weekday: number; period: number; subject: string; teacher?: string
 type Shape = { weekdays: number[]; periods: number };
 
 /** Read-only weekly grid: rows = periods, columns = school days. Server component, utilities only. */
-export function TimetableGrid({ shape, slots }: { shape: Shape; slots: Slot[] }) {
+export function TimetableGrid({ shape, slots, labels }: { shape: Shape; slots: Slot[]; labels?: { period: string; weekdays: string[] } }) {
   const byKey = new Map(slots.map((s) => [`${s.weekday}:${s.period}`, s]));
   return (
     <div className={tableWrap}>
       <table className={dataTable}>
         <thead>
           <tr>
-            <th scope="col">Period</th>
-            {shape.weekdays.map((d) => <th scope="col" key={d}>{WEEKDAY_NAMES[d]}</th>)}
+            <th scope="col">{labels?.period ?? "Period"}</th>
+            {shape.weekdays.map((d) => <th scope="col" key={d}>{labels?.weekdays[d] ?? WEEKDAY_NAMES[d]}</th>)}
           </tr>
         </thead>
         <tbody>

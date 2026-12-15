@@ -4,36 +4,39 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { requireGuardian } from "@/server/auth";
+import { getMessages } from "@/lib/locale";
+import { fill } from "@/lib/tour-text";
 import { getMySmsConsent, listMyChildren, listMyNotices } from "@/server/guardian";
 import { ActionForm } from "@/components/admin/action-form";
 import { setMySmsConsentAction } from "./actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "My children" };
+export async function generateMetadata() { return { title: (await getMessages()).gTitle }; }
 
 export default async function GuardianHome() {
   await connectDb();
   const actor = await requireGuardian();
+  const m = await getMessages();
   const [{ guardianName, children }, sms, notices] = await Promise.all([listMyChildren(actor), getMySmsConsent(actor), listMyNotices(actor)]);
   return (
     <main className="mx-auto grid max-w-2xl gap-4 p-4 md:p-8">
-      <h1 className="m-0 text-xl font-bold">{guardianName ? `Welcome, ${guardianName}` : "Welcome"}</h1>
+      <h1 className="m-0 text-xl font-bold">{guardianName ? fill(m.gWelcomeName, { name: guardianName }) : m.gWelcome}</h1>
       {children.length === 0 ? (
-        <EmptyState title="No children linked yet">Ask the school office to link your child to your account.</EmptyState>
+        <EmptyState title={m.gNoChildrenTitle}>{m.gNoChildrenBody}</EmptyState>
       ) : (
         children.map((c) => (
           <Card key={c.id}>
             <h2 className="m-0 text-base font-semibold"><Link href={`/guardian/${c.id}`} className="text-brand">{c.name}</Link></h2>
             <p className="m-0 text-sm text-fg-muted">
-              {c.section} · ID {c.number}{c.relationship ? ` · ${c.relationship}` : ""}
+              {fill(m.gIdLine, { section: c.section, number: c.number })}{c.relationship ? fill(m.gRelLine, { relationship: c.relationship }) : ""}
             </p>
-            {c.status !== "ACTIVE" ? <Badge>{c.status.toLowerCase()}</Badge> : null}
+            {c.status !== "ACTIVE" ? <Badge>{m[`gStatus_${c.status}`] ?? c.status.toLowerCase()}</Badge> : null}
           </Card>
         ))
       )}
       {notices.length ? (
         <Card>
-          <h2 className="m-0 text-base font-semibold">School notices</h2>
+          <h2 className="m-0 text-base font-semibold">{m.gNotices}</h2>
           <div className="grid gap-3">
             {notices.map((n) => (
               <div key={n.id}>
@@ -47,13 +50,13 @@ export default async function GuardianHome() {
       ) : null}
       {sms ? (
         <Card>
-          <h2 className="m-0 text-base font-semibold">SMS alerts</h2>
+          <h2 className="m-0 text-base font-semibold">{m.gSms}</h2>
           <p className="m-0 mb-3 text-sm text-fg-muted">
-            {sms.sms ? "On: the school may text you about absences." : "Off: the school will not text you."}
-            {!sms.hasPhone ? " No mobile number on file; ask the school office." : ""}
+            {sms.sms ? m.gSmsOn : m.gSmsOff}
+            {!sms.hasPhone ? m.gNoPhone : ""}
           </p>
           {sms.sms || sms.hasPhone ? (
-            <ActionForm action={setMySmsConsentAction} submitLabel={sms.sms ? "Turn off" : "Turn on SMS alerts"}>
+            <ActionForm action={setMySmsConsentAction} submitLabel={sms.sms ? m.gSmsTurnOff : m.gSmsTurnOn}>
               <input type="hidden" name="sms" value={sms.sms ? "false" : "true"} />
             </ActionForm>
           ) : null}

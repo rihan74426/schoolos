@@ -1,7 +1,7 @@
 export type LandingLang = "en" | "bn";
 
 type Copy = {
-  badge: string; title: string; lead: string; ctaPrimary: string; ctaSecondary: string; signIn: string;
+  badge: string; title: string; lead: string; ctaPrimary: string; ctaSecondary: string; signIn: string; openApp: string;
   painTitle: string; pains: Array<[string, string]>;
   howTitle: string; howLead: string; steps: Array<[string, string, string]>;
   flowTitle: string; flowLead: string; flow: string[]; roles: Array<[string, string]>;
@@ -15,7 +15,7 @@ export const landingCopy: Record<LandingLang, Copy> = {
     badge: "Pilot stage · built for Bangladeshi schools and madrasas",
     title: "Run your whole school from one calm place.",
     lead: "Attendance, fees, exams and parent messages in one system. Your rules, your records, and nothing is changed without a trace.",
-    ctaPrimary: "See how it works", ctaSecondary: "Run a pilot at your school", signIn: "Sign in",
+    ctaPrimary: "See how it works", ctaSecondary: "Run a pilot at your school", signIn: "Sign in", openApp: "Open dashboard",
     painTitle: "What goes wrong with paper and scattered tools",
     pains: [
       ["Records get lost or quietly changed", "Registers fade, marks are overwritten, and nobody can say who changed what."],
@@ -54,7 +54,7 @@ export const landingCopy: Record<LandingLang, Copy> = {
     badge: "পাইলট পর্যায় · বাংলাদেশের স্কুল ও মাদ্রাসার জন্য তৈরি",
     title: "পুরো প্রতিষ্ঠান চলুক এক জায়গা থেকে, নিশ্চিন্তে।",
     lead: "উপস্থিতি, ফি, পরীক্ষা আর অভিভাবকদের বার্তা, সবই এক সিস্টেমে। নিয়ম আপনার, তথ্য আপনার, আর কোনো পরিবর্তন প্রমাণ ছাড়া হয় না।",
-    ctaPrimary: "কীভাবে কাজ করে দেখুন", ctaSecondary: "আপনার প্রতিষ্ঠানে পাইলট চালান", signIn: "সাইন ইন",
+    ctaPrimary: "কীভাবে কাজ করে দেখুন", ctaSecondary: "আপনার প্রতিষ্ঠানে পাইলট চালান", signIn: "সাইন ইন", openApp: "ড্যাশবোর্ড খুলুন",
     painTitle: "খাতা আর ছড়ানো টুলে যা সমস্যা হয়",
     pains: [
       ["তথ্য হারায় বা চুপচাপ বদলে যায়", "খাতা নষ্ট হয়, নম্বর কাটাকুটি হয়, কে কী বদলেছে কেউ বলতে পারে না।"],

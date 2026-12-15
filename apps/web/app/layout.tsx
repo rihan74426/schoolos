@@ -2,6 +2,7 @@ import "./tokens.css";
 import "./tailwind.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { cookies } from "next/headers";
+import { pickLocale } from "@/lib/locale-pick";
 import type { ReactNode } from "react";
 import type { Viewport } from "next";
 import { Hind_Siliguri, Josefin_Sans, Noto_Kufi_Arabic } from "next/font/google";
@@ -33,14 +34,10 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const requestedLocale = (await cookies()).get("schoolos-locale")?.value;
-  const locale =
-    requestedLocale &&
-    Object.prototype.hasOwnProperty.call(locales, requestedLocale)
-      ? (requestedLocale as keyof typeof locales)
-      : "en";
+  const cookieStore = await cookies();
+  const locale = pickLocale((name) => cookieStore.get(name)?.value);
 
-  const themeCookie = (await cookies()).get("schoolos-theme")?.value;
+  const themeCookie = cookieStore.get("schoolos-theme")?.value;
   const theme = themeCookie === "light" || themeCookie === "dark" ? themeCookie : undefined;
 
   return (

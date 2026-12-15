@@ -47,6 +47,7 @@ Last updated: 2026-12-14.
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
+| Guardian portal in Bangla and Arabic | Guardian home and child pages follow the school default language (`schoolos-locale` cookie, `g*` keys in `packages/i18n`); statuses, ratings, weekdays, fees, results and the SMS toggle message are translated; Arabic arrow flips in RTL. Wording written by Claude, needs a native read; not seen in a browser (needs a signed-in guardian) |
 | SMS uncertain state | Unknown-outcome sends become `UNCERTAIN`, shown in the delivery log with Send again / Do not send (audited, guarded once); the Home tile counts failed and uncertain |
 
 ## Branches
@@ -90,6 +91,7 @@ All feature branches through #99 are merged into `main`. Always target `main` wi
 - Logo lives in MongoDB (400 KB cap); move behind `server/logo.ts` when private storage is in use. Settings `/api/logo` redirects instead of 401 with no active school.
 
 **UI**
+- Guardians cannot pick their own language: it is the school default. Server error messages (for example "not found") are still English; notices show in the language the school wrote them.
 - Legacy CSS removed, preflight ON, **not checked in a real browser**: spacing changed where bare `p`/headings/lists relied on browser margins. Do the 360px, dark and print pass first.
 - Hifz: Manzil plan ignores weekly holidays; no lines-within-a-page tracking.
 
@@ -115,6 +117,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-15: guardian portal in Bangla and Arabic.
 - 2026-12-15: SMS `UNCERTAIN` state instead of automatic resend after an unknown outcome.
 - 2026-12-15: silence the Turbopack whole-project tracing warning at the PDF font lookup.
 - 2026-12-14: docs sync (this file, PROJECT stack and AI status).

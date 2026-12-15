@@ -32,8 +32,8 @@ export async function getKpis(actor: Actor): Promise<Kpi[]> {
     } as Kpi)));
   }
   if (can(role, "notices:send")) {
-    tiles.push(NotificationJob.countDocuments({ institutionId, status: "FAILED", createdAt: { $gte: new Date(Date.now() - 7 * 86_400_000) } }).then((n: number) => ({
-      key: "sms", label: "Failed SMS", value: String(n), hint: n ? "Last 7 days: check the delivery log" : "None in the last 7 days", href: "/admin/communications/log", tone: n ? "err" : "ok",
+    tiles.push(NotificationJob.countDocuments({ institutionId, status: { $in: ["FAILED", "UNCERTAIN"] }, createdAt: { $gte: new Date(Date.now() - 7 * 86_400_000) } }).then((n: number) => ({
+      key: "sms", label: "SMS to check", value: String(n), hint: n ? "Failed or unsure in the last 7 days: open the delivery log" : "None in the last 7 days", href: "/admin/communications/log", tone: n ? "err" : "ok",
     } as Kpi)));
   }
   return (await Promise.all(tiles)).filter((k): k is Kpi => k !== null);

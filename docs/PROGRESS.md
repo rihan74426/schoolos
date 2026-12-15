@@ -47,6 +47,7 @@ Last updated: 2026-12-14.
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
+| SMS uncertain state | Unknown-outcome sends become `UNCERTAIN`, shown in the delivery log with Send again / Do not send (audited, guarded once); the Home tile counts failed and uncertain |
 
 ## Branches
 
@@ -56,7 +57,7 @@ All feature branches through #99 are merged into `main`. Always target `main` wi
 ## Known gaps
 
 **Integrity and security**
-- SMS is at-least-once: a worker that dies after the provider accepted but before `SENT` is written can send twice after the 5-minute stale recovery (no provider id to reconcile). An `UNKNOWN` state needs a provider id or idempotency key.
+- SMS with an unknown outcome (worker died mid-send, request timed out or reset, unreadable 200) is `UNCERTAIN`: never retried automatically, so no double SMS. Staff resend or dismiss it in the delivery log; they cannot yet check whether it arrived (sms.net.bd has no lookup without the request id). Not tried against the real provider.
 - Fee reminders restart from the first invoice after an incomplete run (safe, idempotent; the tail of a very large school can wait). School rotation follows the clock, not saved progress.
 - Admission convert needs a replica set to roll back; standalone dev can still leave an orphan. CI runs standalone, so rollback is untested (add a replica-set CI job).
 - `bulkWrite` has no shared tenant-safe helper; each call site carries `institutionId` itself.
@@ -114,6 +115,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-15: SMS `UNCERTAIN` state instead of automatic resend after an unknown outcome.
 - 2026-12-15: silence the Turbopack whole-project tracing warning at the PDF font lookup.
 - 2026-12-14: docs sync (this file, PROJECT stack and AI status).
 - 2026-12-13: offline attendance queue (#98); rich text in question papers (#97); typecheck fix (#99).

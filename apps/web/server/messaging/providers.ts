@@ -1,6 +1,7 @@
 import "server-only";
 
-export type SendResult = { ok: true; providerId: string } | { ok: false; error: string; retryable: boolean };
+/** `uncertain`: the provider may have accepted the message but we did not see the answer, so a retry could send it twice. */
+export type SendResult = { ok: true; providerId: string } | { ok: false; error: string; retryable: boolean; uncertain?: boolean };
 export type DeliveryState = "PENDING" | "DELIVERED" | "FAILED" | "UNKNOWN";
 export type StatusResult = { ok: true; state: DeliveryState } | { ok: false; error: string };
 export type BalanceResult = { ok: true; balance: string } | { ok: false; error: string };
@@ -12,13 +13,24 @@ export interface SmsProvider {
 }
 
 type Fetch = typeof fetch;
+
+// Errors that happen before any byte reaches the provider: nothing was sent, so a retry is safe.
+const NOT_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
+
+/** A thrown fetch error. Only a failure to connect is safely retryable; a timeout or reset may have come after the provider accepted. */
+export function failureOf(error: unknown): SendResult {
+  const code = String((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code ?? "");
+  const text = `sms.net.bd unreachable: ${(error as Error)?.message ?? "network error"}`;
+  return NOT_SENT.has(code) ? { ok: false, error: text, retryable: true } : { ok: false, error: text, retryable: false, uncertain: true };
+}
 const TIMEOUT_MS = 10_000;
 
-/** Test double. Numbers ending 000 fail permanently, 999 fail retryably; everything else succeeds. */
+/** Test double. Numbers ending 000 fail permanently, 999 fail retryably, 888 time out with an unknown outcome; everything else succeeds. */
 export function createFakeProvider(): SmsProvider {
   return {
     async send({ to }) {
       if (to.endsWith("000")) return { ok: false, error: "Fake: invalid number", retryable: false };
+      if (to.endsWith("888")) return { ok: false, error: "Fake: timed out after sending", retryable: false, uncertain: true };
       if (to.endsWith("999")) return { ok: false, error: "Fake: temporary failure", retryable: true };
       return { ok: true, providerId: `fake-${Math.random().toString(36).slice(2, 10)}` };
     },
@@ -68,12 +80,14 @@ export function createSmsNetBdProvider(creds: { apiKey: string; senderId?: strin
           const id = json.data?.request_id;
           return id != null ? { ok: true, providerId: String(id) } : { ok: false, error: "Provider accepted the request but returned no id", retryable: false };
         }
+        // A 200 we could not read: the provider may have accepted it.
+        if (json == null && status >= 200 && status < 300) return { ok: false, error: "sms.net.bd answered but the reply was unreadable", retryable: false, uncertain: true };
         const code = json?.error ?? status;
         // 5xx / unknown shapes may succeed on retry; auth, sender and balance errors will not.
         const retryable = status >= 500 || (json == null && status !== 400);
         return { ok: false, error: `sms.net.bd ${code}: ${json?.msg ?? "request failed"}`, retryable };
       } catch (error) {
-        return { ok: false, error: `sms.net.bd unreachable: ${(error as Error).message}`, retryable: true };
+        return failureOf(error);
       }
     },
     async status(providerId) {

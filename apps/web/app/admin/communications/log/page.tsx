@@ -1,3 +1,4 @@
+import { UncertainButtons } from "@/components/admin/uncertain-buttons";
 import { Pager } from "@/components/admin/pager";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -22,7 +23,7 @@ export default async function DeliveryLogPage(props: { searchParams: Promise<{ p
   const pages = Math.max(1, Math.ceil(log.total / log.pageSize));
   return (
     <>
-      <PageHeading title="Delivery log" description="Every SMS the system queued, with its status. Failed messages show the provider's reason." />
+      <PageHeading title="Delivery log" description="Every SMS the system queued, with its status. Failed messages show the provider's reason. UNCERTAIN means the message may or may not have gone out: check, then send again or leave it." />
       <Card>
         {log.rows.length ? (
           <div className="overflow-x-auto"><table className="table-cards">
@@ -31,7 +32,7 @@ export default async function DeliveryLogPage(props: { searchParams: Promise<{ p
               <tr key={r.id}>
                 <td data-label="Time">{new Date(r.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</td>
                 <td data-label="Student">{r.student}</td><td data-label="To">{r.to}</td>
-                <td data-label="Status"><Badge tone={r.status === "FAILED" ? "err" : r.status === "DELIVERED" || r.status === "SENT" ? "ok" : "brand"}>{r.status}</Badge></td><td data-label="Tries">{r.attempts}</td><td data-label="Note">{r.error || "—"}</td>
+                <td data-label="Status"><Badge tone={r.status === "FAILED" ? "err" : r.status === "UNCERTAIN" ? "warn" : r.status === "DELIVERED" || r.status === "SENT" ? "ok" : "brand"}>{r.status}</Badge></td><td data-label="Tries">{r.attempts}</td><td data-label="Note">{r.error || "—"}{r.status === "UNCERTAIN" ? <UncertainButtons id={r.id} /> : null}</td>
               </tr>
             ))}</tbody>
           </table></div>

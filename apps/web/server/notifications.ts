@@ -1,7 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
-import { Guardian, Institution, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
+import { AuditEvent, Guardian, Institution, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
+import { isObjectIdOrHexString } from "mongoose";
 import { loadProvider } from "./messaging";
 import { rotate } from "./rotate";
 import type { Actor } from "./auth";
@@ -114,13 +115,15 @@ export async function enqueueResultAlerts(
 export async function processInstitutionQueue(institutionId: unknown, opts: { now?: Date; batch?: number; deadline?: number } = {}) {
   const now = opts.now ?? new Date();
   const batch = opts.batch ?? 50;
-  const stats = { sent: 0, retried: 0, failed: 0, delivered: 0 };
+  const stats = { sent: 0, retried: 0, failed: 0, delivered: 0, uncertain: 0 };
 
-  // A worker that died mid-send leaves SENDING jobs behind; put them back.
-  await NotificationJob.updateMany(
+  // A worker that died mid-send leaves SENDING jobs behind. The provider may already have sent the message and we have no id to check,
+  // so these are not retried: staff decide (resend or dismiss) in the delivery log.
+  const stale = await NotificationJob.updateMany(
     { institutionId, status: "SENDING", lockedAt: { $lt: new Date(now.getTime() - STALE_LOCK_MS) } },
-    { $set: { status: "QUEUED", lastError: "Recovered from a stale lock; the earlier send may have gone out" }, $unset: { lockToken: 1 } },
+    { $set: { status: "UNCERTAIN", lastError: "The sender stopped mid-send. It may have gone out. Check, then resend or dismiss." }, $unset: { lockToken: 1, lockedAt: 1 } },
   );
+  stats.uncertain += stale.modifiedCount ?? 0;
 
   const provider = await loadProvider(institutionId);
   if (!provider) return stats;
@@ -141,6 +144,9 @@ export async function processInstitutionQueue(institutionId: unknown, opts: { no
     if (result.ok) {
       await NotificationJob.updateOne({ _id: job._id, institutionId, status: "SENDING", lockToken: token }, { $set: { status: "SENT", providerId: result.providerId, sentAt: new Date(), lastError: "" }, $unset: { lockedAt: 1, lockToken: 1 } });
       stats.sent += 1;
+    } else if (result.uncertain) {
+      await NotificationJob.updateOne({ _id: job._id, institutionId, status: "SENDING", lockToken: token }, { $set: { status: "UNCERTAIN", lastError: result.error.slice(0, 300) }, $unset: { lockedAt: 1, lockToken: 1 } });
+      stats.uncertain += 1;
     } else if (!result.retryable || job.attempts >= MAX_ATTEMPTS) {
       await NotificationJob.updateOne({ _id: job._id, institutionId, status: "SENDING", lockToken: token }, { $set: { status: "FAILED", lastError: result.error.slice(0, 300) }, $unset: { lockedAt: 1, lockToken: 1 } });
       stats.failed += 1;
@@ -237,4 +243,21 @@ export async function listNotifications(actor: Actor, page = 1) {
       createdAt: r.createdAt.toISOString(),
     })),
   };
+}
+
+/**
+ * Staff decision for a message that may or may not have been sent. RESEND queues it again (the guardian could get it twice);
+ * DISMISS closes it as not resent. Guarded on status, so two clicks or two staff settle it once. Audited without the phone or text.
+ */
+export async function resolveUncertain(actor: Actor, jobId: string, decision: "RESEND" | "DISMISS"): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isObjectIdOrHexString(jobId)) return { ok: false, error: "Message not found" };
+  const { institutionId } = actor;
+  const update =
+    decision === "RESEND"
+      ? { $set: { status: "QUEUED", nextAttemptAt: new Date(), lastError: "Resent by staff after an uncertain send" } }
+      : { $set: { status: "FAILED", lastError: "Not resent: staff checked and chose not to send again" } };
+  const job = (await NotificationJob.findOneAndUpdate({ _id: jobId, institutionId, status: "UNCERTAIN" }, update, { new: false }).lean()) as { _id: unknown; kind: string } | null;
+  if (!job) return { ok: false, error: "Message not found or already handled" };
+  await AuditEvent.create([{ institutionId, actorMembershipId: actor.membershipId, action: decision === "RESEND" ? "NOTIFICATION_RESENT" : "NOTIFICATION_DISMISSED", entityType: "NotificationJob", entityId: String(job._id), metadata: { kind: job.kind, from: "UNCERTAIN" } }]);
+  return { ok: true };
 }

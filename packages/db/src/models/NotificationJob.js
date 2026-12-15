@@ -13,7 +13,8 @@ const schema = new mongoose.Schema({
   segments: { type: Number, default: 1 },
   // Same key = same message: re-submitting or correcting attendance never re-sends.
   idempotencyKey: { type: String, required: true },
-  status: { type: String, enum: ['QUEUED', 'SENDING', 'SENT', 'DELIVERED', 'FAILED'], default: 'QUEUED' },
+  // UNCERTAIN: the request may have reached the provider but we never saw the answer. Never retried automatically (a retry could text a guardian twice); staff resend or dismiss it.
+  status: { type: String, enum: ['QUEUED', 'SENDING', 'SENT', 'DELIVERED', 'FAILED', 'UNCERTAIN'], default: 'QUEUED' },
   attempts: { type: Number, default: 0 },
   nextAttemptAt: { type: Date, default: Date.now },
   lockedAt: Date,

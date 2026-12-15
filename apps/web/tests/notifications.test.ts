@@ -5,7 +5,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { AcademicYear, AttendanceSession, AuditEvent, GradeLevel, Guardian, Institution, MessagingChannel, NotificationJob, Section, Student, TeachingAssignment } from "@schoolos/db";
 import { submitAttendance } from "@/server/attendance";
 import { saveChannel, setAlertLocale } from "@/server/messaging";
-import { enqueueAbsenceAlerts, enqueueResultAlerts, listNotifications, processInstitutionQueue } from "@/server/notifications";
+import { enqueueAbsenceAlerts, enqueueResultAlerts, listNotifications, processInstitutionQueue, resolveUncertain } from "@/server/notifications";
 import { setGuardianConsent } from "@/server/students";
 
 let mongo: MongoMemoryServer;
@@ -130,10 +130,47 @@ describe("queue processing", () => {
     expect(await NotificationJob.findOne({ institutionId: schoolA, idempotencyKey: key }).lean()).toMatchObject({ attempts: 1 });
   });
 
-  it("recovers jobs stuck in SENDING", async () => {
+  it("a job stuck in SENDING becomes UNCERTAIN and is never auto-retried", async () => {
     await NotificationJob.create({ institutionId: schoolA, idempotencyKey: "stuck-1", kind: "ABSENCE_ALERT", to: "+8801799999222", text: "x", status: "SENDING", lockedAt: new Date(Date.now() - 3_600_000) });
+    const stats = await processInstitutionQueue(schoolA);
+    expect(stats.uncertain).toBeGreaterThanOrEqual(1);
+    expect(await NotificationJob.findOne({ institutionId: schoolA, idempotencyKey: "stuck-1" }).lean()).toMatchObject({ status: "UNCERTAIN", attempts: 0 });
+    await processInstitutionQueue(schoolA); // a second run must leave it alone
+    expect(await NotificationJob.findOne({ institutionId: schoolA, idempotencyKey: "stuck-1" }).lean()).toMatchObject({ status: "UNCERTAIN" });
+  });
+
+  it("a send with an unknown outcome goes to UNCERTAIN, not back to the queue", async () => {
+    await NotificationJob.create({ institutionId: schoolA, idempotencyKey: "unk-1", kind: "ABSENCE_ALERT", to: "+8801700000888", text: "x", status: "QUEUED" });
     await processInstitutionQueue(schoolA);
-    expect((await NotificationJob.findOne({ institutionId: schoolA, idempotencyKey: "stuck-1" }).lean() as unknown as { status: string }).status).not.toBe("SENDING");
+    expect(await NotificationJob.findOne({ institutionId: schoolA, idempotencyKey: "unk-1" }).lean()).toMatchObject({ status: "UNCERTAIN", attempts: 1 });
+  });
+
+  it("staff can resend or dismiss an uncertain message once; other schools, roles, ids and states are refused", async () => {
+    const mk = (key: string, status = "UNCERTAIN") => NotificationJob.create({ institutionId: schoolA, idempotencyKey: key, kind: "ABSENCE_ALERT", to: "+8801700000111", text: "x", status }).then((j) => String(j._id));
+    const resend = await mk("res-1"), dismiss = await mk("res-2"), sent = await mk("res-3", "SENT");
+    const admin = as(schoolA);
+    expect(await resolveUncertain(admin, resend, "RESEND")).toEqual({ ok: true });
+    expect(await NotificationJob.findOne({ _id: resend, institutionId: schoolA }).lean()).toMatchObject({ status: "QUEUED" });
+    expect(await resolveUncertain(admin, resend, "RESEND")).toMatchObject({ ok: false }); // already handled
+    expect(await resolveUncertain(admin, dismiss, "DISMISS")).toEqual({ ok: true });
+    expect(await NotificationJob.findOne({ _id: dismiss, institutionId: schoolA }).lean()).toMatchObject({ status: "FAILED" });
+    expect(await resolveUncertain(admin, sent, "RESEND")).toMatchObject({ ok: false });
+    expect(await NotificationJob.findOne({ _id: sent, institutionId: schoolA }).lean()).toMatchObject({ status: "SENT" });
+    expect(await resolveUncertain(admin, "nope", "RESEND")).toMatchObject({ ok: false });
+    expect(await resolveUncertain(admin, { $ne: null } as never, "RESEND")).toMatchObject({ ok: false });
+    const other = await mk("res-4");
+    expect(await resolveUncertain(as(schoolB), other, "RESEND")).toMatchObject({ ok: false });
+    expect(await NotificationJob.findOne({ _id: other, institutionId: schoolA }).lean()).toMatchObject({ status: "UNCERTAIN" });
+    const audits = (await AuditEvent.find({ institutionId: schoolA, entityType: "NotificationJob" }).lean()) as unknown as Array<{ action: string; metadata?: Record<string, unknown> }>;
+    expect(audits.map((x) => x.action).sort()).toEqual(["NOTIFICATION_DISMISSED", "NOTIFICATION_RESENT"]);
+    expect(JSON.stringify(audits)).not.toMatch(/8801700000111/);
+  });
+
+  it("two staff resending at once queue it once", async () => {
+    const id = String((await NotificationJob.create({ institutionId: schoolA, idempotencyKey: "race-r", kind: "ABSENCE_ALERT", to: "+8801700000111", text: "x", status: "UNCERTAIN" }))._id);
+    const results = await Promise.all([resolveUncertain(as(schoolA), id, "RESEND"), resolveUncertain(as(schoolA), id, "RESEND")]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(await AuditEvent.countDocuments({ institutionId: schoolA, entityId: id })).toBe(1);
   });
 
   it("does nothing for a school without a channel, and never touches other schools", async () => {

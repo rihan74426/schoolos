@@ -82,6 +82,7 @@ All feature branches through #99 are merged into `main`. Always target `main` wi
 - Student export: capped at 5000 rows (flagged in the audit, not the file); search box not applied.
 
 **PDFs and layout**
+- The Vercel build warned "Dynamic filesystem access causes tracing of the whole project" at the font lookup in `server/pdf/kit.ts`; it now carries `turbopackIgnore` comments (the fonts are already listed in `outputFileTracingIncludes`). Not confirmed: check the next Vercel build log for the warning and hit every PDF route once.
 - PDF fonts are read from `node_modules` at runtime; in a pnpm monorepo the traced path may be wrong on Vercel. Hit every PDF route on a preview deploy; if fonts are missing set `outputFileTracingRoot` to the repo root.
 - Josefin Sans prints old-style digits; check readability in the print pass. Arabic digits inside Arabic runs would reverse (none printed today). Arabic falls back to English labels in exam documents; Bangla wording needs school review; exam documents have no start time.
 - Routines print no "Prepared by"; period times are one list for all classes. Existing timetable slots lack `joint` (re-save or backfill); the joint clash check is not atomic. No timetable-vs-syllabus warning.
@@ -115,6 +116,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 ## Changelog
 
 - 2026-12-15: SMS `UNCERTAIN` state instead of automatic resend after an unknown outcome.
+- 2026-12-15: silence the Turbopack whole-project tracing warning at the PDF font lookup.
 - 2026-12-14: docs sync (this file, PROJECT stack and AI status).
 - 2026-12-13: offline attendance queue (#98); rich text in question papers (#97); typecheck fix (#99).
 - 2026-12-12: product tour, brand mark, AI question remake (suggest-only), navigation redesign, Home, settings split, setup journey (#80 to #96); CI test-scope fixes.

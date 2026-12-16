@@ -14,13 +14,13 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
  * An area with one destination links straight to it; otherwise the tab opens a sheet listing its pages.
  * Institution is reached from the header on phones, so the bar never has more than five tabs.
  */
-export function MobileNav({ groups }: { groups: NavGroup[] }) {
+export function MobileNav({ groups, label }: { groups: NavGroup[]; label: string }) {
   const pathname = usePathname() ?? "";
   const tab = "grid min-h-14 min-w-0 justify-items-center gap-0.5 border-0 bg-transparent px-0.5 py-2 text-xs text-fg-muted";
   const tabs = groups.filter((g) => g.id !== "institution");
 
   return (
-    <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
       {tabs.map((g) => {
         const active = g.items.some((i) => isActive(pathname, i.href));
         const cls = cn(tab, "data-[tour-on=true]:rounded-lg data-[tour-on=true]:ring-2 data-[tour-on=true]:ring-inset data-[tour-on=true]:ring-brand", active && "font-semibold text-brand");

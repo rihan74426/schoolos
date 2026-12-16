@@ -21,6 +21,7 @@ import { getSetupProgress } from "@/server/setup";
 import { getTourState } from "@/server/tour";
 import { Tour, TourHelp, type TourLabels } from "./tour";
 import { tourText } from "@/lib/tour-text";
+import { makeT } from "@/lib/t";
 import { pickLocale } from "@/lib/locale-pick";
 import { LanguageSwitch } from "@/components/language-switch";
 import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
@@ -32,6 +33,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   const activeSchoolId = cookieStore.get("active-school")?.value;
   const locale = pickLocale((name) => cookieStore.get(name)?.value);
   const messages = locales[locale];
+  const t = makeT(messages as Record<string, string>);
   const themeCookie = cookieStore.get("schoolos-theme")?.value;
   const theme = themeCookie === "light" || themeCookie === "dark" ? themeCookie : "system";
   const nextTheme = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
@@ -51,8 +53,8 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     const stops = tourStops(role, groups.map((g) => g.id)).map((s) => tourText(m, role, s as { id: string; title: string; body: string; note?: string }));
     const actor = { institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as Parameters<typeof getTourState>[0];
     const [state, setup] = await Promise.all([getTourState(actor), allowed("structure:write") ? getSetupProgress(activeMembership.institutionId) : Promise.resolve(null)]);
-    const first = quickActions(allowed, 1)[0];
-    tour = { stops, state, nextAction: setup?.next ? { label: setup.next.title, href: setup.next.href } : first ? { label: first.label, href: first.href } : { label: "Go to Home", href: "/admin/dashboard" } };
+    const first = quickActions(allowed, 1, t)[0];
+    tour = { stops, state, nextAction: setup?.next ? { label: t(`setup_${setup.next.key}_title`), href: setup.next.href } : first ? { label: first.label, href: first.href } : { label: t("goHome"), href: "/admin/dashboard" } };
   }
   const institutions =
     memberships.length > 0
@@ -67,7 +69,8 @@ export async function AdminShell({ children }: { children: ReactNode }) {
       String(candidate._id) === String(activeMembership?.institutionId),
   )?.name;
 
-  const roleLabel = activeMembership?.role.replace(/_/g, " ") ?? "";
+  const roleLabel = activeMembership ? t(`role_${activeMembership.role}`) : "";
+  const themeName = (v: string) => t(v === "dark" ? "themeDark" : v === "light" ? "themeLight" : "themeSystem");
   const linkClass = "text-sm font-semibold text-brand";
 
   return (
@@ -80,11 +83,11 @@ export async function AdminShell({ children }: { children: ReactNode }) {
             fallback={<BrandMark className="h-9 w-auto flex-none rounded-[10px] bg-white p-1" />}
           />
           <span>
-            SchoolOS
-            <small className="mt-0.5 block text-xs font-normal text-side-muted">ADMIN WORKSPACE</small>
+            {t("appName")}
+            <small className="mt-0.5 block text-xs font-normal text-side-muted">{t("adminWorkspace")}</small>
           </span>
         </Link>
-        <nav aria-label="Main navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto">
+        <nav aria-label={t("mainNav")} className="flex flex-1 flex-col gap-1 overflow-y-auto">
           {groups.map((g) => (
             <div key={g.id} role="group" aria-label={g.label} data-tour={g.id} className="grid gap-1 rounded-lg data-[tour-on=true]:ring-2 data-[tour-on=true]:ring-brand data-[tour-on=true]:ring-offset-2">
               <p className="m-0 px-3 pb-1 pt-4 text-xs font-bold text-side-muted">{g.label}</p>
@@ -131,15 +134,15 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           <PwaRegister />
           <form action={setThemeAction}>
             <input type="hidden" name="theme" value={nextTheme} />
-            <Button type="submit" variant="ghost" size="icon" aria-label={`Theme: ${theme}. Switch to ${nextTheme}`} title={`Theme: ${theme}`}>
+            <Button type="submit" variant="ghost" size="icon" aria-label={t("themeSwitch", { now: themeName(theme), next: themeName(nextTheme) })} title={themeName(theme)}>
               {theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}
             </Button>
           </form>
-          <span className="font-semibold text-fg">{activeMembership?.role ?? messages.setupRequired}</span>
+          <span className="font-semibold text-fg">{roleLabel || messages.setupRequired}</span>
         </header>
         <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{activeMembership && role && can(role, "attendance:submit") ? <OfflineSync actorKey={String(activeMembership._id)} /> : null}{children}</main>
       </div>
-      <MobileNav groups={groups} />
+      <MobileNav groups={groups} label={t("quickNav")} />
       {tour ? <Tour labels={tourLabels(messages as Record<string, string>)} stops={tour.stops} status={tour.state?.status ?? "NONE"} step={tour.state?.step ?? 0} nextAction={tour.nextAction} /> : null}
     </div>
   );

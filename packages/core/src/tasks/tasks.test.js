@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { can } from '../permissions/permissions.js';
+import { isOverdue, taskInputSchema } from './tasks.js';
+
+describe('task input', () => {
+  it('needs a title and a real date; a time needs a date', () => {
+    expect(taskInputSchema.safeParse({ title: 'ab' }).success).toBe(false);
+    expect(taskInputSchema.safeParse({ title: 'Collect forms', dueDay: '2026-02-30' }).success).toBe(false);
+    expect(taskInputSchema.safeParse({ title: 'Collect forms', dueTime: '10:00' }).success).toBe(false);
+    const ok = taskInputSchema.parse({ title: '  Collect forms ', dueDay: '2026-12-31', dueTime: '10:00' });
+    expect(ok).toMatchObject({ title: 'Collect forms', priority: 'NORMAL', description: '', category: '' });
+  });
+  it('rejects a bad priority and long text', () => {
+    expect(taskInputSchema.safeParse({ title: 'Collect forms', priority: 'URGENT' }).success).toBe(false);
+    expect(taskInputSchema.safeParse({ title: 'x'.repeat(121) }).success).toBe(false);
+  });
+});
+
+describe('task permissions', () => {
+  it('only leadership manages; staff roles work; guardians and students get nothing', () => {
+    for (const r of ['OWNER', 'ADMIN', 'PRINCIPAL', 'VICE_PRINCIPAL']) expect(can(r, 'tasks:manage')).toBe(true);
+    for (const r of ['ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS']) { expect(can(r, 'tasks:manage')).toBe(false); expect(can(r, 'tasks:work')).toBe(true); }
+    for (const r of ['GUARDIAN', 'STUDENT']) { expect(can(r, 'tasks:manage')).toBe(false); expect(can(r, 'tasks:work')).toBe(false); }
+  });
+});
+
+describe('overdue', () => {
+  it('is derived from the due day and unfinished status', () => {
+    expect(isOverdue({ dueDay: '2026-12-01', status: 'ACCEPTED' }, '2026-12-16')).toBe(true);
+    expect(isOverdue({ dueDay: '2026-12-01', status: 'COMPLETED' }, '2026-12-16')).toBe(false);
+    expect(isOverdue({ dueDay: '2026-12-16', status: 'UNASSIGNED' }, '2026-12-16')).toBe(false);
+    expect(isOverdue({ status: 'UNASSIGNED' }, '2026-12-16')).toBe(false);
+  });
+});

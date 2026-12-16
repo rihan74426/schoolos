@@ -1,0 +1,233 @@
+import "server-only";
+import mongoose from "mongoose";
+import type { ClientSession } from "mongoose";
+import { TASK_FILTERS, TASK_OFFER_DAYS, can, isOverdue, taskInputSchema, taskReasonSchema } from "@schoolos/core";
+import { AuditEvent, Membership, Staff, Task, withOptionalTransaction } from "@schoolos/db";
+import type { Actor } from "./auth";
+import { todayInDhaka } from "./dates";
+
+type Fail = { ok: false; error: string };
+type Ok<T = object> = { ok: true } & T;
+const fail = (error: string): Fail => ({ ok: false, error });
+const NOT_FOUND = fail("Task not found.");
+const isId = (v: unknown) => mongoose.isObjectIdOrHexString(v);
+const canManage = (a: Actor) => can(a.role, "tasks:manage");
+const canWork = (a: Actor) => can(a.role, "tasks:work");
+
+export type TaskView = {
+  id: string; title: string; description: string; category: string; priority: string;
+  dueDay: string | null; dueTime: string | null; status: string; overdue: boolean;
+  assigneeMembershipId: string | null; offerMembershipId: string | null; offerExpired: boolean;
+  createdByMembershipId: string;
+};
+
+type Lean = {
+  _id: unknown; title: string; description?: string; category?: string; priority: string; dueDay?: string; dueTime?: string;
+  status: string; createdByMembershipId: unknown; assigneeMembershipId?: unknown;
+  offer?: { membershipId?: unknown; expiresAt?: Date };
+};
+
+function view(t: Lean, today: string): TaskView {
+  const offerId = t.offer?.membershipId ? String(t.offer.membershipId) : null;
+  return {
+    id: String(t._id), title: t.title, description: t.description ?? "", category: t.category ?? "", priority: t.priority,
+    dueDay: t.dueDay ?? null, dueTime: t.dueTime ?? null, status: t.status, overdue: isOverdue(t, today),
+    assigneeMembershipId: t.assigneeMembershipId ? String(t.assigneeMembershipId) : null,
+    offerMembershipId: offerId, offerExpired: Boolean(offerId && t.offer?.expiresAt && t.offer.expiresAt <= new Date()),
+    createdByMembershipId: String(t.createdByMembershipId),
+  };
+}
+
+/** Writes the change and its audit event together. `event` is also appended to the task's own history. */
+async function audit(txn: ClientSession | null, actor: Actor, action: string, taskId: unknown, metadata: Record<string, unknown> = {}) {
+  await AuditEvent.create([{ institutionId: actor.institutionId, actorMembershipId: actor.membershipId, action, entityType: "Task", entityId: String(taskId), metadata }], txn ? { session: txn } : {});
+}
+
+export async function createTask(actor: Actor, input: unknown): Promise<Fail | Ok<{ id: string }>> {
+  if (!canManage(actor)) return fail("You cannot create tasks.");
+  const parsed = taskInputSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid task");
+  const now = new Date();
+  return withOptionalTransaction(async (txn: ClientSession | null) => {
+    const [task] = await Task.create([{ ...parsed.data, institutionId: actor.institutionId, createdByMembershipId: actor.membershipId, status: "UNASSIGNED", events: [{ type: "CREATED", byMembershipId: actor.membershipId, at: now }] }], txn ? { session: txn } : {});
+    await audit(txn, actor, "TASK_CREATED", task._id, { title: parsed.data.title, priority: parsed.data.priority, dueDay: parsed.data.dueDay ?? null });
+    return { ok: true as const, id: String(task._id) };
+  });
+}
+
+/** Admins see every task of the school. Staff see only work addressed to them: their offers and their accepted tasks. */
+export async function listTasks(actor: Actor, filter: string = "all"): Promise<TaskView[]> {
+  if (!canManage(actor) && !canWork(actor)) return [];
+  const today = todayInDhaka();
+  const f = (TASK_FILTERS as string[]).includes(filter) ? filter : "all";
+  const scope: Record<string, unknown> = { institutionId: actor.institutionId };
+  if (!canManage(actor)) scope.$or = [{ assigneeMembershipId: actor.membershipId }, { "offer.membershipId": actor.membershipId, status: "AWAITING" }];
+  const open = { $nin: ["COMPLETED", "CANCELLED"] };
+  const byFilter: Record<string, Record<string, unknown>> = {
+    today: { dueDay: today, status: open },
+    upcoming: { dueDay: { $gt: today }, status: open },
+    overdue: { dueDay: { $lt: today }, status: open },
+    unassigned: { status: "UNASSIGNED" },
+    awaiting: { status: "AWAITING" },
+    inprogress: { status: "IN_PROGRESS" },
+    completed: { status: "COMPLETED" },
+    all: {},
+  };
+  const rows = (await Task.find({ ...scope, ...byFilter[f] }).sort({ dueDay: 1, createdAt: -1 }).limit(200).lean()) as unknown as Lean[];
+  return rows.map((t) => view(t, today));
+}
+
+/** The signed-in staff member's own queue: open offers to answer, and accepted work. */
+export async function myTasks(actor: Actor): Promise<{ offers: TaskView[]; mine: TaskView[] }> {
+  if (!canWork(actor)) return { offers: [], mine: [] };
+  const today = todayInDhaka();
+  const rows = (await Task.find({
+    institutionId: actor.institutionId,
+    $or: [{ assigneeMembershipId: actor.membershipId, status: { $in: ["ACCEPTED", "IN_PROGRESS", "COMPLETED"] } }, { "offer.membershipId": actor.membershipId, status: "AWAITING" }],
+  }).sort({ dueDay: 1 }).limit(200).lean()) as unknown as Lean[];
+  const views = rows.map((t) => view(t, today));
+  return { offers: views.filter((t) => t.status === "AWAITING" && !t.offerExpired), mine: views.filter((t) => t.status !== "AWAITING") };
+}
+
+export async function pendingOfferCount(actor: Actor): Promise<number> {
+  if (!canWork(actor)) return 0;
+  return Task.countDocuments({ institutionId: actor.institutionId, status: "AWAITING", "offer.membershipId": actor.membershipId, "offer.expiresAt": { $gt: new Date() } });
+}
+
+export type StaffView = { membershipId: string; role: string; name: string | null; designation: string | null; availability: null };
+
+/** Staff directory for assigning. Reuses Membership + Staff; availability is not collected yet, so it is always null ("not set"). */
+export async function listStaff(actor: Actor): Promise<StaffView[]> {
+  if (!canManage(actor)) return [];
+  const members = (await Membership.find({ institutionId: actor.institutionId, active: true, role: { $in: ["OWNER", "ADMIN", "PRINCIPAL", "VICE_PRINCIPAL", "ACADEMIC_COORDINATOR", "TEACHER", "ACCOUNTS"] } }).lean()) as unknown as Array<{ _id: unknown; role: string }>;
+  const profiles = (await Staff.find({ institutionId: actor.institutionId, membershipId: { $in: members.map((m) => m._id) } }).lean()) as unknown as Array<{ membershipId: unknown; fullName: string; designation?: string }>;
+  const byId = new Map(profiles.map((p) => [String(p.membershipId), p]));
+  return members.map((m) => ({ membershipId: String(m._id), role: m.role, name: byId.get(String(m._id))?.fullName ?? null, designation: byId.get(String(m._id))?.designation ?? null, availability: null }));
+}
+
+/** Send or replace an invitation. Never sets the accepted assignee. Replacing a pending offer withdraws the old one in the same write. */
+export async function inviteStaff(actor: Actor, taskId: unknown, membershipId: unknown): Promise<Fail | Ok> {
+  if (!canManage(actor)) return NOT_FOUND;
+  if (!isId(taskId)) return NOT_FOUND;
+  if (!isId(membershipId)) return fail("Choose a staff member.");
+  const target = (await Membership.findOne({ _id: membershipId, institutionId: actor.institutionId, active: true }).lean()) as unknown as { _id: unknown; role: string } | null;
+  if (!target || !can(target.role, "tasks:work")) return fail("That person cannot receive tasks.");
+  const task = (await Task.findOne({ _id: taskId, institutionId: actor.institutionId }).lean()) as unknown as (Lean & { version: number }) | null;
+  if (!task) return NOT_FOUND;
+  if (task.status !== "UNASSIGNED" && task.status !== "AWAITING") return fail("Release or finish this task before inviting someone else.");
+  const now = new Date();
+  const events: Array<Record<string, unknown>> = [];
+  if (task.status === "AWAITING" && task.offer?.membershipId) events.push({ type: "WITHDRAWN", byMembershipId: actor.membershipId, targetMembershipId: task.offer.membershipId, at: now });
+  events.push({ type: "INVITED", byMembershipId: actor.membershipId, targetMembershipId: target._id, at: now });
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | Ok> => {
+    const opts = txn ? { session: txn } : {};
+    const hit = await Task.findOneAndUpdate(
+      { _id: taskId, institutionId: actor.institutionId, status: task.status, version: task.version },
+      { $set: { status: "AWAITING", offer: { membershipId: target._id, offeredAt: now, expiresAt: new Date(now.getTime() + TASK_OFFER_DAYS * 86_400_000) } }, $inc: { version: 1 }, $push: { events: { $each: events } } },
+      { new: true, ...opts },
+    );
+    if (!hit) return fail("This task just changed. Reload and try again.");
+    await audit(txn, actor, "TASK_INVITED", taskId, { to: String(target._id), replaced: task.offer?.membershipId ? String(task.offer.membershipId) : null });
+    return { ok: true };
+  });
+}
+
+export async function withdrawOffer(actor: Actor, taskId: unknown): Promise<Fail | Ok> {
+  if (!canManage(actor) || !isId(taskId)) return NOT_FOUND;
+  const now = new Date();
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | Ok> => {
+    const opts = txn ? { session: txn } : {};
+    const before = (await Task.findOneAndUpdate(
+      { _id: taskId, institutionId: actor.institutionId, status: "AWAITING" },
+      { $set: { status: "UNASSIGNED" }, $unset: { offer: 1 }, $inc: { version: 1 }, $push: { events: { type: "WITHDRAWN", byMembershipId: actor.membershipId, at: now } } },
+      { new: false, ...opts },
+    ).lean()) as unknown as Lean | null;
+    if (!before) return fail("There is no pending invitation to withdraw.");
+    await audit(txn, actor, "TASK_OFFER_WITHDRAWN", taskId, { from: before.offer?.membershipId ? String(before.offer.membershipId) : null });
+    return { ok: true };
+  });
+}
+
+/** One atomic conditional update: of two people accepting at once, only one write matches. */
+export async function acceptOffer(actor: Actor, taskId: unknown): Promise<Fail | Ok> {
+  if (!canWork(actor) || !isId(taskId)) return NOT_FOUND;
+  const now = new Date();
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | Ok> => {
+    const opts = txn ? { session: txn } : {};
+    const hit = await Task.findOneAndUpdate(
+      { _id: taskId, institutionId: actor.institutionId, status: "AWAITING", "offer.membershipId": actor.membershipId, "offer.expiresAt": { $gt: now } },
+      { $set: { status: "ACCEPTED", assigneeMembershipId: actor.membershipId, acceptedAt: now }, $unset: { offer: 1 }, $inc: { version: 1 }, $push: { events: { type: "ACCEPTED", byMembershipId: actor.membershipId, at: now } } },
+      { new: true, ...opts },
+    );
+    if (hit) { await audit(txn, actor, "TASK_ACCEPTED", taskId); return { ok: true }; }
+    // Say why, without revealing tasks addressed to other people.
+    const t = (await Task.findOne({ _id: taskId, institutionId: actor.institutionId }).lean()) as unknown as Lean | null;
+    if (t?.assigneeMembershipId && String(t.assigneeMembershipId) !== String(actor.membershipId)) return fail("Someone else already accepted this task.");
+    if (t && t.status === "AWAITING" && String(t.offer?.membershipId) === String(actor.membershipId)) return fail("This invitation has expired. Ask for a new one.");
+    return NOT_FOUND;
+  });
+}
+
+export async function declineOffer(actor: Actor, taskId: unknown, reasonInput?: unknown): Promise<Fail | Ok> {
+  if (!canWork(actor) || !isId(taskId)) return NOT_FOUND;
+  const reason = taskReasonSchema.safeParse(reasonInput ?? "");
+  if (!reason.success) return fail("Keep the reason under 200 characters.");
+  const now = new Date();
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | Ok> => {
+    const opts = txn ? { session: txn } : {};
+    const hit = await Task.findOneAndUpdate(
+      { _id: taskId, institutionId: actor.institutionId, status: "AWAITING", "offer.membershipId": actor.membershipId },
+      { $set: { status: "UNASSIGNED" }, $unset: { offer: 1 }, $inc: { version: 1 }, $push: { events: { type: "DECLINED", byMembershipId: actor.membershipId, reason: reason.data, at: now } } },
+      { new: true, ...opts },
+    );
+    if (!hit) return NOT_FOUND;
+    await audit(txn, actor, "TASK_DECLINED", taskId, { hasReason: Boolean(reason.data) });
+    return { ok: true };
+  });
+}
+
+/** Admin takes an accepted task back to the pool (the person is unavailable, say). Reason is kept in the history. */
+export async function releaseTask(actor: Actor, taskId: unknown, reasonInput?: unknown): Promise<Fail | Ok> {
+  if (!canManage(actor) || !isId(taskId)) return NOT_FOUND;
+  const reason = taskReasonSchema.safeParse(reasonInput ?? "");
+  if (!reason.success) return fail("Keep the reason under 200 characters.");
+  const now = new Date();
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | Ok> => {
+    const opts = txn ? { session: txn } : {};
+    const before = (await Task.findOneAndUpdate(
+      { _id: taskId, institutionId: actor.institutionId, status: { $in: ["ACCEPTED", "IN_PROGRESS"] } },
+      { $set: { status: "UNASSIGNED" }, $unset: { assigneeMembershipId: 1, acceptedAt: 1 }, $inc: { version: 1 }, $push: { events: { type: "RELEASED", byMembershipId: actor.membershipId, reason: reason.data, at: now } } },
+      { new: false, ...opts },
+    ).lean()) as unknown as Lean | null;
+    if (!before) return fail("Only an accepted task can be released.");
+    await audit(txn, actor, "TASK_RELEASED", taskId, { from: before.assigneeMembershipId ? String(before.assigneeMembershipId) : null, reason: reason.data });
+    return { ok: true };
+  });
+}
+
+type Move = "START" | "COMPLETE" | "CANCEL";
+const MOVES: Record<Move, { from: string[]; to: string; event: string; action: string; manageOnly?: boolean }> = {
+  START: { from: ["ACCEPTED"], to: "IN_PROGRESS", event: "STARTED", action: "TASK_STARTED" },
+  COMPLETE: { from: ["ACCEPTED", "IN_PROGRESS"], to: "COMPLETED", event: "COMPLETED", action: "TASK_COMPLETED" },
+  CANCEL: { from: ["UNASSIGNED", "AWAITING", "ACCEPTED", "IN_PROGRESS"], to: "CANCELLED", event: "CANCELLED", action: "TASK_CANCELLED", manageOnly: true },
+};
+
+/** Status changes. The accepted assignee may start or complete; admins may also complete or cancel. Guarded by status in the filter. */
+export async function moveTask(actor: Actor, taskId: unknown, move: Move): Promise<Fail | Ok> {
+  const rule = MOVES[move];
+  if (!rule || !isId(taskId)) return NOT_FOUND;
+  const manager = canManage(actor);
+  if (!manager && (!canWork(actor) || rule.manageOnly)) return NOT_FOUND;
+  const now = new Date();
+  const filter: Record<string, unknown> = { _id: taskId, institutionId: actor.institutionId, status: { $in: rule.from } };
+  if (!manager || move === "START") filter.assigneeMembershipId = actor.membershipId;
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | Ok> => {
+    const opts = txn ? { session: txn } : {};
+    const set: Record<string, unknown> = { status: rule.to };
+    if (move === "COMPLETE") set.completedAt = now;
+    const hit = await Task.findOneAndUpdate(filter, { $set: set, ...(move === "CANCEL" ? { $unset: { offer: 1 } } : {}), $inc: { version: 1 }, $push: { events: { type: rule.event, byMembershipId: actor.membershipId, at: now } } }, { new: true, ...opts });
+    if (!hit) return fail("This task cannot move that way right now.");
+    await audit(txn, actor, rule.action, taskId);
+    return { ok: true };
+  });
+}

@@ -124,3 +124,13 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - State is per membership (`UserTour`, unique per institution, membership and tour). Writes are guarded: progress only applies while `IN_PROGRESS`; "explore on my own" only inserts; replay is the only way back to `IN_PROGRESS`.
 - The tour never submits forms or navigates by itself; Esc pauses; skipping or finishing never blocks the app. A new `TOUR_VERSION` is never forced on a returning user.
 - Exam questions are unreleased content. A provider receives them only if it declares `zeroRetention`; otherwise `suggestRemake` refuses. Remake is suggest-only: marks, part marks and the MCQ key are re-applied from the original in code, the paper changes only when the teacher saves, and the audit event (`AI_ITEM_SUGGESTED`) holds no question text. Permission `ai:remake` (teachers included) plus the paper's normal write checks.
+
+## Staff tasks
+- Permissions: `tasks:manage` (OWNER, ADMIN, PRINCIPAL, VICE_PRINCIPAL: create, invite, withdraw, release, cancel, see all) and `tasks:work` (those plus ACADEMIC_COORDINATOR, TEACHER, ACCOUNTS: see and answer their own). The founder is OWNER; no new role.
+- `assigneeMembershipId` is set only by an explicit accept. An invitation sets `offer` and status AWAITING, never the assignee. Declined, withdrawn or expired offers return the task to UNASSIGNED.
+- Accept and decline are single guarded `findOneAndUpdate` calls (status AWAITING, offer is this member, offer not expired). Of two simultaneous accepts only one write matches. Invite/withdraw/release use a status filter, invite also a `version` check.
+- Invitees must be active members of the same school with `tasks:work`. Staff never see tasks addressed to someone else; not-found is returned instead of "forbidden".
+- Offers last 7 days (`TASK_OFFER_DAYS`); expiry is checked at accept time, there is no sweeper yet.
+- Every change appends to `Task.events` and writes an `AuditEvent` (`TASK_*`). Decline/release reasons are at most 200 characters and kept in `events` only, not in the audit metadata except the release reason.
+- Overdue is derived from `dueDay` (Asia/Dhaka school day) and unfinished status, never stored. Availability is not collected: the staff list returns `availability: null` ("not set").
+- Not built: recurring tasks, comments, attachments, in-app/SMS notification of an offer (the UI PR shows a pending-offer count), workload scoring.

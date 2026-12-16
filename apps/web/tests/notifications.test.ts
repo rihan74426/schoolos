@@ -175,7 +175,7 @@ describe("queue processing", () => {
 
   it("does nothing for a school without a channel, and never touches other schools", async () => {
     await NotificationJob.create({ institutionId: schoolB, idempotencyKey: "b-1", kind: "ABSENCE_ALERT", to: "+8801700000001", text: "x", status: "QUEUED" });
-    expect(await processInstitutionQueue(schoolB)).toEqual({ sent: 0, retried: 0, failed: 0, delivered: 0 });
+    expect(await processInstitutionQueue(schoolB)).toEqual({ sent: 0, retried: 0, failed: 0, delivered: 0, uncertain: 0 });
     await processInstitutionQueue(schoolA);
     expect(await NotificationJob.findOne({ institutionId: schoolB, idempotencyKey: "b-1" }).lean()).toMatchObject({ status: "QUEUED", attempts: 0 });
   });

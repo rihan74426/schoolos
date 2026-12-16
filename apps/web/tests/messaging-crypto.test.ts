@@ -53,10 +53,12 @@ describe("sms.net.bd adapter", () => {
     expect(res).toMatchObject({ ok: false, retryable: false });
     expect((res as { error: string }).error).toContain("417");
   });
-  it("treats 5xx and network failures as retryable", async () => {
+  it("retries 5xx and failures to connect; a reset after sending is uncertain, not retried", async () => {
     expect(await createSmsNetBdProvider(creds, reply(503, { error: 500 })).send({ to: "+8801711111111", text: "hi" })).toMatchObject({ ok: false, retryable: true });
-    const boom = vi.fn(async () => { throw new Error("ECONNRESET"); }) as unknown as typeof fetch;
-    expect(await createSmsNetBdProvider(creds, boom).send({ to: "+8801711111111", text: "hi" })).toMatchObject({ ok: false, retryable: true });
+    const refused = vi.fn(async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }); }) as unknown as typeof fetch;
+    expect(await createSmsNetBdProvider(creds, refused).send({ to: "+8801711111111", text: "hi" })).toMatchObject({ ok: false, retryable: true });
+    const reset = vi.fn(async () => { throw new Error("ECONNRESET"); }) as unknown as typeof fetch;
+    expect(await createSmsNetBdProvider(creds, reset).send({ to: "+8801711111111", text: "hi" })).toMatchObject({ ok: false, retryable: false, uncertain: true });
   });
   it("fails safely on a success reply without an id", async () => {
     expect(await createSmsNetBdProvider(creds, reply(200, { error: 0, data: {} })).send({ to: "+8801711111111", text: "hi" })).toMatchObject({ ok: false, retryable: false });

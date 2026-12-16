@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 
 type State = { ok: boolean; message: string } | null;
 
-function Submit({ label }: { label: string }) {
+function Submit({ label, pendingLabel, variant }: { label: string; pendingLabel: string; variant?: "primary" | "secondary" | "ghost" | "danger" }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className="justify-self-start">
-      {pending ? "Saving…" : label}
+    <Button type="submit" variant={variant} disabled={pending} className="justify-self-start">
+      {pending ? pendingLabel : label}
     </Button>
   );
 }
@@ -23,17 +23,21 @@ export function ActionForm({
   submitLabel,
   children,
   className = formGrid,
+  pendingLabel = "Saving…",
+  variant,
 }: {
   action: (state: State, formData: FormData) => Promise<State>;
   submitLabel: string;
   children: ReactNode;
   className?: string;
+  pendingLabel?: string;
+  variant?: "primary" | "secondary" | "ghost" | "danger";
 }) {
   const [state, formAction] = useActionState(action, null);
   return (
     <form action={formAction} className={className}>
       {children}
-      <Submit label={submitLabel} />
+      <Submit label={submitLabel} pendingLabel={pendingLabel} variant={variant} />
       {state ? (
         <p role={state.ok ? "status" : "alert"} className={cn("m-0 rounded-[10px] px-3 py-2 text-sm", state.ok ? "bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] text-ok" : "bg-[color-mix(in_srgb,var(--err)_12%,transparent)] text-err")}>
           {state.message}

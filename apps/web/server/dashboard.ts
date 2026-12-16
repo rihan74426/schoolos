@@ -5,6 +5,7 @@ import type { Actor } from "./auth";
 import { sectionsMissingAttendance } from "./attendance";
 import { todayInDhaka } from "./dates";
 import { collectionSummary } from "./invoices";
+import { pendingOfferCount } from "./tasks";
 import { tEn, type T } from "@/lib/t";
 
 export type Kpi = { key: string; label: string; value: string; hint: string; href: string; tone: "ok" | "warn" | "err" | "brand" };
@@ -43,6 +44,11 @@ export async function getKpis(actor: Actor, t: T = tEn): Promise<Kpi[]> {
   if (can(role, "notices:send")) {
     tiles.push(NotificationJob.countDocuments({ institutionId, status: { $in: ["FAILED", "UNCERTAIN"] }, createdAt: { $gte: new Date(Date.now() - 7 * 86_400_000) } }).then((n: number) => ({
       key: "sms", label: t("kpiSms"), value: String(n), hint: n ? t("kpiSmsHint") : t("kpiSmsNone"), href: "/admin/communications/log", tone: n ? "err" : "ok",
+    } as Kpi)));
+  }
+  if (can(role, "tasks:work")) {
+    tiles.push(pendingOfferCount(actor).then((n) => ({
+      key: "taskOffers", label: t("kpiTaskOffers"), value: String(n), hint: n ? t("kpiTaskOffersHint") : t("kpiTaskOffersNone"), href: "/admin/tasks", tone: n ? "warn" : "ok",
     } as Kpi)));
   }
   return (await Promise.all(tiles)).filter((k): k is Kpi => k !== null);

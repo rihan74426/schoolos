@@ -3,7 +3,10 @@ export type AreaId = "home" | "people" | "academic" | "finance" | "communication
 export type NavEntry = { href: string; label: string; permission: string | null };
 
 export const AREAS: Array<{ id: AreaId; labelKey: string; items: Array<{ href: string; labelKey: string; permission: string | null }> }> = [
-  { id: "home", labelKey: "areaHome", items: [{ href: "/admin/dashboard", labelKey: "overview", permission: null }] },
+  { id: "home", labelKey: "areaHome", items: [
+    { href: "/admin/dashboard", labelKey: "overview", permission: null },
+    { href: "/admin/tasks", labelKey: "tasks", permission: "tasks:work" },
+  ] },
   { id: "people", labelKey: "areaPeople", items: [
     { href: "/admin/students", labelKey: "students", permission: "student:read" },
     { href: "/admin/admissions", labelKey: "admissions", permission: "admissions:write" },

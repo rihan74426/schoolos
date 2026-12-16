@@ -1,5 +1,7 @@
 import plugin from "tailwindcss/plugin";
 
+const alpha = (name) => ({ opacityValue }) => (opacityValue === undefined || opacityValue === "1" ? `var(${name})` : `color-mix(in srgb, var(${name}) ${Math.round(Number(opacityValue) * 100)}%, transparent)`);
+
 /** @type {import('tailwindcss').Config} */
 const config = {
   // Colours are CSS variables (app/tokens.css), so light/dark switching needs no `dark:` variants.
@@ -8,9 +10,9 @@ const config = {
     screens: { xs: "420px", sm: "640px", md: "768px", lg: "1024px", xl: "1280px" },
     extend: {
       colors: {
-        bg: "var(--bg)",
-        // Function form so opacity modifiers (bg-surface/90) emit CSS; plain var() strings do not.
-        surface: ({ opacityValue }) => (opacityValue === undefined || opacityValue === "1" ? "var(--surface)" : `color-mix(in srgb, var(--surface) ${Math.round(Number(opacityValue) * 100)}%, transparent)`),
+        // Function form so opacity modifiers (bg-surface/90, bg-bg/90) emit CSS; plain var() strings do not.
+        bg: alpha("--bg"),
+        surface: alpha("--surface"),
         "surface-2": "var(--surface-2)",
         fg: "var(--text)",
         "fg-muted": "var(--text-2)",

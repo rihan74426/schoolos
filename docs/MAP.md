@@ -35,7 +35,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Policy and setup | `policy`, `setup`, `grading`, `schemas.js` | InstitutionPolicy, GradingScheme |
 | Branding (logo) | `branding` | InstitutionLogo | `logo.ts`, `pdf/kit.ts` (`topLogo`, watermark) | `/admin/settings/branding`, `/api/logo` (also shown in the admin shell and guardian header via `components/school-logo.tsx`) | `policy.ts`, `setup.ts`, `dashboard.ts` | `/admin/settings/*`, `/admin/dashboard` |
 | Product tour | `tour` | UserTour | `tour.ts`, `packages/core/src/tour` | admin shell (`components/admin/tour.tsx`), `app/admin/tour-actions.ts` |
-| Staff tasks | `tasks` | Task | `tasks.ts`, `packages/core/src/tasks` | none yet (UI is the next PR) |
+| Staff tasks | `tasks` | Task | `tasks.ts`, `packages/core/src/tasks` | `/admin/tasks` (`app/admin/tasks`, `components/admin/task-card.tsx`), Home tile "Task offers" |
 | Setup journey | `setup` | (reads many) | `setup.ts`, `packages/core/src/setup` | `/admin/setup` |
 | Structure | `structure` | AcademicYear, Campus, GradeLevel, Section, TeachingAssignment | `structure.ts` | `/admin/settings/academics`, `/admin/settings/team` |
 | Students, guardians | `students` | Student, Guardian, Enrollment | `students.ts` | `/admin/students`, `/admin/students/[studentId]`, `/admin/students/import` |

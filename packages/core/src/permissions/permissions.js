@@ -58,6 +58,9 @@ export const permissionMatrix = {
   // Guardians reach only their linked children, through /guardian pages; never the admin shell.
   'guardian:read': ['GUARDIAN'],
   'guardian:invite': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
+  // Tasks: leadership creates, invites, reassigns and sees every task. Staff roles see only offers and work addressed to them.
+  'tasks:manage': [...LEADERSHIP],
+  'tasks:work': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS'],
   'notices:send': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
 };
 

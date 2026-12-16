@@ -49,6 +49,7 @@ Last updated: 2026-12-14.
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
 | Task Center data model and service (UX-7, part 1) | `Task` model, `tasks:manage`/`tasks:work`, `server/tasks.ts`: create, list, staff list, invite/replace, withdraw, atomic accept, decline, release, start/complete/cancel, all audited. No UI or notifications yet. DB tests written (`tests/tasks.test.ts`) but not run here: CI is the verifier |
 | Shell audit and header fix | `docs/audits/shell-audit.md` lists findings, the nav permission map and a breakpoint checklist. Translucent surfaces (`bg-surface/85`, `/90`) now emit CSS, so the sticky header and action bars are no longer transparent; sidebar labels no longer use letter-spacing (breaks Bangla/Arabic). Not tested signed in |
+| Shell and dashboard in 3 languages, light-mode fix | Shell (workspace label, aria labels, role names, theme button), dashboard (greeting, sections, quick actions, KPI tiles, setup steps) read from `@schoolos/i18n` through `lib/t.ts`; `tests/i18n-parity.test.ts` fails on missing keys, empty values or changed placeholders. `color-scheme` follows the chosen theme; muted text raised to 5.2:1. Dashboard setup and KPI reads now run together. Bangla/Arabic wording needs a native read; settings, setup pages and other admin pages still have English (see audit) |
 | Language switch | EN / বাং / عر buttons in the admin header and the guardian header; the choice is a per-browser cookie (`schoolos-locale-pref`, 1 year) that beats the school default; Arabic flips the page to RTL. Not tied to the account, so a new browser starts at the school default |
 | Guardian portal in Bangla and Arabic | Guardian home and child pages follow the school default language (`schoolos-locale` cookie, `g*` keys in `packages/i18n`); statuses, ratings, weekdays, fees, results and the SMS toggle message are translated; Arabic arrow flips in RTL. Wording written by Claude, needs a native read; not seen in a browser (needs a signed-in guardian) |
 | New applications tile | Home shows APPLIED applications to roles with `admissions:write`, as a needs-attention item when above zero |
@@ -121,7 +122,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
-- 2026-12-16: Task Center part 1: model, permissions, service and tests (no UI).
+- 2026-12-16: UX-9/10 first slice: shell and dashboard translated (en/bn/ar, 68 keys), parity test, native `color-scheme` per theme, muted text contrast 5.2:1, no uppercase/letter-spacing on dashboard KPI and eyebrow labels.
 - 2026-12-16: UX-8 phase 1-2: shell audit doc; fixed transparent sticky header (alpha-capable `surface` colour) and sidebar letter-spacing. Other audit findings stay open in the doc.
 - 2026-12-15: browser-tab icon (`app/icon.png`) is transparent; the iPhone home-screen icon and the installed-app icon stay on white on purpose (iOS fills transparency with black).
 - 2026-12-15: signed-in visitors on the landing page get "Open dashboard"; sign-in and sign-up send people to /admin/dashboard (fixes the loop back to the landing page).

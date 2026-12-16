@@ -11,10 +11,10 @@ Source: code reading of `components/admin/admin-shell.tsx`, `nav-link.tsx`, `mob
 ## Open (later phases)
 | Finding | Phase |
 |---|---|
-| Hard-coded English in shell: "ADMIN WORKSPACE", aria-labels, role label from raw enum, "Go to Home" | 3 (i18n) |
+| ~~Hard-coded English in shell: "ADMIN WORKSPACE", aria-labels, role label from raw enum, "Go to Home"~~ fixed in the i18n PR | 3 (i18n) |
 | `tracking-[0.12em]` on page-level eyebrows (page-heading, select-school, welcome, dashboard, onboarding, join, landing) | 3/4 |
-| `color-scheme: light dark` stays system-driven when theme is forced | 4 |
-| `--text-2` on `--surface-2` about 4.2:1 (below 4.5) | 4 |
+| ~~`color-scheme: light dark` stays system-driven~~ fixed | 4 |
+| ~~`--text-2` on `--surface-2` 4.2:1~~ now 5.2:1 | 4 |
 | No nav entry: `/admin/reports`, `/admin/hostel` (stub), `/admin/academics/grading` (stub), `/admin/setup` (linked from dashboard only) | 2 follow-up: decide link or remove |
 
 ## Route / permission map (nav)

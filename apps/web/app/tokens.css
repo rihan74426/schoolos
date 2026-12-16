@@ -1,10 +1,10 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #f5f7fb;
   --surface: #fff;
   --surface-2: #f1f4fa;
   --text: #172033;
-  --text-2: #69758b;
+  --text-2: #5b677c;
   --border: #e7eaf0;
   --border-strong: #d5dbe6;
   --brand: #3156d3;
@@ -25,6 +25,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #0b1220;
     --surface: #121a2b;
     --surface-2: #182236;
@@ -44,6 +45,7 @@
   }
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b1220;
   --surface: #121a2b;
   --surface-2: #182236;

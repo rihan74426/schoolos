@@ -47,6 +47,7 @@ Last updated: 2026-12-14.
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
+| Task Center data model and service (UX-7, part 1) | `Task` model, `tasks:manage`/`tasks:work`, `server/tasks.ts`: create, list, staff list, invite/replace, withdraw, atomic accept, decline, release, start/complete/cancel, all audited. No UI or notifications yet. DB tests written (`tests/tasks.test.ts`) but not run here: CI is the verifier |
 | Shell audit and header fix | `docs/audits/shell-audit.md` lists findings, the nav permission map and a breakpoint checklist. Translucent surfaces (`bg-surface/85`, `/90`) now emit CSS, so the sticky header and action bars are no longer transparent; sidebar labels no longer use letter-spacing (breaks Bangla/Arabic). Not tested signed in |
 | Language switch | EN / বাং / عر buttons in the admin header and the guardian header; the choice is a per-browser cookie (`schoolos-locale-pref`, 1 year) that beats the school default; Arabic flips the page to RTL. Not tied to the account, so a new browser starts at the school default |
 | Guardian portal in Bangla and Arabic | Guardian home and child pages follow the school default language (`schoolos-locale` cookie, `g*` keys in `packages/i18n`); statuses, ratings, weekdays, fees, results and the SMS toggle message are translated; Arabic arrow flips in RTL. Wording written by Claude, needs a native read; not seen in a browser (needs a signed-in guardian) |
@@ -120,6 +121,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-16: Task Center part 1: model, permissions, service and tests (no UI).
 - 2026-12-16: UX-8 phase 1-2: shell audit doc; fixed transparent sticky header (alpha-capable `surface` colour) and sidebar letter-spacing. Other audit findings stay open in the doc.
 - 2026-12-15: browser-tab icon (`app/icon.png`) is transparent; the iPhone home-screen icon and the installed-app icon stay on white on purpose (iOS fills transparency with black).
 - 2026-12-15: signed-in visitors on the landing page get "Open dashboard"; sign-in and sign-up send people to /admin/dashboard (fixes the loop back to the landing page).

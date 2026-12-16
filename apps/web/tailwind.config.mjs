@@ -9,7 +9,8 @@ const config = {
     extend: {
       colors: {
         bg: "var(--bg)",
-        surface: "var(--surface)",
+        // Function form so opacity modifiers (bg-surface/90) emit CSS; plain var() strings do not.
+        surface: ({ opacityValue }) => (opacityValue === undefined || opacityValue === "1" ? "var(--surface)" : `color-mix(in srgb, var(--surface) ${Math.round(Number(opacityValue) * 100)}%, transparent)`),
         "surface-2": "var(--surface-2)",
         fg: "var(--text)",
         "fg-muted": "var(--text-2)",

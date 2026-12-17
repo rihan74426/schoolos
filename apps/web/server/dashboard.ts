@@ -5,7 +5,7 @@ import type { Actor } from "./auth";
 import { sectionsMissingAttendance } from "./attendance";
 import { todayInDhaka } from "./dates";
 import { collectionSummary } from "./invoices";
-import { pendingOfferCount } from "./tasks";
+import { followUpCounts, myDueCount, pendingOfferCount } from "./tasks";
 import { tEn, type T } from "@/lib/t";
 
 export type Kpi = { key: string; label: string; value: string; hint: string; href: string; tone: "ok" | "warn" | "err" | "brand" };
@@ -49,6 +49,21 @@ export async function getKpis(actor: Actor, t: T = tEn): Promise<Kpi[]> {
   if (can(role, "tasks:work")) {
     tiles.push(pendingOfferCount(actor).then((n) => ({
       key: "taskOffers", label: t("kpiTaskOffers"), value: String(n), hint: n ? t("kpiTaskOffersHint") : t("kpiTaskOffersNone"), href: "/admin/tasks", tone: n ? "warn" : "ok",
+    } as Kpi)));
+  }
+  if (can(role, "tasks:manage")) {
+    tiles.push(followUpCounts(actor).then((c) => {
+      const n = c.unassigned + c.unanswered + c.overdue;
+      return {
+        key: "taskFollowUp", label: t("kpiTaskFollow"), value: String(n),
+        hint: n ? t("kpiTaskFollowHint", { u: c.unassigned, w: c.unanswered, o: c.overdue }) : t("kpiTaskFollowNone"),
+        href: c.overdue ? "/admin/tasks?f=overdue" : c.unanswered ? "/admin/tasks?f=awaiting" : "/admin/tasks?f=unassigned", tone: c.overdue ? "err" : n ? "warn" : "ok",
+      } as Kpi;
+    }));
+  }
+  if (can(role, "tasks:work")) {
+    tiles.push(myDueCount(actor).then((n) => ({
+      key: "myTasksDue", label: t("kpiMyTasks"), value: String(n), hint: n ? t("kpiMyTasksHint") : t("kpiMyTasksNone"), href: "/admin/tasks", tone: n ? "warn" : "ok",
     } as Kpi)));
   }
   return (await Promise.all(tiles)).filter((k): k is Kpi => k !== null);

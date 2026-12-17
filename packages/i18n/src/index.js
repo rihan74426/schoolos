@@ -258,6 +258,12 @@ const en = {
   kpiTaskOffers: "Task offers",
   kpiTaskOffersHint: "Waiting for your answer",
   kpiTaskOffersNone: "No offers waiting",
+  kpiTaskFollow: "Tasks to chase",
+  kpiTaskFollowHint: "{u} unassigned, {w} unanswered, {o} overdue",
+  kpiTaskFollowNone: "Nothing to chase",
+  kpiMyTasks: "My tasks due",
+  kpiMyTasksHint: "Due today or late",
+  kpiMyTasksNone: "Nothing due",
 };
 
 const bn = {
@@ -521,6 +527,12 @@ const bn = {
   kpiTaskOffers: "কাজের প্রস্তাব",
   kpiTaskOffersHint: "আপনার উত্তরের অপেক্ষায়",
   kpiTaskOffersNone: "কোনো প্রস্তাব নেই",
+  kpiTaskFollow: "যেসব কাজের খোঁজ নিতে হবে",
+  kpiTaskFollowHint: "{u}টি অনির্ধারিত, {w}টির উত্তর নেই, {o}টি মেয়াদোত্তীর্ণ",
+  kpiTaskFollowNone: "খোঁজ নেওয়ার কিছু নেই",
+  kpiMyTasks: "আমার করণীয় কাজ",
+  kpiMyTasksHint: "আজ বা আগেই শেষ হওয়ার কথা",
+  kpiMyTasksNone: "কিছু বাকি নেই",
 };
 
 const ar = {
@@ -783,6 +795,12 @@ const ar = {
   kpiTaskOffers: "عروض المهام",
   kpiTaskOffersHint: "بانتظار ردك",
   kpiTaskOffersNone: "لا توجد عروض",
+  kpiTaskFollow: "مهام للمتابعة",
+  kpiTaskFollowHint: "{u} غير مسندة، {w} بلا رد، {o} متأخرة",
+  kpiTaskFollowNone: "لا شيء للمتابعة",
+  kpiMyTasks: "مهامي المستحقة",
+  kpiMyTasksHint: "مستحقة اليوم أو متأخرة",
+  kpiMyTasksNone: "لا شيء مستحق",
 };
 
 export const locales = { en, bn, ar };

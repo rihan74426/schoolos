@@ -528,3 +528,207 @@ Work through this sequence, with a separate small PR or reviewable commit for ea
 Each phase must include typecheck, lint, relevant unit/integration tests and a manual browser check. For task workflows, test duplicate acceptance, declined invitations, reassignment, expired invitations, unauthorized access, cross-institution IDs and audit history. For the tour, test missing targets and responsive repositioning. For performance, include before/after measurements.
 
 Do not mark a phase complete because the code compiles. Record what was actually tested, what remains unverified and any known limitations. Preserve the existing release-verification gates.
+
+
+---
+
+# Product lifecycle roadmap: from school setup to the next academic year
+
+Status: planned scope, not a claim of implementation. Current feature status belongs in docs/PROGRESS.md.
+
+## Product thesis: run the work, not just store records
+
+SchoolOS should not be a pile of disconnected modules. The same verified school, student, guardian, staff, class and exam records should flow through admissions, attendance, fees, timetable, examinations, admit cards, results, guardian communication and academic-year rollover.
+
+The differentiator is workflow continuity:
+- One verified record is reused instead of being entered again in each module.
+- Every role sees its next useful action, blockers and work owner.
+- Setup checks dependencies and explains why a step matters.
+- Work moves through assignment, acceptance, review and completion.
+- Official outputs are generated from approved source records and changes are auditable.
+- Institution rules are configurable; school and madrasa differences are not hard-coded.
+
+## End-to-end lifecycle
+
+Institution and policies → academic structure → rooms and resources → staff and responsibilities → admissions and enrollment → daily operations → examinations and seating → results and promotion → next academic year.
+
+### Stage 0 — Pilot trust foundation
+
+Complete the existing release gate before real child data: deployed preview on a MongoDB replica set, real SMS and storage checks, backup restore, browser and print review, PDPA/legal review and production bootstrap configuration. Keep demonstrations synthetic.
+
+### Stage 1 — Institution identity and policy
+
+Confirm institution identity, type, address, contacts, timezone and default language. Configure academic calendar, working days, holidays, shifts, grading, attendance, fees, admissions and communication rules. Show required blockers separately from optional improvements. Policy changes need effective dates and audit history.
+
+### Stage 2 — Academic structure
+
+Create academic year and terms, grade/class levels, sections, subjects and subject mappings. Define periods/shifts where needed. Assign academic coordinators and approval responsibilities. Reuse existing academic-year, grade-level, section, subject and timetable records; do not create a parallel class hierarchy.
+
+### Stage 3 — Rooms and ideal classroom setup
+
+Build a Rooms and Resources capability. A section is an academic group; a classroom is a physical place. Keep them as separate records connected through schedules.
+
+Room profile:
+- Room code/name, building or location label, floor and room type.
+- Safe usable capacity, desk/chair count and layout (rows/columns or manually editable map).
+- Board/display, projector, power, lighting, ventilation/fans, storage and teaching equipment.
+- Accessibility details and supported accommodations.
+- Responsible person, last-checked date, notes and maintenance state.
+
+Institution-configurable classroom readiness checklist:
+- Safe capacity and usable desks/chairs verified.
+- Clear teacher sightlines and student movement paths.
+- Adequate lighting and ventilation.
+- Board/display visible from assigned seats.
+- Fans, lights, power and required equipment working.
+- Floor, desks and board clean; waste arrangements available.
+- Drinking water and age-appropriate sanitation access nearby.
+- First-aid location and emergency exits/routes known.
+- Accessibility needs considered and paths kept clear.
+- Teaching materials, storage and class resources prepared.
+- Room condition, maintenance issue and responsible staff recorded.
+
+Use honest states: Ready, Needs attention, Not checked. Never call this a safety certificate. Institutions must adapt the checklist to age group, local conditions and their own policies.
+
+Workflow: add rooms → verify readiness → link sections to preferred rooms → allocate rooms to timetable periods → detect double-booking, over-capacity and unavailable-room conflicts → print room inventory/readiness report.
+
+Start with a single-campus model and a building/location label. Do not add multi-campus authorization until the existing Campus scope and branch permissions are deliberately designed.
+
+### Stage 4 — Staff, responsibilities and role preview
+
+Invite staff, confirm roles/profiles, assign teachers to sections and subjects, and assign operational responsibilities. Use the Task Center for work requiring an owner, due date, acceptance and completion evidence. Leadership should see unaccepted offers and unassigned work.
+
+#### New feature: Preview the application as a lower-ranked role
+
+Add a View as / Role preview control in the account or workspace menu.
+
+- A user can preview only roles below their own authority, based on an explicit centrally defined hierarchy. Do not infer hierarchy from label order or UI visibility.
+- Show only roles with a real supported workspace/portal. A role without an implemented experience must be labelled unavailable, not represented by a fabricated screen.
+- Preview navigation, dashboard composition, visible modules, labels, empty states and role-specific guidance.
+- Keep a persistent banner: “Previewing as [role]” with a clear Exit preview action.
+- This is a preview, not a login as another person.
+- The selected preview role must never replace the real authenticated actor in server authorization. Every server action authorizes the real actor.
+- Preview is read-only. Hide/disable mutations and explain why. Never send SMS, edit records, publish results, alter marks or change fees from preview mode.
+- Do not expose an individual staff member’s private data. Use synthetic examples or safe anonymized aggregates. Actual-user support access, if ever needed, is a separate audited feature.
+- Keep preview state local to the current session; never change membership or persisted role.
+- Log entry/exit for security diagnostics without logging sensitive page content.
+
+Implementation:
+1. Define and test role hierarchy separately from permissionMatrix. Fewer permissions do not automatically mean lower organizational rank.
+2. Build a server-produced preview view model; selected role controls presentation only.
+3. Keep actual actor authorization, institution scope and target-role presentation context separate in types and services.
+4. Prove preview cannot invoke mutations, read another tenant, reveal restricted records or switch to an equal/higher role.
+5. Test owner → teacher, owner → accounts, admin → teacher and supported portal previews.
+6. Add accessible selector, persistent banner, keyboard behavior and one-click exit.
+
+Role preview is not impersonation. It lets leadership inspect the experience without borrowing another person’s identity or privileges.
+
+### Stage 5 — Admissions and enrollment
+
+Receive/enter application → review according to school policy → approve, reject or request correction with reason → atomically convert accepted application into one student record → assign academic year, grade, section, guardian and student number → confirm fee plan and communication consent → provide guardian access only to linked children.
+
+Extend the existing admissions and atomic conversion flow. Do not create duplicate students when a learner changes section or year.
+
+### Stage 6 — Daily school operations
+
+The dashboard answers: What must happen today? What is blocked? Who owns the next action?
+
+- Attendance: class register, missing attendance, reasoned corrections and follow-up.
+- Teaching: today’s timetable, syllabus progress and assigned work.
+- Fees: due items, collections, receipts, arrears and exceptions.
+- Communication: notices, SMS review, delivery state and uncertain sends.
+- Tasks: assigned, awaiting acceptance, overdue and completed.
+- Student support: minimum permitted information and a clear referral path.
+
+Avoid making staff scan every module or duplicating the same to-do list in several places.
+
+### Stage 7 — Examination lifecycle
+
+Treat exams as a controlled workflow:
+
+1. Plan exam, academic year, classes, sections, subjects, grading policy and pass rules.
+2. Prepare papers, full marks, dates and start/end times; review question papers.
+3. Create exam sessions and detect student, teacher, room and time conflicts.
+4. Allocate rooms and validate capacity.
+5. Create seating plan: assign each candidate one seat per exam session; prevent duplicate seat/candidate allocations; support room layout, seat labels, invigilators and approved accommodations.
+6. Approve and publish a versioned schedule.
+7. Generate admit cards from approved schedule and enrolled candidate data: institution, student identity, class/section, sessions, dates/times, venue/room and seat where applicable. Add unique serial and optional signed verification code that exposes no personal data. Provide preview and controlled reissue.
+8. Conduct exam: print room-wise seating charts, invigilator copies and attendance/absence lists. Record exceptions without silently changing the roster.
+9. Enter marks with teacher section/subject scope and maximum-mark validation.
+10. Review, approve and resolve discrepancies with audit history.
+11. Publish results through authorized leadership.
+12. Correct published results only through versioned, reasoned and approved correction.
+
+Seat-plan rules:
+- Room capacity cannot be exceeded.
+- A physical seat cannot be assigned to two candidates in one session.
+- A candidate cannot be assigned to two seats/rooms in one session.
+- A candidate cannot have overlapping exam sessions.
+- Invigilators cannot be double-booked where sessions overlap.
+- Spacing rules (for example, separating candidates by section or roll) are institution-configurable, not universal.
+- Accommodation details are visible only to staff who need them.
+- Approved plans are versioned; changes after approval record who changed what and why.
+- Manual adjustments remain possible but are validated; opaque automatic seating is never the only option.
+
+Existing exam setup, marks, approval, publishing, admit-card PDF, routine PDF and marksheet PDF are foundations. The current admit-card generator already exists. Enhance it to consume approved session data and room/seat allocation rather than building a duplicate. Progress notes identify missing exam start times and remaining PDF locale/visual review.
+
+### Stage 8 — Results, promotion and academic-year rollover
+
+Review published results and corrections → apply institution-approved promotion rules → identify promoted, retained, transferred, graduated and withdrawn students → create next academic year/sections → carry forward only approved records → reconcile subject mappings, teacher assignments, rooms and timetable → close prior year as read-only except audited corrections/reports.
+
+Never auto-promote or silently move students. The institution reviews the batch and its exceptions before committing.
+
+### Stage 9 — Guardian communication and institution review
+
+Send approved notices to the right audience. Guardians see only permitted attendance, timetable, results, fees and notices. Leadership sees exception reports for missing attendance, unreviewed marks, arrears, unresolved tasks, room readiness and delivery failures. Each report links to the record/action that resolves the issue.
+
+### Stage 10 — Continuous improvement
+
+After the core lifecycle is dependable: scoped PWA/offline workflows, private document UI and retention controls, OCR/import with human verification, real AI only after retention/budget/privacy review, focused document studio for papers/notices/certificates/routines/syllabuses (not a general Word clone), and routine/timetable assistance with deterministic validation.
+
+## How SchoolOS should ease real operational problems
+
+| School problem | SchoolOS response | Why workflow continuity matters |
+|---|---|---|
+| Re-entering student/class details | One source of truth reused across workflows | The same verified record feeds attendance, exams, fees, admit cards and guardian portal |
+| Owners cannot see what is incomplete | Dependency-aware readiness and actionable blockers | Shows the next blocker and owner, not a decorative percentage |
+| Leadership cannot understand staff screens | Safe role preview | Reveals UX/permission gaps without impersonation |
+| Verbal tasks are forgotten | Invitation, acceptance, due date and audit history | Unaccepted work remains visibly unassigned |
+| Rooms and sections are planned separately | Room inventory linked to sections/timetable | Detects capacity and double-booking before the school day |
+| Exam logistics live in separate paper lists | One approved exam plan feeds rooms, seating, admit cards and attendance | Avoids inconsistent dates, rooms and candidate lists |
+| Promotion causes repetitive manual work | Reviewed academic-year rollover | Reuses records while preserving human approval |
+| Users face too many modules | Role-specific next action and contextual guidance | Staff see their work, not the database schema |
+
+## Delivery sequence
+
+1. Reconcile progress documentation with the current Task Center and anchored tour implementation.
+2. Complete pilot gate and existing UX browser verification.
+3. Finish sidebar, localization, theme, shared controls and dashboard role views.
+4. Implement safe role preview and security tests.
+5. Validate institution setup dependencies and readiness engine.
+6. Build room inventory and classroom readiness.
+7. Link rooms to sections/timetable with capacity and conflict validation.
+8. Complete staff task notifications and only add declared availability if staff can maintain it.
+9. Verify admission-to-enrollment continuity and no duplicate student records.
+10. Integrate daily attendance, timetable, syllabus, fees, communication and tasks around role-specific next actions.
+11. Add exam session start/end times, room allocation and conflict checks.
+12. Build seating plan, invigilator allocation, accommodations and printable room plans.
+13. Enhance existing admit cards from approved sessions and seating data; add unique ID/reissue and visual review.
+14. Complete results, promotion and academic-year rollover.
+15. Close guardian communication and leadership exception dashboards.
+16. Measure performance and complete role/device/locale/accessibility testing.
+17. Only then expand into offline, OCR, real AI and document studio.
+
+Every phase must record: user problem, current behavior, proposed workflow, data model, permissions, failure/recovery paths, migration, tests, manual acceptance evidence and explicit non-goals.
+
+## Acceptance gates
+
+- Role preview cannot grant permissions, mutate records or reveal private staff/student data.
+- Room and seat allocation enforce institution scope, capacity and uniqueness on the server.
+- Exam schedule changes after approval are versioned and audited.
+- Admit cards use the approved exam version and never include another student’s data.
+- Promotion and rollover require human review and produce exception reports.
+- Every workflow supports English, Bangla and Arabic/RTL before being called complete.
+- Mobile, keyboard, screen-reader, reduced-motion, light/dark and print checks are recorded.
+- Performance is compared against a reproducible baseline.
+- Green CI or a source diff alone never means production-ready.

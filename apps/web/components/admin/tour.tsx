@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { dismissTourAction, startTourAction, tourProgressAction } from "@/app/admin/tour-actions";
 import { Button } from "@/components/ui/button";
 import { fill } from "@/lib/tour-text";
+import { placePopover, type Box, type Placement } from "@/lib/tour-place";
 
 type Stop = { id: string; title: string; body: string };
 export type TourLabels = Record<"welcomeTitle" | "welcomeBody" | "start" | "later" | "own" | "back" | "next" | "finish" | "skip" | "pause" | "close" | "stepOf" | "progress" | "doneTitle" | "doneNext" | "help", string>;
@@ -19,6 +20,66 @@ const readLater = () => { try { return sessionStorage.getItem(LATER) === "1"; } 
 const subscribeLater = (cb: () => void) => { laterListeners.add(cb); return () => { laterListeners.delete(cb); }; };
 const setLater = () => { try { sessionStorage.setItem(LATER, "1"); } catch { /* storage can be blocked */ } laterListeners.forEach((f) => f()); };
 
+
+const PAD = 6;
+
+/** Viewport box of the first visible element for this stop, kept current while it scrolls into view, on resize and on scroll. Null = no visible target. */
+function useTargetBox(id: string | undefined): Box | null {
+  const [box, setBox] = useState<Box | null>(null);
+  const measure = useCallback(() => {
+    if (!id) return setBox(null);
+    const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${id}"]`)).find((e) => e.offsetParent !== null);
+    if (!el) return setBox(null);
+    const r = el.getBoundingClientRect();
+    setBox((old) => (old && Math.abs(old.top - r.top) < 0.5 && Math.abs(old.left - r.left) < 0.5 && Math.abs(old.width - r.width) < 0.5 && Math.abs(old.height - r.height) < 0.5 ? old : { top: r.top, left: r.left, width: r.width, height: r.height }));
+  }, [id]);
+  useLayoutEffect(() => {
+    if (!id) return;
+    const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${id}"]`)).find((e) => e.offsetParent !== null);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: calm ? "auto" : "smooth" });
+    // Follow the smooth scroll for a moment, then rely on events.
+    let raf = 0;
+    const until = performance.now() + 700;
+    const tick = () => { measure(); if (performance.now() < until) raf = requestAnimationFrame(tick); };
+    tick();
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", measure); window.removeEventListener("scroll", measure, true); };
+  }, [id, measure]);
+  return box;
+}
+
+/** Dims the page around the target and shows the explanation next to it. No target on this screen: a centred card. Never blocks clicks. */
+function SpotlightPanel({ id, children, labelledBy }: { id: string | undefined; children: React.ReactNode; labelledBy: string }) {
+  const box = useTargetBox(id);
+  const ref = useRef<HTMLElement>(null);
+  const [place, setPlace] = useState<Placement | null>(null);
+  const [win, setWin] = useState("");
+  useEffect(() => {
+    const onSize = () => setWin(`${window.innerWidth}x${window.innerHeight}`);
+    onSize();
+    window.addEventListener("resize", onSize);
+    return () => window.removeEventListener("resize", onSize);
+  }, []);
+  // Re-place when the target moves, the stop (text length) changes, or the window is resized.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const next = placePopover(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
+    setPlace((old) => (old && old.top === next.top && old.left === next.left && old.side === next.side && old.arrow === next.arrow ? old : next));
+  }, [box, id, win]);
+  return (
+    <>
+      {box ? <div aria-hidden="true" className="pointer-events-none fixed z-30 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.55)] ring-2 ring-brand transition-all duration-200 motion-reduce:transition-none print:hidden" style={{ top: box.top - PAD, left: box.left - PAD, width: box.width + 2 * PAD, height: box.height + 2 * PAD }} /> : null}
+      <section ref={ref} aria-labelledby={labelledBy} className="fixed z-40 grid w-[min(24rem,calc(100vw-1.5rem))] gap-3 rounded-card border border-line-strong bg-surface p-4 shadow-card print:hidden" style={place ? { top: place.top, left: place.left } : { visibility: "hidden", top: 0, left: 0 }}>
+        {place && box && place.arrow !== null ? <span aria-hidden="true" className={`absolute size-3 rotate-45 border border-line-strong bg-surface ${place.side === "above" ? "-bottom-1.5 border-s-0 border-t-0" : "-top-1.5 border-e-0 border-b-0"}`} style={{ left: place.arrow - 6 }} /> : null}
+        {children}
+      </section>
+    </>
+  );
+}
+
 /** Marks the matching menu area (desktop sidebar or phone tab, whichever is on screen) while a stop is shown. */
 function useHighlight(id: string | undefined) {
   useEffect(() => {
@@ -30,7 +91,7 @@ function useHighlight(id: string | undefined) {
 }
 
 /**
- * First-visit tour. A small panel, never a full-screen block: the page underneath stays usable and unchanged.
+ * First-visit tour. The target area is spotlighted and the explanation sits next to it (above when there is room); the page stays clickable.
  * Escape or Pause hides it without losing the place; Help brings it back. No school data is shown or sent.
  */
 export function Tour(props: Props) {
@@ -96,7 +157,7 @@ function TourInner({ labels, stops, status, step: savedStep, nextAction }: Props
   }
 
   return (
-    <section aria-labelledby="tour-title" className={panel}>
+    <SpotlightPanel id={stop.id} labelledBy="tour-title">
       <p className="m-0 text-xs font-semibold text-fg-muted" aria-live="polite">{fill(labels.stepOf, { n: step + 1, total: stops.length })}</p>
       <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={stops.length} aria-label={labels.progress}>
         <div className="h-full rounded-full bg-grad" style={{ width: `${((step + 1) / stops.length) * 100}%` }} />
@@ -109,7 +170,7 @@ function TourInner({ labels, stops, status, step: savedStep, nextAction }: Props
         <Button type="button" variant="ghost" className="ms-auto" onClick={() => finish("SKIPPED")}>{labels.skip}</Button>
       </div>
       <button type="button" className="w-fit border-0 bg-transparent p-0 text-xs text-fg-muted underline" onClick={() => setOpen(false)}>{labels.pause}</button>
-    </section>
+    </SpotlightPanel>
   );
 }
 

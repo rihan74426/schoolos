@@ -86,3 +86,33 @@ describe("rooms", () => {
     }
   });
 });
+
+describe("home rooms", () => {
+  it("assign and clear a section's room; other schools, retired rooms and bad ids are refused; checks see capacity", async () => {
+    const { AcademicYear, Enrollment, GradeLevel, Section } = await import("@schoolos/db");
+    const { assignHomeRoom, roomOverview } = await import("@/server/rooms");
+    const year = oid(), grade = oid(), sec = oid(), foreignSec = oid();
+    await AcademicYear.collection.insertOne({ _id: year, institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true });
+    await GradeLevel.collection.insertOne({ _id: grade, institutionId: school, name: "Six", sortOrder: 1 });
+    await Section.collection.insertMany([{ _id: sec, institutionId: school, academicYearId: year, gradeLevelId: grade, name: "A", status: "ACTIVE" }, { _id: foreignSec, institutionId: other, academicYearId: year, gradeLevelId: grade, name: "A", status: "ACTIVE" }]);
+    await Enrollment.collection.insertMany([1, 2, 3].map(() => ({ institutionId: school, studentId: oid(), sectionId: sec, academicYearId: year, startsOn: "2026-01-01", status: "ACTIVE" })));
+    const small = await createRoom(owner, { name: "Small", capacity: 2 });
+    if (!small.ok) throw new Error(small.error);
+    expect((await assignHomeRoom(teacher, String(sec), small.id)).ok).toBe(false);
+    expect((await assignHomeRoom(owner, String(foreignSec), small.id)).ok).toBe(false);
+    expect((await assignHomeRoom(foreign, String(sec), small.id)).ok).toBe(false);
+    expect((await assignHomeRoom(owner, "nope", small.id)).ok).toBe(false);
+    expect((await assignHomeRoom(owner, String(sec), "nope")).ok).toBe(false);
+    expect((await assignHomeRoom(owner, String(sec), String(oid()))).ok).toBe(false);
+    expect((await assignHomeRoom(owner, String(sec), small.id)).ok).toBe(true);
+    const o = await roomOverview(owner);
+    expect(o.checks.overCapacity).toEqual([{ sectionId: String(sec), roomId: small.id, students: 3, capacity: 2 }]);
+    expect(o.checks.notReady).toEqual([small.id]);
+    expect((await roomOverview(foreign)).sections).toEqual([]);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "SECTION_ROOM_SET" })).toBe(1);
+    await setRoomActive(owner, small.id, false);
+    expect((await assignHomeRoom(owner, String(sec), small.id)).ok).toBe(false);
+    expect((await assignHomeRoom(owner, String(sec), "")).ok).toBe(true);
+    expect((await roomOverview(owner)).checks.withoutRoom).toEqual([String(sec)]);
+  });
+});

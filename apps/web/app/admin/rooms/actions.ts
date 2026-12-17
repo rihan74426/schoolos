@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { locales } from "@schoolos/i18n";
 import { authFailure, requirePermission } from "@/server/auth";
-import { createRoom, recordInspection, setRoomActive, updateRoom } from "@/server/rooms";
+import { assignHomeRoom, createRoom, recordInspection, setRoomActive, updateRoom } from "@/server/rooms";
 import { makeT } from "@/lib/t";
 import { pickLocale } from "@/lib/locale-pick";
 
@@ -41,4 +41,7 @@ export async function inspectRoomAction(_: FormState, fd: FormData): Promise<For
 }
 export async function retireRoomAction(_: FormState, fd: FormData): Promise<FormState> {
   return run("roomSaved", (a) => setRoomActive(a, text(fd, "roomId"), text(fd, "active") === "1"));
+}
+export async function assignRoomAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("roomSaved", (a) => assignHomeRoom(a, text(fd, "sectionId"), text(fd, "roomId")));
 }

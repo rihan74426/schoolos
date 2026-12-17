@@ -25,6 +25,7 @@ export { toCsv, csvCell } from './export/csv.js';
 export { APPLICATION_STATUSES, applicationInputSchema, publicApplicationSchema, applicationStatusSchema, applicationConvertSchema, nextStatuses, canTransition, reasonRequired, applicantKey } from './admissions/admissions.js';
 export { HIFZ_KINDS, HIFZ_PARAS, HIFZ_RATINGS, HIFZ_POLICY_DEFAULTS, hifzPolicySchema, hifzEntryInputSchema, hifzProgress, sabqiPlan, manzilPlan, compressPages, addDays, pageKey } from './hifz/hifz.js';
 export { TASK_STATUSES, TASK_PRIORITIES, TASK_EVENT_TYPES, TASK_OFFER_DAYS, TASK_FILTERS, taskInputSchema, taskReasonSchema, isOverdue } from './tasks/tasks.js';
+export { ROLE_RANK, PREVIEW_SUPPORTED, previewableRoles, canPreview } from './roles/preview.js';
 export { TOUR_VERSION, TOUR_STATUSES, tourStops } from './tour/tour.js';
 export { parseMarkup, stripMarkup, toggleMarker } from './papers/markup.js';
 export { REMAKE_MODES, aiRemakeRequestSchema, aiRemakeOutputSchema, mergeRemade } from './ai/paper-remake.js';

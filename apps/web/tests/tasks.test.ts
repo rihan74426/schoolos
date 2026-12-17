@@ -160,3 +160,23 @@ describe("work", () => {
     expect((await moveTask(foreignOwner, id, "CANCEL")).ok).toBe(false);
   });
 });
+
+describe("follow-up counts", () => {
+  it("count unassigned, unanswered and overdue work for managers only, per school", async () => {
+    const { followUpCounts, myDueCount } = await import("@/server/tasks");
+    const a = await make("No owner");
+    const b = await make("Waiting");
+    await inviteStaff(owner, b, ann.membershipId);
+    await Task.collection.updateOne({ _id: new mongoose.Types.ObjectId(b) }, { $set: { "offer.offeredAt": new Date(Date.now() - 3 * 86_400_000) } });
+    const c = await createTask(owner, { title: "Late job", dueDay: "2000-01-01" });
+    if (!c.ok) throw new Error(c.error);
+    await inviteStaff(owner, c.id, bob.membershipId);
+    await acceptOffer(bob, c.id);
+    expect(a).toBeTruthy();
+    expect(await followUpCounts(owner)).toEqual({ unassigned: 1, unanswered: 1, overdue: 1 });
+    expect(await followUpCounts(ann)).toEqual({ unassigned: 0, unanswered: 0, overdue: 0 });
+    expect(await followUpCounts(foreignOwner)).toEqual({ unassigned: 0, unanswered: 0, overdue: 0 });
+    expect(await myDueCount(bob)).toBe(1);
+    expect(await myDueCount(ann)).toBe(0);
+  });
+});

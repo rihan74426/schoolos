@@ -60,3 +60,26 @@ Pipeline, same pattern as the SMS queue: action (permission) → AI service → 
 - Boys/girls branches: permissions are not branch-scoped. Sections model it for the pilot; real branch scope (unused `Campus`) is needed before a second branch shares one school.
 - Not built from the blueprint: Google Meet tab, library. Not built from the wedge list: OCR import, routine solver, a real AI provider.
 - Whether schools need Bangla digits on printed documents.
+
+
+## Product lifecycle direction
+
+SchoolOS should be organized around the institution's operating lifecycle rather than disconnected modules:
+
+Institution and policies → academic structure → rooms/resources → staff and responsibilities → admissions/enrollment → daily operations → exams and seating → results/promotion → next academic year.
+
+The differentiator is workflow continuity: verified records are reused across attendance, fees, exams, admit cards, guardian communication and rollover. Role-specific dashboards surface the next action, blocked work and its owner. School-specific rules remain configurable and official actions remain auditable.
+
+### New planned capabilities
+
+- **Role preview:** higher-ranking users inspect lower-role dashboards and workspaces in a clearly labelled, read-only preview. This is not impersonation and never changes server authorization or reveals an individual staff member's private records.
+- **Rooms and classroom readiness:** institution-scoped room inventory, safe capacity, facilities/readiness checklist, section linkage and timetable conflict checks. A class/section is an academic group; a room is a physical resource.
+- **Exam seating plan:** room layouts/capacities, candidate-to-seat assignment per exam session, invigilator allocation, accommodations, conflict detection, printable room charts and versioned approvals.
+- **Admit-card enhancement:** the existing PDF generator should consume approved exam sessions and, when available, room/seat allocations. Add start time, venue, seat, unique identifier and controlled reissue. Do not create a second generator.
+- **Academic-year rollover:** human-reviewed promotion, retention, transfer and graduation, then next-year section/teacher/room/timetable setup.
+
+These are planned extensions, not current release claims. See the detailed phased design and acceptance criteria in docs/UX-REDESIGN.md.
+
+### Scope guard
+
+Keep the existing pilot gate ahead of new production modules. Do not add multi-campus authorization, a full facilities/maintenance suite, automatic student promotion, opaque automatic seating, or a general-purpose Word clone as shortcuts. Deliver the smallest workflow that removes repeated data entry, prevents conflicts and makes ownership clear.

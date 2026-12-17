@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
@@ -29,7 +30,8 @@ export function authFailure(error: unknown) {
   throw error;
 }
 
-export async function getActiveMemberships(userId: string) {
+// Cached per request: the shell, the page and its actions all ask for the same memberships.
+export const getActiveMemberships = cache(async (userId: string) => {
   await connectDb();
   return (await Membership.find({
     clerkUserId: userId,
@@ -39,7 +41,7 @@ export async function getActiveMemberships(userId: string) {
     institutionId: unknown;
     role: string;
   }>;
-}
+});
 
 export async function resolveActiveMembership(): Promise<Actor> {
   const { userId } = await auth();

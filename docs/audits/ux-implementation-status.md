@@ -109,3 +109,50 @@ This is a repository source audit, not a signed-in browser acceptance test. No c
 ## Audit limitations
 
 This review used repository source and documentation. It did not have authenticated access to the deployed SchoolOS UI, production database, Clerk users, real SMS provider, or representative end-user sessions. A source-level “present” status must not be interpreted as production acceptance. No code behavior was changed by this audit report.
+
+
+---
+
+## Superseding source review — 2026-12-17
+
+The original audit above reviewed an earlier main commit and is stale for several workstreams. The current main branch was rechecked at 57101f54783ac7e455ac01cc12345ed3c5eb8238. This addendum supersedes earlier status claims where they conflict.
+
+| Workstream | Updated status | Current finding |
+|---|---|---|
+| Anchored spotlight tour | Implemented in source; browser verification open | tour.tsx measures a target, scrolls it into view, dims the page with a spotlight and uses placePopover to prefer above, then below or beside. Current targets are mainly sidebar groups/mobile tabs, not detailed in-page controls. Test mobile, RTL, zoom, hidden targets, focus restoration and clipping. |
+| Task Center | Implemented in source; browser/notification verification open | /admin/tasks, server/tasks.ts, task model, permissions and tests exist. Leadership creates/manages tasks; staff see offers and My Tasks. Staff availability is not collected. Notifications beyond the Home tile are not implemented per PROGRESS.md. |
+| Shell and dashboard translations | Implemented first slice; broader localization partial | Shell/dashboard use i18n and parity tests; settings, setup and other admin routes remain untranslated in places. Native review and signed-in browser tests remain open. |
+| Light mode | Source fix recorded; browser verification open | PROGRESS.md says color-scheme follows selected theme and muted text contrast is 5.2:1. Verify real controls, forced/system theme and all states in browser. Earlier root-token finding is superseded. |
+| Dashboard query ordering | Source optimization recorded; baseline open | Setup and KPI reads now run together. No reproducible before/after performance baseline was found, so overall speed is not proven. |
+| Sidebar | Source fixes present; full browser audit open | Header transparency and letter-spacing fixes are recorded. Route/role/breakpoint and RTL browser checks remain outstanding. |
+| Role preview | Not found | No role-preview implementation found. Add safe read-only presentation mode, never impersonation or permission elevation. |
+| Task notifications/availability | Partial | Core task workflow exists; delivery notifications and declared staff availability remain open. |
+| Classroom/room setup | Not found | No physical room inventory/readiness workflow found. |
+| Exam seating plan | Not found | Existing admit-card PDFs and exam routines do not allocate candidates to physical seats or rooms. |
+| Admit cards | Existing foundation | PDF route generates cards from active students in sections with exam papers. Enhance with exam start times and approved venue/seat details; locale/visual review remains. Do not duplicate. |
+| Academic-year rollover | Partial foundations | Academic years, enrollment and results exist; reviewed promotion/retention/transfer/graduation workflow not found in reviewed paths. |
+| Performance | Not verified | Dashboard query-order improvement is recorded, but no reproducible Web Vitals, route timing or DB query baseline is documented. |
+
+### Corrected priority backlog
+
+**P0 — Trust and current UX**
+1. Complete pilot release gate before real child data.
+2. Browser-test sidebar, light/dark, Bangla/Arabic/RTL, dashboard and anchored tour.
+3. Finish localization of settings, setup and remaining admin routes.
+4. Verify Task Center acceptance/decline/reassignment; decide notification delivery and staff-declared availability.
+5. Record performance baseline before claiming the application is fast.
+
+**P1 — Role clarity and classroom operations**
+6. Build safe lower-role preview with explicit hierarchy, read-only state, no impersonation and tests proving server authorization uses the real actor.
+7. Build room inventory and classroom readiness checklist.
+8. Connect physical rooms to sections and timetable with capacity/conflict validation.
+
+**P2 — Exam operations and academic continuity**
+9. Add exam session start/end time, venue/room and approval version.
+10. Build seat-plan allocation, invigilator scheduling, accommodations and printable room plans.
+11. Enhance existing admit-card generator from approved session and seat-plan data.
+12. Implement human-reviewed academic-year promotion and rollover.
+
+### Audit boundary
+
+This remains a source/documentation review. It does not prove production deployment, actual role behavior in a browser, notification delivery, user comprehension or performance. Every implemented label remains source-level until acceptance evidence is recorded.

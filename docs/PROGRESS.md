@@ -151,3 +151,39 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 - 2026-12-05: fonts switched to Josefin Sans / Hind Siliguri / Noto Kufi Arabic; first routine PDFs; review fixes.
 - Earlier: foundation, exams, fees, messaging, guardian portal, timetable, syllabus, hifz, admissions (see git log).
 - Offline attendance: cannot open the register with no signal (pages and rosters are deliberately not cached, a shared phone must not keep child names). Queued items stay in localStorage until sent, dismissed or 3 days old, including after sign-out (ids and statuses only). Not tested on a real phone with a flaky network; `OfflineSync` has no automated browser test.
+
+
+## Lifecycle roadmap update — 2026-12-17
+
+Planned scope, not a claim that the new capabilities are implemented.
+
+| Capability | Current source status | Next work |
+|---|---|---|
+| Lower-role view preview | Not found in current source tree | Build safe, read-only role preview with explicit hierarchy, persistent banner, no impersonation and no permission elevation. |
+| Rooms/classroom readiness | No room inventory or classroom readiness model found | Define room profile, capacity, facilities checklist, section linkage and timetable conflict rules. |
+| Exam seating plan | No room/seat allocation workflow found | Build session-based seat assignments, capacity/uniqueness/conflict checks, invigilators, accommodation controls and printable room plans. |
+| Admit cards | Existing PDF generator | Enhance from approved exam session data; add start time, venue/room/seat, unique identifier and controlled reissue. Current notes flag missing exam start times and PDF locale/visual review. |
+| Academic-year rollover | Partial foundations in academic year, enrollment and results | Add reviewed promotion/retention/transfer/graduation and safe next-year rollover. |
+
+### Current implementation status clarification
+
+- **Task Center:** model, permissions, server service, /admin/tasks UI, leadership filters, staff offers and My Tasks exist. Remaining gaps: no delivery notification beyond the Home tile; staff availability is not collected, so the UI shows "Availability not set"; browser verification remains outstanding.
+- **Anchored tour:** target measurement, scrolling, dimmed spotlight and nearby popover placement exist in source. Remaining work: real-browser verification at 360px, desktop/tablet, RTL, zoom and missing/hidden targets; native Bangla/Arabic review.
+- **Shell/dashboard:** three-language shell/dashboard keys and parity tests, theme-aware color-scheme, improved muted-text contrast and parallel dashboard setup/KPI reads are recorded as implemented. Remaining localization gaps include settings, setup and other admin routes; native-language and browser verification remain open.
+- **Exam documents:** admit-card and exam-routine PDFs already exist. They do not allocate candidates to physical seats. Seating allocation and room inventory are new work; enhance the existing admit-card route rather than duplicating it.
+- **Role preview:** no view-as/role-preview route, component or server context was found in the reviewed main tree. New work; presentation-only, not impersonation.
+
+### Recommended sequence
+
+1. Finish pilot gate and current UX browser verification.
+2. Design/test role hierarchy and read-only role preview.
+3. Build room inventory and classroom readiness.
+4. Connect rooms to sections and timetable.
+5. Extend exam sessions with explicit start/end times and room allocation.
+6. Build seating plan and printable room/invigilator sheets.
+7. Enhance existing admit cards from approved schedule and seat-plan data.
+8. Complete marks/results and academic-year rollover.
+9. Close guardian communication and leadership exception dashboards.
+10. Measure performance and complete role/device/locale/accessibility matrix.
+
+Update this section after each feature with merged commit, CI result, browser evidence and known limitations.

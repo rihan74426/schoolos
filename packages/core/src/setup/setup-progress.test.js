@@ -29,4 +29,16 @@ describe('setupProgress', () => {
     expect([...new Set(p.steps.map((s) => s.phase))]).toEqual([1, 2, 3, 4, 5, 6]);
     for (const s of p.steps) expect(s.why.length).toBeGreaterThan(10);
   });
+  it('names the prerequisites a step is waiting for, and clears them once saved', () => {
+    const by = (p, key) => p.steps.find((s) => s.key === key);
+    expect(by(setupProgress({}), 'students').blockedBy).toEqual(['structure']);
+    expect(by(setupProgress({}), 'attendance').blockedBy).toEqual(['students', 'subjects']);
+    expect(by(setupProgress({ currentYears: 1, gradeLevels: 1, sections: 1 }), 'students').blockedBy).toEqual([]);
+    expect(by(setupProgress({}), 'academic-year').blockedBy).toEqual([]);
+  });
+  it('every prerequisite is an earlier step, so the first unfinished required step is never blocked', () => {
+    const keys = setupProgress({}).steps.map((s) => s.key);
+    setupProgress({}).steps.forEach((s, i) => s.requires.forEach((r) => expect(keys.indexOf(r)).toBeLessThan(i)));
+    expect(setupProgress({}).next.blockedBy).toEqual([]);
+  });
 });

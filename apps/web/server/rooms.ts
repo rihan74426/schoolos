@@ -1,8 +1,8 @@
 import "server-only";
 import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
-import { ROOM_CHECKLIST, can, inspectionInputSchema, inspectionResult, roomInputSchema } from "@schoolos/core";
-import { AuditEvent, Membership, Room, RoomInspection, withOptionalTransaction } from "@schoolos/db";
+import { ROOM_CHECKLIST, can, inspectionInputSchema, inspectionResult, roomChecks, roomInputSchema } from "@schoolos/core";
+import { AcademicYear, AuditEvent, Enrollment, GradeLevel, Membership, Room, RoomInspection, Section, TimetableSlot, withOptionalTransaction } from "@schoolos/db";
 import { Staff } from "@schoolos/db";
 import type { Actor } from "./auth";
 import type { StaffView } from "./tasks";
@@ -143,4 +143,54 @@ export async function listCaretakers(actor: Actor): Promise<StaffView[]> {
   const profiles = (await Staff.find({ institutionId: actor.institutionId, membershipId: { $in: members.map((m) => m._id) } }).lean()) as unknown as Array<{ membershipId: unknown; fullName: string; designation?: string }>;
   const byId = new Map(profiles.map((p) => [String(p.membershipId), p]));
   return members.map((m) => ({ membershipId: String(m._id), role: m.role, name: byId.get(String(m._id))?.fullName ?? null, designation: byId.get(String(m._id))?.designation ?? null, availability: null }));
+}
+
+export type SectionRoomRow = { id: string; name: string; gradeName: string; homeRoomId: string | null; students: number };
+export type RoomChecks = { overCapacity: Array<{ sectionId: string; roomId: string; students: number; capacity: number }>; doubleBooked: Array<{ roomId: string; weekday: number; period: number; sectionIds: string[] }>; withoutRoom: string[]; notReady: string[] };
+export type RoomOverview = { sections: SectionRoomRow[]; checks: RoomChecks; rooms: Array<{ id: string; name: string }> };
+
+/** Current-year sections with their home room and student count, plus the room problems found from them and the timetable. */
+export async function roomOverview(actor: Actor): Promise<RoomOverview> {
+  const empty = { sections: [], rooms: [], checks: { overCapacity: [], doubleBooked: [], withoutRoom: [], notReady: [] } };
+  if (!canRead(actor)) return empty;
+  const { institutionId } = actor;
+  const year = (await AcademicYear.findOne({ institutionId, isCurrent: true }).lean()) as unknown as { _id: unknown } | null;
+  if (!year) return empty;
+  const [rooms, sections, grades, counts, slots] = await Promise.all([
+    Room.find({ institutionId, active: true }).lean() as unknown as Promise<Lean[]>,
+    Section.find({ institutionId, academicYearId: year._id, status: "ACTIVE" }).sort({ name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string; gradeLevelId: unknown; homeRoomId?: unknown }>>,
+    GradeLevel.find({ institutionId }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
+    Enrollment.aggregate([{ $match: { institutionId: new mongoose.Types.ObjectId(String(institutionId)), academicYearId: year._id, status: "ACTIVE" } }, { $group: { _id: "$sectionId", n: { $sum: 1 } } }]) as Promise<Array<{ _id: unknown; n: number }>>,
+    TimetableSlot.find({ institutionId, academicYearId: year._id }).lean() as unknown as Promise<Array<{ sectionId: unknown; weekday: number; period: number; joint?: boolean }>>,
+  ]);
+  const gradeName = new Map(grades.map((g) => [String(g._id), g.name]));
+  const count = new Map(counts.map((c) => [String(c._id), c.n]));
+  const rows: SectionRoomRow[] = sections.map((s) => ({ id: String(s._id), name: s.name, gradeName: gradeName.get(String(s.gradeLevelId)) ?? "", homeRoomId: s.homeRoomId ? String(s.homeRoomId) : null, students: count.get(String(s._id)) ?? 0 }));
+  const checks: RoomChecks = roomChecks({
+    rooms: rooms.map((r) => ({ id: String(r._id), capacity: r.capacity, status: r.status })),
+    sections: rows,
+    slots: slots.map((x) => ({ sectionId: String(x.sectionId), weekday: x.weekday, period: x.period, joint: Boolean(x.joint) })),
+  });
+  return { sections: rows, checks, rooms: rooms.map((r) => ({ id: String(r._id), name: r.name })) };
+}
+
+/** Set or clear a section's home room. Both must belong to this school; the room must be active. */
+export async function assignHomeRoom(actor: Actor, sectionId: unknown, roomId: unknown): Promise<Fail | Ok> {
+  if (!canWrite(actor)) return fail("You cannot assign rooms.");
+  if (!isId(sectionId)) return fail("Section not found.");
+  const clearing = roomId === "" || roomId === null || roomId === undefined;
+  if (!clearing && !isId(roomId)) return NOT_FOUND;
+  const { institutionId } = actor;
+  if (!clearing && !(await Room.findOne({ _id: roomId, institutionId, active: true }).lean())) return NOT_FOUND;
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | Ok> => {
+    const opts = txn ? { session: txn } : {};
+    const before = (await Section.findOneAndUpdate(
+      { _id: sectionId, institutionId, status: "ACTIVE" },
+      clearing ? { $unset: { homeRoomId: 1 } } : { $set: { homeRoomId: roomId } },
+      { new: false, ...opts },
+    ).lean()) as unknown as { homeRoomId?: unknown } | null;
+    if (!before) return fail("Section not found.");
+    await audit(txn, actor, "SECTION_ROOM_SET", sectionId, { before: before.homeRoomId ? String(before.homeRoomId) : null, after: clearing ? null : String(roomId) });
+    return { ok: true };
+  });
 }

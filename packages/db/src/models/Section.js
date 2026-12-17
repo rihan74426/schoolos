@@ -7,6 +7,7 @@ const schema = new mongoose.Schema({
   gradeLevelId: { type: mongoose.Schema.Types.ObjectId, ref: 'GradeLevel', required: true },
   name: { type: String, required: true, trim: true },
   status: { type: String, enum: ['DRAFT', 'ACTIVE', 'ARCHIVED'], default: 'ACTIVE' },
+  homeRoomId: { type: mongoose.Schema.Types.ObjectId }, // Room; checked against the school in the service
 }, { timestamps: true });
 
 schema.plugin(tenantPlugin);

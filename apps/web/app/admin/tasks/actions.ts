@@ -27,16 +27,33 @@ async function run(permission: "tasks:manage" | "tasks:work", doneKey: string, f
   }
 }
 
-export const createTaskAction = (_: FormState, fd: FormData) =>
-  run("tasks:manage", "taskAdded", (actor) => createTask(actor, {
+export async function createTaskAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:manage", "taskAdded", (actor) => createTask(actor, {
     title: text(fd, "title"), description: text(fd, "description"), category: text(fd, "category"), priority: text(fd, "priority") || "NORMAL",
     ...(text(fd, "dueDay") ? { dueDay: text(fd, "dueDay") } : {}), ...(text(fd, "dueTime") ? { dueTime: text(fd, "dueTime") } : {}),
   }));
-export const inviteAction = (_: FormState, fd: FormData) => run("tasks:manage", "taskDone", (a) => inviteStaff(a, text(fd, "taskId"), text(fd, "membershipId")));
-export const withdrawAction = (_: FormState, fd: FormData) => run("tasks:manage", "taskDone", (a) => withdrawOffer(a, text(fd, "taskId")));
-export const releaseAction = (_: FormState, fd: FormData) => run("tasks:manage", "taskDone", (a) => releaseTask(a, text(fd, "taskId"), text(fd, "reason")));
-export const cancelAction = (_: FormState, fd: FormData) => run("tasks:manage", "taskDone", (a) => moveTask(a, text(fd, "taskId"), "CANCEL"));
-export const acceptAction = (_: FormState, fd: FormData) => run("tasks:work", "taskDone", (a) => acceptOffer(a, text(fd, "taskId")));
-export const declineAction = (_: FormState, fd: FormData) => run("tasks:work", "taskDone", (a) => declineOffer(a, text(fd, "taskId"), text(fd, "reason")));
-export const startAction = (_: FormState, fd: FormData) => run("tasks:work", "taskDone", (a) => moveTask(a, text(fd, "taskId"), "START"));
-export const completeAction = (_: FormState, fd: FormData) => run("tasks:work", "taskDone", (a) => moveTask(a, text(fd, "taskId"), "COMPLETE"));
+}
+export async function inviteAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:manage", "taskDone", (a) => inviteStaff(a, text(fd, "taskId"), text(fd, "membershipId")));
+}
+export async function withdrawAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:manage", "taskDone", (a) => withdrawOffer(a, text(fd, "taskId")));
+}
+export async function releaseAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:manage", "taskDone", (a) => releaseTask(a, text(fd, "taskId"), text(fd, "reason")));
+}
+export async function cancelAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:manage", "taskDone", (a) => moveTask(a, text(fd, "taskId"), "CANCEL"));
+}
+export async function acceptAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:work", "taskDone", (a) => acceptOffer(a, text(fd, "taskId")));
+}
+export async function declineAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:work", "taskDone", (a) => declineOffer(a, text(fd, "taskId"), text(fd, "reason")));
+}
+export async function startAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:work", "taskDone", (a) => moveTask(a, text(fd, "taskId"), "START"));
+}
+export async function completeAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:work", "taskDone", (a) => moveTask(a, text(fd, "taskId"), "COMPLETE"));
+}

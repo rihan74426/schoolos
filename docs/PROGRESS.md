@@ -124,6 +124,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-17: fixed production build: Task Center server actions are `async function` declarations (Next requires every export of a "use server" file to be an async function).
 - 2026-12-17: tour is an anchored spotlight with the explanation beside the highlighted area.
 - 2026-12-16: Task Center UI at /admin/tasks, nav entry under Home, dashboard tile; `bg-bg/90` now emits CSS too.
 - 2026-12-16: Task Center part 1: model, permissions, service and tests (no UI).

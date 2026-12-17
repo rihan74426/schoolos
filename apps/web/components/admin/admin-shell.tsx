@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Institution } from "@schoolos/db";
-import { can, tourStops } from "@schoolos/core";
+import { can, previewableRoles, tourStops } from "@schoolos/core";
 import { locales } from "@schoolos/i18n";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -69,6 +69,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
       String(candidate._id) === String(activeMembership?.institutionId),
   )?.name;
 
+  const previewRoles = role ? previewableRoles(role) : [];
   const roleLabel = activeMembership ? t(`role_${activeMembership.role}`) : "";
   const themeName = (v: string) => t(v === "dark" ? "themeDark" : v === "light" ? "themeLight" : "themeSystem");
   const linkClass = "text-sm font-semibold text-brand";
@@ -129,6 +130,15 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           ) : null}
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
           {groups.some((g) => g.id === "institution") ? <Link href="/admin/settings" className={`${linkClass} md:hidden`}>{messages.areaInstitution}</Link> : null}
+          {previewRoles.length ? (
+            <form action="/admin/preview" method="get" className="flex items-center gap-1.5">
+              <label className="sr-only" htmlFor="view-as">{t("viewAs")}</label>
+              <Select id="view-as" name="role" defaultValue={previewRoles[0]} className="min-h-9 w-auto max-w-40 py-1 text-sm">
+                {previewRoles.map((r) => <option key={r} value={r}>{t(`role_${r}`)}</option>)}
+              </Select>
+              <Button type="submit" variant="secondary" size="sm">{t("viewAs")}</Button>
+            </form>
+          ) : null}
           {tour ? <TourHelp className={linkClass} label={messages.tourHelp} /> : null}
           <LanguageSwitch current={locale} label={messages.language} />
           <PwaRegister />

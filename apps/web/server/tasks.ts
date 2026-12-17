@@ -94,6 +94,30 @@ export async function pendingOfferCount(actor: Actor): Promise<number> {
   return Task.countDocuments({ institutionId: actor.institutionId, status: "AWAITING", "offer.membershipId": actor.membershipId, "offer.expiresAt": { $gt: new Date() } });
 }
 
+const STALE_DAYS = 2;
+
+/**
+ * What leadership should chase: tasks nobody owns, invitations nobody answered (expired, or older than two days),
+ * and open work past its due day. Counts only; they never leave the school.
+ */
+export async function followUpCounts(actor: Actor): Promise<{ unassigned: number; unanswered: number; overdue: number }> {
+  if (!canManage(actor)) return { unassigned: 0, unanswered: 0, overdue: 0 };
+  const { institutionId } = actor;
+  const now = new Date();
+  const [unassigned, unanswered, overdue] = await Promise.all([
+    Task.countDocuments({ institutionId, status: "UNASSIGNED" }),
+    Task.countDocuments({ institutionId, status: "AWAITING", $or: [{ "offer.expiresAt": { $lte: now } }, { "offer.offeredAt": { $lte: new Date(now.getTime() - STALE_DAYS * 86_400_000) } }] }),
+    Task.countDocuments({ institutionId, status: { $in: ["UNASSIGNED", "AWAITING", "ACCEPTED", "IN_PROGRESS"] }, dueDay: { $lt: todayInDhaka() } }),
+  ]);
+  return { unassigned, unanswered, overdue };
+}
+
+/** The signed-in person's own accepted work that is due today or already late. */
+export async function myDueCount(actor: Actor): Promise<number> {
+  if (!canWork(actor)) return 0;
+  return Task.countDocuments({ institutionId: actor.institutionId, assigneeMembershipId: actor.membershipId, status: { $in: ["ACCEPTED", "IN_PROGRESS"] }, dueDay: { $lte: todayInDhaka() } });
+}
+
 export type StaffView = { membershipId: string; role: string; name: string | null; designation: string | null; availability: null };
 
 /** Staff directory for assigning. Reuses Membership + Staff; availability is not collected yet, so it is always null ("not set"). */

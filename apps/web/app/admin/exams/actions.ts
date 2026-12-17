@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { authFailure, requirePermission } from "@/server/auth";
 import type { Actor } from "@/server/auth";
 import {
-  approveSheet, createExam, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, syncPapers, updateAssessment, updateExamRules,
+  approveSheet, createExam, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, setPaperSchedule, syncPapers, updateAssessment, updateExamRules,
 } from "@/server/exams";
 import { decideCorrection, publishExam, requestCorrection } from "@/server/results";
 
@@ -33,6 +33,10 @@ export async function createExamAction(_: FormState, fd: FormData) {
 
 export async function updateAssessmentAction(_: FormState, fd: FormData) {
   return guard("exams:write", (actor) => updateAssessment({ assessmentId: text(fd, "assessmentId"), maxMarks: Number(text(fd, "maxMarks")), ...(text(fd, "date") ? { date: text(fd, "date") } : {}) }, actor), "Paper updated");
+}
+
+export async function setScheduleAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => setPaperSchedule({ assessmentId: text(fd, "assessmentId"), date: text(fd, "date"), startTime: text(fd, "startTime"), endTime: text(fd, "endTime") }, actor), "Schedule saved");
 }
 
 export async function openExamAction(_: FormState, fd: FormData) {

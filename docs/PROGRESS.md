@@ -47,6 +47,7 @@ Last updated: 2026-12-14.
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
+| Exam paper times (lifecycle phase 6, part 1) | Each paper has a date plus start and end time (`Assessment.startTime/endTime`), set on the exam page until the exam is published (`exams:write`, audited `ASSESSMENT_SCHEDULED` with before/after). A slot is refused if it overlaps another paper of the same section that day, in any exam of the school (touching ends are fine). Pure rules in core (`exam-schedule.js`, tested). Not yet: times on the routine and admit-card PDFs, exam rooms, seating, invigilators. DB test in CI only |
 | Task Center data model and service (UX-7, part 1) | `Task` model, `tasks:manage`/`tasks:work`, `server/tasks.ts`: create, list, staff list, invite/replace, withdraw, atomic accept, decline, release, start/complete/cancel, all audited. No UI or notifications yet. DB tests written (`tests/tasks.test.ts`) but not run here: CI is the verifier |
 | Task Center UI (UX-7, part 2) | `/admin/tasks`: leadership creates tasks (short form, details expandable), filters (Today, Upcoming, Overdue, Unassigned, Awaiting, In progress, Completed), invites/withdraws/takes back/cancels, sees the staff list with "Availability not set". Every staff role sees offers to accept or decline and My tasks to start/complete. Home tile "Task offers". Translated en/bn/ar. Not browser-tested; no notification beyond the tile; no availability data yet |
 | Task follow-up tiles | Home tile "Tasks to chase" for leadership (unassigned, invitations unanswered for 2+ days or expired, overdue; links to the matching filter) and "My tasks due" for staff (accepted work due today or late). Counts only, tenant-scoped; DB test added (CI). Still no push/SMS/email notification: staff see offers when they open the app |
@@ -126,6 +127,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-17: exam papers get start/end times with same-section overlap check.
 - 2026-12-17: setup page and the page-heading eyebrow ("Administration", on every admin page) are translated en/bn/ar. Settings categories and other admin pages still have English.
 - 2026-12-17: fixed production build: Task Center server actions are `async function` declarations (Next requires every export of a "use server" file to be an async function).
 - 2026-12-17: tour is an anchored spotlight with the explanation beside the highlighted area.

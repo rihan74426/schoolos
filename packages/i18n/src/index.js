@@ -281,6 +281,7 @@ const en = {
   setup_team_why: "Teachers take attendance and enter marks for their own classes.",
   setup_students_why: "Guardians then see attendance, results and notices.",
   setup_attendance_why: "It proves the school day works from start to finish.",
+  setupDoFirst: "Do first: {steps}",
 };
 
 const bn = {
@@ -567,6 +568,7 @@ const bn = {
   setup_team_why: "শিক্ষকরা নিজের শ্রেণির উপস্থিতি ও নম্বর দেন।",
   setup_students_why: "তখন অভিভাবকরা উপস্থিতি, ফল ও নোটিশ দেখতে পান।",
   setup_attendance_why: "এটি প্রমাণ করে স্কুলের দিন শুরু থেকে শেষ পর্যন্ত কাজ করে।",
+  setupDoFirst: "আগে করুন: {steps}",
 };
 
 const ar = {
@@ -852,6 +854,7 @@ const ar = {
   setup_team_why: "يسجل المعلمون الحضور والدرجات لصفوفهم.",
   setup_students_why: "عندها يرى أولياء الأمور الحضور والنتائج والإشعارات.",
   setup_attendance_why: "يثبت أن اليوم الدراسي يعمل من البداية إلى النهاية.",
+  setupDoFirst: "ابدأ أولاً بـ: {steps}",
 };
 
 export const locales = { en, bn, ar };

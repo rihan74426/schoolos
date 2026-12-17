@@ -134,3 +134,9 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Every change appends to `Task.events` and writes an `AuditEvent` (`TASK_*`). Decline/release reasons are at most 200 characters and kept in `events` only, not in the audit metadata except the release reason.
 - Overdue is derived from `dueDay` (Asia/Dhaka school day) and unfinished status, never stored. Availability is not collected: the staff list returns `availability: null` ("not set").
 - Not built: recurring tasks, comments, attachments, in-app/SMS notification of an offer (the UI PR shows a pending-offer count), workload scoring.
+
+## Role preview
+- `roles:preview` (OWNER, ADMIN, PRINCIPAL) plus `ROLE_RANK` decide who may preview whom: strictly lower rank and a role with a real workspace (`PREVIEW_SUPPORTED`). Rank is defined in `packages/core/src/roles/preview.js`, never inferred from permissions.
+- Preview is presentation only: the page uses the real actor for every check, reads no tenant records, has no forms or actions. The target role comes from the URL and is checked with `canPreview` on every request; anything else is not-found.
+- Every view writes `ROLE_PREVIEW_VIEWED` (target role only, no content). Impersonation (acting as a person) is not built and would need its own audited feature.
+

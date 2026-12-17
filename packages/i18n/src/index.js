@@ -258,6 +258,18 @@ const en = {
   kpiTaskOffers: "Task offers",
   kpiTaskOffersHint: "Waiting for your answer",
   kpiTaskOffersNone: "No offers waiting",
+  viewAs: "View as",
+  viewAsGo: "Preview",
+  previewBanner: "Previewing as {role}",
+  previewNote: "You are still signed in as yourself. This screen is built from the role's permissions with sample numbers. Nothing here is real school data and nothing can be changed.",
+  previewExit: "Exit preview",
+  previewMenu: "Menu this role sees",
+  previewActions: "Do next",
+  previewTiles: "Home tiles",
+  previewSample: "Sample",
+  previewHidden: "Not available to this role",
+  previewNoActions: "No quick actions for this role.",
+  previewDenied: "You cannot preview that role.",
 };
 
 const bn = {
@@ -521,6 +533,18 @@ const bn = {
   kpiTaskOffers: "কাজের প্রস্তাব",
   kpiTaskOffersHint: "আপনার উত্তরের অপেক্ষায়",
   kpiTaskOffersNone: "কোনো প্রস্তাব নেই",
+  viewAs: "এইভাবে দেখুন",
+  viewAsGo: "প্রিভিউ",
+  previewBanner: "{role} হিসেবে প্রিভিউ",
+  previewNote: "আপনি নিজের অ্যাকাউন্টেই আছেন। এই পাতা ভূমিকার অনুমতি ও নমুনা সংখ্যা দিয়ে তৈরি। এখানে কোনো আসল তথ্য নেই এবং কিছু বদলানো যায় না।",
+  previewExit: "প্রিভিউ থেকে বের হোন",
+  previewMenu: "এই ভূমিকা যে মেনু দেখে",
+  previewActions: "এরপর করুন",
+  previewTiles: "হোমের টাইল",
+  previewSample: "নমুনা",
+  previewHidden: "এই ভূমিকার জন্য নেই",
+  previewNoActions: "এই ভূমিকার জন্য দ্রুত কাজ নেই।",
+  previewDenied: "আপনি সেই ভূমিকা প্রিভিউ করতে পারবেন না।",
 };
 
 const ar = {
@@ -783,6 +807,18 @@ const ar = {
   kpiTaskOffers: "عروض المهام",
   kpiTaskOffersHint: "بانتظار ردك",
   kpiTaskOffersNone: "لا توجد عروض",
+  viewAs: "عرض كـ",
+  viewAsGo: "معاينة",
+  previewBanner: "معاينة كـ {role}",
+  previewNote: "ما زلت مسجلاً بحسابك. هذه الشاشة مبنية على صلاحيات الدور بأرقام تجريبية. لا توجد بيانات حقيقية ولا يمكن تغيير أي شيء.",
+  previewExit: "إنهاء المعاينة",
+  previewMenu: "القائمة التي يراها هذا الدور",
+  previewActions: "الخطوة التالية",
+  previewTiles: "بطاقات الرئيسية",
+  previewSample: "نموذج",
+  previewHidden: "غير متاح لهذا الدور",
+  previewNoActions: "لا توجد إجراءات سريعة لهذا الدور.",
+  previewDenied: "لا يمكنك معاينة هذا الدور.",
 };
 
 export const locales = { en, bn, ar };

@@ -45,6 +45,11 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   // Guardians never use the staff workspace; their pages live under /guardian.
   if (role && can(role, "guardian:read")) redirect("/guardian");
   const groups = buildNav((permission) => role !== undefined && can(role, permission), (key) => messages[key as keyof typeof locales.en]);
+  // Start the school-name lookup now so it overlaps with the tour read below.
+  const institutionsPending: Promise<Array<{ _id: unknown; name: string }>> =
+    memberships.length > 0
+      ? (Institution.find({ _id: { $in: memberships.map(({ institutionId }) => institutionId) } }).select("name").lean().exec() as unknown as Promise<Array<{ _id: unknown; name: string }>>)
+      : Promise.resolve([]);
   // Tour: only for staff with a school. Stops come from the same area list the menu uses, so they match what this role can open.
   let tour: { stops: Array<{ id: string; title: string; body: string }>; state: Awaited<ReturnType<typeof getTourState>>; nextAction: { label: string; href: string } } | null = null;
   if (activeMembership && role) {
@@ -52,18 +57,13 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     const m = messages as Record<string, string>;
     const stops = tourStops(role, groups.map((g) => g.id)).map((s) => tourText(m, role, s as { id: string; title: string; body: string; note?: string }));
     const actor = { institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as Parameters<typeof getTourState>[0];
-    const [state, setup] = await Promise.all([getTourState(actor), allowed("structure:write") ? getSetupProgress(activeMembership.institutionId) : Promise.resolve(null)]);
+    // Setup progress (8 counts) only feeds the "what next" button shown when the tour ends, so read it only while a tour is running.
+    const state = await getTourState(actor);
+    const setup = state?.status === "IN_PROGRESS" && allowed("structure:write") ? await getSetupProgress(activeMembership.institutionId) : null;
     const first = quickActions(allowed, 1, t)[0];
     tour = { stops, state, nextAction: setup?.next ? { label: t(`setup_${setup.next.key}_title`), href: setup.next.href } : first ? { label: first.label, href: first.href } : { label: t("goHome"), href: "/admin/dashboard" } };
   }
-  const institutions =
-    memberships.length > 0
-      ? ((await Institution.find({
-          _id: { $in: memberships.map(({ institutionId }) => institutionId) },
-        })
-          .select("name")
-          .lean()) as unknown as Array<{ _id: unknown; name: string }>)
-      : [];
+  const institutions = await institutionsPending;
   const institutionName = institutions.find(
     (candidate) =>
       String(candidate._id) === String(activeMembership?.institutionId),

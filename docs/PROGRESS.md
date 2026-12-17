@@ -125,7 +125,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
-- 2026-12-17: role preview (View as) for leadership: hierarchy, read-only synthetic page, audit of views.
+- 2026-12-17: setup page and the page-heading eyebrow ("Administration", on every admin page) are translated en/bn/ar. Settings categories and other admin pages still have English.
 - 2026-12-17: fixed production build: Task Center server actions are `async function` declarations (Next requires every export of a "use server" file to be an async function).
 - 2026-12-17: tour is an anchored spotlight with the explanation beside the highlighted area.
 - 2026-12-16: Task Center UI at /admin/tasks, nav entry under Home, dashboard tile; `bg-bg/90` now emits CSS too.

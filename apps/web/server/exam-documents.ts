@@ -1,7 +1,8 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { isObjectIdOrHexString } from "mongoose";
 import { can } from "@schoolos/core";
-import { Assessment, AuditEvent, Exam, GradeLevel, Institution, Section, Student, Subject } from "@schoolos/db";
+import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamSeat, GradeLevel, Institution, Room, Section, Student, Subject } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { visibleSectionIds } from "./results";
 import { resolveLogo } from "./logo";
@@ -19,7 +20,7 @@ async function loadExam(actor: Actor, examId: string, section?: string) {
   const exam = (await Exam.findOne({ _id: examId, institutionId }).lean()) as unknown as { _id: unknown; name: string; term?: string; gradeLevelId: unknown } | null;
   if (!exam) return { ok: false, error: "Exam not found" } as Fail;
   const visible = await visibleSectionIds(actor);
-  const all = (await Assessment.find({ institutionId, examId }).lean()) as unknown as Array<{ sectionId: unknown; subjectId: unknown; maxMarks: number; date?: string }>;
+  const all = (await Assessment.find({ institutionId, examId }).lean()) as unknown as Array<{ sectionId: unknown; subjectId: unknown; maxMarks: number; date?: string; startTime?: string; endTime?: string }>;
   const sectionIds = [...new Set(all.map((a) => String(a.sectionId)))].filter((id) => !visible || visible.has(id));
   const [level, school, sections, subjects] = await Promise.all([
     GradeLevel.findOne({ _id: exam.gradeLevelId, institutionId }).lean() as unknown as Promise<{ name: string } | null>,
@@ -30,7 +31,7 @@ async function loadExam(actor: Actor, examId: string, section?: string) {
   const secName = new Map(sections.map((s) => [String(s._id), s.name]));
   const subName = new Map(subjects.map((s) => [String(s._id), s.name]));
   const wanted = (id: string) => secName.has(id) && (!section || secName.get(id) === section);
-  const papers = all.filter((a) => wanted(String(a.sectionId))).map((a) => ({ sectionId: String(a.sectionId), section: secName.get(String(a.sectionId)) as string, subject: subName.get(String(a.subjectId)) ?? "—", maxMarks: a.maxMarks, date: a.date ?? null }));
+  const papers = all.filter((a) => wanted(String(a.sectionId))).map((a) => ({ sectionId: String(a.sectionId), section: secName.get(String(a.sectionId)) as string, subject: subName.get(String(a.subjectId)) ?? "—", maxMarks: a.maxMarks, date: a.date ?? null, startTime: a.startTime ?? null, endTime: a.endTime ?? null }));
   if (!papers.length) return { ok: false, error: "No papers found for this exam or section" } as Fail;
   return {
     ok: true as const,
@@ -39,12 +40,41 @@ async function loadExam(actor: Actor, examId: string, section?: string) {
   };
 }
 
+/** A short, stable serial for one student's card in one exam. Not secret: it tells a card from a copy, it does not prove anything alone. */
+export const admitSerial = (institutionId: unknown, examId: string, studentId: string) =>
+  `AC-${createHash("sha256").update(`${String(institutionId)}:${examId}:${studentId}`).digest("hex").slice(0, 10).toUpperCase()}`;
+
+/** Room and seat from the exam's seating plan (if any), plus the serial and how many times this card has been printed. Printing counts as an issue. */
+async function issueDetails(institutionId: unknown, examId: string, studentIds: string[]) {
+  const now = new Date();
+  const [seats, rooms] = await Promise.all([
+    ExamSeat.find({ institutionId, examId, studentId: { $in: studentIds } }).lean() as unknown as Promise<Array<{ studentId: unknown; roomId: unknown; row: number; column: number }>>,
+    Room.find({ institutionId }, "name").lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
+  ]);
+  await AdmitCardIssue.bulkWrite(studentIds.map((id) => ({
+    updateOne: {
+      filter: { institutionId, examId, studentId: id },
+      update: { $setOnInsert: { serial: admitSerial(institutionId, examId, id), firstIssuedAt: now }, $set: { lastIssuedAt: now }, $inc: { issueCount: 1 } },
+      upsert: true,
+    },
+  })));
+  const issues = (await AdmitCardIssue.find({ institutionId, examId, studentId: { $in: studentIds } }).lean()) as unknown as Array<{ studentId: unknown; serial: string; issueCount: number }>;
+  const roomName = new Map(rooms.map((r) => [String(r._id), r.name]));
+  const seatOf = new Map(seats.map((x) => [String(x.studentId), x]));
+  const out = new Map<string, { serial: string; reissue: number; room?: string; seat?: string }>();
+  for (const i of issues) {
+    const seat = seatOf.get(String(i.studentId));
+    out.set(String(i.studentId), { serial: i.serial, reissue: i.issueCount, room: seat ? roomName.get(String(seat.roomId)) : undefined, seat: seat ? `${seat.row}-${seat.column}` : undefined });
+  }
+  return out;
+}
+
 /** Exam routine PDF. Holds no student data, so it is not audited. */
 export async function exportRoutinePdf(actor: Actor, examId: string, section?: string, logo?: string): Promise<Fail | { ok: true; pdf: Buffer }> {
   const d = await loadExam(actor, examId, section);
   if (!d.ok) return d;
   const sectionCount = new Set(d.papers.map((p) => p.sectionId)).size;
-  const papers: Paper[] = d.papers.map(({ section: s, subject, maxMarks, date }) => ({ section: s, subject, maxMarks, date }));
+  const papers: Paper[] = d.papers.map(({ section: s, subject, maxMarks, date, startTime, endTime }) => ({ section: s, subject, maxMarks, date, startTime, endTime }));
   return { ok: true, pdf: await renderRoutine({ ...d.head, logo: await resolveLogo(actor.institutionId, logo), papers, sectionCount }) };
 }
 
@@ -55,14 +85,16 @@ export async function exportAdmitCardsPdf(actor: Actor, examId: string, section?
   const { institutionId } = actor;
   const bySection = new Map<string, Paper[]>();
   for (const p of d.papers) bySection.set(p.sectionId, [...(bySection.get(p.sectionId) ?? []), p]);
-  const kids = (await Student.find({ institutionId, status: "ACTIVE", sectionId: { $in: [...bySection.keys()] } }, "studentNumber firstName lastName sectionId").limit(MAX_CARDS + 1).lean()) as unknown as Array<{ studentNumber: string; firstName: string; lastName?: string; sectionId: unknown }>;
+  const kids = (await Student.find({ institutionId, status: "ACTIVE", sectionId: { $in: [...bySection.keys()] } }, "studentNumber firstName lastName sectionId").limit(MAX_CARDS + 1).lean()) as unknown as Array<{ _id: unknown; studentNumber: string; firstName: string; lastName?: string; sectionId: unknown }>;
   if (!kids.length) return { ok: false, error: "No active students in these sections" };
   if (kids.length > MAX_CARDS) return { ok: false, error: `Too many students at once (limit ${MAX_CARDS}). Print one section at a time.` };
   const secName = new Map(d.papers.map((p) => [p.sectionId, p.section]));
   const students = kids
-    .map((k) => ({ name: fullName(k), roll: k.studentNumber, section: secName.get(String(k.sectionId)) as string, papers: [...(bySection.get(String(k.sectionId)) ?? [])].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.subject.localeCompare(b.subject)).map((p) => ({ subject: p.subject, date: p.date })) }))
+    .map((k) => ({ id: String(k._id), name: fullName(k), roll: k.studentNumber, section: secName.get(String(k.sectionId)) as string, papers: [...(bySection.get(String(k.sectionId)) ?? [])].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.subject.localeCompare(b.subject)).map((p) => ({ subject: p.subject, date: p.date, time: p.startTime && p.endTime ? `${p.startTime}-${p.endTime}` : "" })) }))
     .sort((a, b) => a.section.localeCompare(b.section) || a.roll.localeCompare(b.roll, undefined, { numeric: true }));
-  const pdf = await renderAdmitCards({ ...d.head, logo: await resolveLogo(actor.institutionId, logo), students });
+  const extras = await issueDetails(institutionId, examId, students.map((st) => st.id));
+  const withExtras = students.map((st) => ({ ...st, ...extras.get(st.id) }));
+  const pdf = await renderAdmitCards({ ...d.head, logo: await resolveLogo(actor.institutionId, logo), students: withExtras });
   await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "ADMIT_CARDS_EXPORTED", entityType: "Exam", entityId: examId, metadata: { section: section ?? null, students: students.length } });
   return { ok: true, pdf, students: students.length };
 }

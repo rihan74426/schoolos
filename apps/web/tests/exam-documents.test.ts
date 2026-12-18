@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { Assessment, AuditEvent, Exam, GradeLevel, Institution, Section, Student, Subject, TeachingAssignment } from "@schoolos/db";
-import { exportAdmitCardsPdf, exportRoutinePdf } from "@/server/exam-documents";
+import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamSeat, Room, GradeLevel, Institution, Section, Student, Subject, TeachingAssignment } from "@schoolos/db";
+import { admitSerial, exportAdmitCardsPdf, exportRoutinePdf } from "@/server/exam-documents";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -13,7 +13,7 @@ const isPdf = (r: { ok: boolean; pdf?: Buffer }) => r.ok && r.pdf?.subarray(0, 5
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
-  await Promise.all([Student, Assessment].map((m) => m.syncIndexes()));
+  await Promise.all([Student, Assessment, AdmitCardIssue].map((m) => m.syncIndexes()));
   await Institution.collection.insertOne({ _id: school, name: "Test Madrasa", defaultLocale: "bn" });
   await GradeLevel.create({ _id: grade, institutionId: school, name: "Class 9" });
   await Section.create([{ _id: secA, institutionId: school, name: "A", gradeLevelId: grade, academicYearId: year }, { _id: secB, institutionId: school, name: "B", gradeLevelId: grade, academicYearId: year }]);
@@ -56,5 +56,28 @@ describe("exam documents", () => {
     expect(await exportRoutinePdf({ ...admin, institutionId: other }, String(examId))).toMatchObject({ ok: false });
     expect(await exportRoutinePdf(admin, "junk")).toMatchObject({ ok: false });
     expect(await exportAdmitCardsPdf({ ...admin, role: "GUARDIAN" }, String(examId))).toMatchObject({ ok: false });
+  });
+  it("each print records a serial per student; a reprint keeps it and raises the count; only this school", async () => {
+    await AdmitCardIssue.collection.deleteMany({});
+    await exportAdmitCardsPdf(admin, String(examId));
+    await exportAdmitCardsPdf(admin, String(examId));
+    const rows = (await AdmitCardIssue.find({ institutionId: school, examId }).lean()) as unknown as Array<{ studentId: unknown; serial: string; issueCount: number }>;
+    expect(rows.length).toBe(2);
+    for (const r of rows) {
+      expect(r.issueCount).toBe(2);
+      expect(r.serial).toBe(admitSerial(school, String(examId), String(r.studentId)));
+    }
+    expect(new Set(rows.map((r) => r.serial)).size).toBe(2);
+    expect(admitSerial(other, String(examId), String(rows[0].studentId))).not.toBe(rows[0].serial);
+    expect(await AdmitCardIssue.countDocuments({ institutionId: other })).toBe(0);
+  });
+  it("cards still print when the exam has a seating plan and timed papers", async () => {
+    const room = oid();
+    await Room.collection.insertOne({ _id: room, institutionId: school, name: "Hall 1", nameKey: "hall 1", capacity: 10, rows: 2, columns: 2, active: true });
+    const kid = (await Student.findOne({ institutionId: school, studentNumber: "1" }).lean()) as unknown as { _id: unknown };
+    await ExamSeat.collection.insertOne({ institutionId: school, examId, roomId: room, studentId: kid._id, row: 2, column: 1 });
+    await Assessment.collection.updateMany({ institutionId: school, examId }, { $set: { startTime: "10:00", endTime: "12:00" } });
+    expect(isPdf(await exportAdmitCardsPdf(admin, String(examId)))).toBe(true);
+    expect(isPdf(await exportRoutinePdf(admin, String(examId)))).toBe(true);
   });
 });

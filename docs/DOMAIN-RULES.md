@@ -167,3 +167,9 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - One person cannot hold overlapping duties on a date across the whole school, in this or another exam. Several people may share a room and slot. Unique index stops exact duplicates under a race.
 - Only `exams:write` roles assign, remove or list duties. A published exam's duties are locked. Assign and remove are audited.
 
+## Admit card serial and reissue
+
+- One `AdmitCardIssue` per student per exam (unique index), serial unique per school. The serial is derived (school, exam, student), so a reprint keeps it; `issueCount` is raised by an upsert on every print, so concurrent prints never create two rows.
+- The serial tells a card from a copy; it is not a secret and proves nothing alone.
+- Room and seat appear only when the exam has a seating plan; times only for papers that have them.
+

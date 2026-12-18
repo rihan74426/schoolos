@@ -45,3 +45,5 @@ export { UserTour } from './UserTour.js';
 export { Task } from './Task.js';
 export { Room } from './Room.js';
 export { RoomInspection } from './RoomInspection.js';
+export { ExamSeat } from './ExamSeat.js';
+export { InvigilationDuty } from './InvigilationDuty.js';

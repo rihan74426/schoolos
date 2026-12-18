@@ -153,4 +153,17 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Only `exams:any-section` roles use it; the exam must belong to the school. It does not check that listed people are enrolled, so it is a printing aid, not a record.
 - The logo follows the shared rule (`resolveLogo`, `topLogo`, watermark automatic, `?logo` is not exposed here yet: school default applies).
 - Real student lists are real child data: use only after the PDPA review (see CLAUDE.md).
+## Exam seating
+
+- One seat per candidate per exam and one candidate per seat: unique `{institutionId, examId, studentId}` and `{institutionId, examId, roomId, row, column}`. Moves are guarded by those indexes, not by a read.
+- Only `exams:write` roles change seating; the plan lists names, so only `exams:any-section` roles read it. A published exam cannot be re-seated.
+- Rooms must belong to the school, be active and have a rows × columns layout. Seats per room = min(rows × columns, capacity). Too few seats refuses the whole plan; nothing is half-saved.
+- A room cannot hold two exams at overlapping timed papers on the same date. Untimed papers are not compared.
+- Regenerate replaces the plan atomically with its audit event; every generate, move and clear is audited.
+
+## Exam invigilators
+
+- A duty is one active non-guardian, non-student member of this school in one seated room for one of the exam's timed paper slots. Untimed papers give no slot.
+- One person cannot hold overlapping duties on a date across the whole school, in this or another exam. Several people may share a room and slot. Unique index stops exact duplicates under a race.
+- Only `exams:write` roles assign, remove or list duties. A published exam's duties are locked. Assign and remove are audited.
 

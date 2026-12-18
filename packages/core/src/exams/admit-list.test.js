@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapAdmitRows, parseCsv } from './admit-list.js';
+import { mapAdmitRows, parseListCsv } from './admit-list.js';
 
 describe('admit list', () => {
   it('maps English and Bangla headers, any order, extra columns ignored', () => {
@@ -28,7 +28,7 @@ describe('admit list', () => {
     expect(r.warnings.length).toBe(3);
   });
   it('reads quoted CSV with commas, tabs or semicolons', () => {
-    expect(parseCsv('Name,Roll\r\n"Khan, Ali",1\n"Say ""hi""",2')).toEqual([['Name', 'Roll'], ['Khan, Ali', '1'], ['Say "hi"', '2']]);
-    expect(parseCsv('Name;Roll\nAli;1')).toEqual([['Name', 'Roll'], ['Ali', '1']]);
+    expect(parseListCsv('Name,Roll\r\n"Khan, Ali",1\n"Say ""hi""",2')).toEqual([['Name', 'Roll'], ['Khan, Ali', '1'], ['Say "hi"', '2']]);
+    expect(parseListCsv('Name;Roll\nAli;1')).toEqual([['Name', 'Roll'], ['Ali', '1']]);
   });
 });

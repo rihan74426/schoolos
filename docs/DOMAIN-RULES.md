@@ -147,6 +147,12 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Edits carry the loaded `version`; a stale form is refused. Audit holds before/after of name, capacity and layout. Retire hides, never deletes; history stays.
 - `RoomInspection` rows are append-only. The result is READY only when all `ROOM_CHECKLIST` items are ticked, stored with the row; `Room.status` and `lastInspection` are a snapshot of the newest one. The checklist is operational guidance, not a safety certification; UI text must say so.
 
+## Admit cards from a list
+
+- The uploaded list (.xlsx or .csv, 1 MB, 600 rows) is read in memory, printed and dropped. Names are never stored or audited; the audit event `ADMIT_CARDS_FROM_LIST` holds the count only.
+- Only `exams:any-section` roles use it; the exam must belong to the school. It does not check that listed people are enrolled, so it is a printing aid, not a record.
+- The logo follows the shared rule (`resolveLogo`, `topLogo`, watermark automatic, `?logo` is not exposed here yet: school default applies).
+- Real student lists are real child data: use only after the PDPA review (see CLAUDE.md).
 ## Exam seating
 
 - One seat per candidate per exam and one candidate per seat: unique `{institutionId, examId, studentId}` and `{institutionId, examId, roomId, row, column}`. Moves are guarded by those indexes, not by a read.

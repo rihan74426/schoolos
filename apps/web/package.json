@@ -26,6 +26,7 @@
     "pdfkit": "^0.21.0",
     "react": "~19.2.3",
     "react-dom": "~19.2.3",
+    "read-excel-file": "^9.3.29",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.1"
   },

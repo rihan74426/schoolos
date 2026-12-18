@@ -46,6 +46,7 @@ Last updated: 2026-12-14.
 | Brand mark | SchoolOS mark for product surfaces only (icons, sign-in, landing, social card); school documents use only the school logo |
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
+| Admit cards from a list | `/admin/exams/<id>/admit-list`: upload an .xlsx/.csv of names (headings English or Bangla; only Name required; Class, Roll, Section, Exam date optional), check the parsed rows, download cards in the madrasa's printed style (blue header, logo ring, address/phone/term lines typed at print time and remembered in the browser, side tab, dotted fields, signature lines), two per A4. List is never stored. Not yet: school-set colours/address in policy, QR or serial, room/seat on the card |
 | Exam seating plan | `/admin/exams/<id>/seating`: choose rooms with a row/column layout, auto-seat active students row by row (optionally mixing sections), move one candidate to a free seat, clear, print room-wise lists. Refused when a room is already used by another exam at an overlapping timed paper. Published exams are locked. Not yet: invigilators, admit-card room/seat, seat map picture |
 | Exam invigilators | On the seating page: assign staff to a seated room for one of the exam's timed paper slots; one person cannot hold overlapping duties anywhere in the school (any exam); duplicates refused; remove with audit; printable. Not yet: auto-assign, availability, notifying staff |
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
@@ -131,6 +132,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Admit cards from an Excel/CSV list (`server/admit-list.ts`, `server/pdf/admit-card-list.ts`, core `admit-list.js`, dependency `read-excel-file`). Branch `feat/admit-card-list`, off main.
 - Exam logistics part 3: invigilator duties (`InvigilationDuty`, `server/invigilation.ts`). Branch `feat/exam-invigilators`; includes #128 and #129 (merge them first).
 - Exam logistics part 2: seating plans per exam (`ExamSeat`, `server/seating.ts`, `/admin/exams/<id>/seating`). Branch `feat/exam-seating`; includes #128 (merge #128 first).
 - 2026-12-17: exam papers get start/end times with same-section overlap check.

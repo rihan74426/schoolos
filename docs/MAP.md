@@ -37,6 +37,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Product tour | `tour` | UserTour | `tour.ts`, `packages/core/src/tour` | admin shell (`components/admin/tour.tsx`), `app/admin/tour-actions.ts` |
 | Staff tasks | `tasks` | Task | `tasks.ts`, `packages/core/src/tasks` | `/admin/tasks` (`app/admin/tasks`, `components/admin/task-card.tsx`), Home tile "Task offers" |
 | Rooms | `rooms` | Room, RoomInspection | `rooms.ts`, `packages/core/src/rooms` | `/admin/rooms` (`app/admin/rooms`, `components/admin/room-card.tsx`) |
+| Admit cards from a list | `exams` | none (list is not stored) | `admit-list.ts`, `pdf/admit-card-list.ts`, `packages/core/src/exams/admit-list.js` | `/admin/exams/<id>/admit-list` (page + `pdf` route) |
 | Exam seating | `exams` | ExamSeat | `seating.ts`, `packages/core/src/exams/seating.js` | `/admin/exams/<id>/seating` |
 | Exam invigilators | `exams` | InvigilationDuty | `invigilation.ts`, `packages/core/src/exams/invigilation.js` | `/admin/exams/<id>/seating` |
 | Setup journey | `setup` | (reads many) | `setup.ts`, `packages/core/src/setup` | `/admin/setup` |

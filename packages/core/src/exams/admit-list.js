@@ -58,7 +58,7 @@ export function mapAdmitRows(matrix, { max = ADMIT_LIST_MAX } = {}) {
 }
 
 /** Minimal CSV reader: quotes, escaped quotes, commas or tabs/semicolons, CRLF. */
-export function parseCsv(text) {
+export function parseListCsv(text) {
   const src = String(text ?? '').replace(/^\uFEFF/, '');
   const first = src.split(/\r?\n/, 1)[0] ?? '';
   const delim = [',', '\t', ';'].map((d) => [d, first.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];

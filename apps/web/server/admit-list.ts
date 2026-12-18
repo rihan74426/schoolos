@@ -1,6 +1,6 @@
 import "server-only";
 import { isObjectIdOrHexString } from "mongoose";
-import { can, mapAdmitRows, parseCsv } from "@schoolos/core";
+import { can, mapAdmitRows, parseListCsv } from "@schoolos/core";
 import { readSheet } from "read-excel-file/node";
 import { Assessment, AuditEvent, Exam, GradeLevel, Institution } from "@schoolos/db";
 import type { Actor } from "./auth";
@@ -16,7 +16,7 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 async function readMatrix(name: string, bytes: Buffer): Promise<Fail | { ok: true; matrix: unknown[][] }> {
   const lower = name.toLowerCase();
   try {
-    if (lower.endsWith(".csv") || lower.endsWith(".txt")) return { ok: true, matrix: parseCsv(bytes.toString("utf8")) };
+    if (lower.endsWith(".csv") || lower.endsWith(".txt")) return { ok: true, matrix: parseListCsv(bytes.toString("utf8")) };
     if (lower.endsWith(".xlsx")) {
       const rows = (await readSheet(bytes)) as unknown[][];
       return { ok: true, matrix: rows.map((r) => r.map((c) => (c instanceof Date ? day(c) : c))) };

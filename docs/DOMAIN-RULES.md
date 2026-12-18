@@ -147,3 +147,10 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Edits carry the loaded `version`; a stale form is refused. Audit holds before/after of name, capacity and layout. Retire hides, never deletes; history stays.
 - `RoomInspection` rows are append-only. The result is READY only when all `ROOM_CHECKLIST` items are ticked, stored with the row; `Room.status` and `lastInspection` are a snapshot of the newest one. The checklist is operational guidance, not a safety certification; UI text must say so.
 
+## Exam seating
+
+- One seat per candidate per exam and one candidate per seat: unique `{institutionId, examId, studentId}` and `{institutionId, examId, roomId, row, column}`. Moves are guarded by those indexes, not by a read.
+- Only `exams:write` roles change seating; the plan lists names, so only `exams:any-section` roles read it. A published exam cannot be re-seated.
+- Rooms must belong to the school, be active and have a rows × columns layout. Seats per room = min(rows × columns, capacity). Too few seats refuses the whole plan; nothing is half-saved.
+- A room cannot hold two exams at overlapping timed papers on the same date. Untimed papers are not compared.
+- Regenerate replaces the plan atomically with its audit event; every generate, move and clear is audited.

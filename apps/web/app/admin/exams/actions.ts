@@ -6,6 +6,7 @@ import type { Actor } from "@/server/auth";
 import {
   approveSheet, createExam, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, setPaperSchedule, syncPapers, updateAssessment, updateExamRules,
 } from "@/server/exams";
+import { clearSeatingPlan, generateSeatingPlan, moveCandidate } from "@/server/seating";
 import { decideCorrection, publishExam, requestCorrection } from "@/server/results";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -97,4 +98,19 @@ export async function decideCorrectionAction(_: FormState, fd: FormData) {
     const res = await decideCorrection({ correctionId: text(fd, "correctionId"), approve: text(fd, "decision") === "approve", note: text(fd, "note") }, actor);
     return res.ok ? { ok: true as const, message: res.version ? `Approved. Result version ${res.version} published.` : "Rejected" } : res;
   }, "Done");
+}
+
+export async function generateSeatingAction(_: FormState, fd: FormData) {
+  return guard("exams:write", async (actor) => {
+    const res = await generateSeatingPlan(actor, text(fd, "examId"), fd.getAll("roomIds").map(String), fd.get("separateSections") === "on");
+    return res.ok ? { ok: true as const, message: `Seated ${res.seated} candidate(s).` } : res;
+  }, "Seating plan saved");
+}
+
+export async function moveSeatAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => moveCandidate(actor, text(fd, "examId"), text(fd, "studentNumber"), text(fd, "roomId"), Number(text(fd, "row")), Number(text(fd, "column"))), "Candidate moved");
+}
+
+export async function clearSeatingAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => clearSeatingPlan(actor, text(fd, "examId")), "Seating plan cleared");
 }

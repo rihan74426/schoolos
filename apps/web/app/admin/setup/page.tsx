@@ -42,6 +42,7 @@ export default async function SetupPage() {
                       <span className="grid min-w-0 gap-0.5">
                         <strong className="text-sm text-fg">{t(`setup_${s.key}_title`)} <Badge tone={s.required ? "brand" : "muted"}>{s.done ? t("setupDone") : s.required ? t("setupRequired") : t("setupOptional")}</Badge></strong>
                         <small className="text-xs leading-normal text-fg-muted">{t(`setup_${s.key}_desc`)} {t(`setup_${s.key}_why`)}</small>
+                        {!s.done && s.blockedBy.length ? <small className="text-xs font-semibold text-warn">{t("setupDoFirst", { steps: s.blockedBy.map((k: string) => t(`setup_${k}_title`)).join(", ") })}</small> : null}
                       </span>
                       <span aria-hidden="true" className="ms-auto text-fg-muted rtl:-scale-x-100">→</span>
                     </Link>

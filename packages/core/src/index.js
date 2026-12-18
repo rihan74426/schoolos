@@ -37,4 +37,4 @@ export { REMAKE_MODES, aiRemakeRequestSchema, aiRemakeOutputSchema, mergeRemade 
 export { aiSyllabusOutputSchema, aiSyllabusRequestSchema, checkSyllabusDraft } from './ai/syllabus-draft.js';
 export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate, weeksBetween, distributeMarks, planSyllabus } from './syllabus/syllabus.js';
 export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';
-export { ADMIT_LIST_MAX, mapAdmitRows, parseCsv } from './exams/admit-list.js';
+export { ADMIT_LIST_MAX, mapAdmitRows, parseListCsv } from './exams/admit-list.js';

@@ -41,3 +41,16 @@ describe("renderAdmitCards", () => {
     expect(isPdf(await renderAdmitCards({ ...head, students: [] }))).toBe(true);
   });
 });
+
+describe("timed papers, room, seat and serial", () => {
+  it("routine and admit cards render with times, a room, seat, serial and a reissue count", async () => {
+    const timed: Paper[] = papers.map((p) => ({ ...p, startTime: "10:00", endTime: "12:00" }));
+    expect(isPdf(await renderRoutine({ ...head, papers: timed, sectionCount: 2 }))).toBe(true);
+    const students = [
+      { name: "আব্দুল্লাহ", roll: "1", section: "A", serial: "AC-0123456789", reissue: 3, room: "Hall 1", seat: "2-1", papers: [{ subject: "গণিত", date: "2026-12-14", time: "10:00-12:00" }] },
+      { name: "Fatima", roll: "2", section: "A", papers: [{ subject: "English", date: null }] },
+    ];
+    for (const locale of ["en", "bn"]) expect(isPdf(await renderAdmitCards({ ...head, locale, students }))).toBe(true);
+  });
+});
+

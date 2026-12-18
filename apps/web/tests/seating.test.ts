@@ -25,9 +25,9 @@ beforeEach(async () => {
   await Promise.all([Exam, Assessment, Room, Student, ExamSeat, AuditEvent].map((m) => m.collection.deleteMany({})));
   room1 = oid(); room2 = oid(); tiny = oid();
   await Room.collection.insertMany([
-    { _id: room1, institutionId: school, name: "R1", capacity: 4, rows: 2, columns: 2, active: true },
-    { _id: room2, institutionId: school, name: "R2", capacity: 4, rows: 2, columns: 2, active: true },
-    { _id: tiny, institutionId: school, name: "Tiny", capacity: 1, rows: 1, columns: 1, active: true },
+    { _id: room1, institutionId: school, name: "R1", nameKey: "r1", capacity: 4, rows: 2, columns: 2, active: true },
+    { _id: room2, institutionId: school, name: "R2", nameKey: "r2", capacity: 4, rows: 2, columns: 2, active: true },
+    { _id: tiny, institutionId: school, name: "Tiny", nameKey: "tiny", capacity: 1, rows: 1, columns: 1, active: true },
   ]);
   const kids = [["S1", secA], ["S2", secA], ["S3", secB], ["S4", secB]].map(([n, s]) => ({ _id: oid(), institutionId: school, studentNumber: n, firstName: String(n), status: "ACTIVE", sectionId: s }));
   kids.push({ _id: oid(), institutionId: school, studentNumber: "S5", firstName: "Gone", status: "LEFT", sectionId: secA } as never);

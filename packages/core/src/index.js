@@ -26,9 +26,15 @@ export { APPLICATION_STATUSES, applicationInputSchema, publicApplicationSchema, 
 export { HIFZ_KINDS, HIFZ_PARAS, HIFZ_RATINGS, HIFZ_POLICY_DEFAULTS, hifzPolicySchema, hifzEntryInputSchema, hifzProgress, sabqiPlan, manzilPlan, compressPages, addDays, pageKey } from './hifz/hifz.js';
 export { TASK_STATUSES, TASK_PRIORITIES, TASK_EVENT_TYPES, TASK_OFFER_DAYS, TASK_FILTERS, taskInputSchema, taskReasonSchema, isOverdue } from './tasks/tasks.js';
 export { ROLE_RANK, PREVIEW_SUPPORTED, previewableRoles, canPreview } from './roles/preview.js';
+export { paperScheduleSchema, scheduleConflicts, overlaps, minutesOf } from './exams/exam-schedule.js';
+export { ROOM_FACILITIES, ROOM_CHECKLIST, ROOM_STATUSES, roomInputSchema, inspectionInputSchema, inspectionResult } from './rooms/rooms.js';
+export { roomChecks } from './rooms/room-checks.js';
+export { autoSeat, seatsOf, validateSeating } from './exams/seating.js';
+export { dutyInputSchema, dutySlots, dutyClash } from './exams/invigilation.js';
 export { TOUR_VERSION, TOUR_STATUSES, tourStops } from './tour/tour.js';
 export { parseMarkup, stripMarkup, toggleMarker } from './papers/markup.js';
 export { REMAKE_MODES, aiRemakeRequestSchema, aiRemakeOutputSchema, mergeRemade } from './ai/paper-remake.js';
 export { aiSyllabusOutputSchema, aiSyllabusRequestSchema, checkSyllabusDraft } from './ai/syllabus-draft.js';
 export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate, weeksBetween, distributeMarks, planSyllabus } from './syllabus/syllabus.js';
 export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';
+export { ADMIT_LIST_MAX, mapAdmitRows, parseCsv } from './exams/admit-list.js';

@@ -12,7 +12,7 @@ import { PageHeading } from "@/components/admin/page-heading";
 import { resolveActiveMembership } from "@/server/auth";
 import { getExamDetail } from "@/server/exams";
 import { listCorrections } from "@/server/results";
-import { openExamAction, publishExamAction, setPassOverrideAction, syncPapersAction, updateAssessmentAction, updateExamRulesAction } from "../actions";
+import { openExamAction, publishExamAction, setPassOverrideAction, setScheduleAction, syncPapersAction, updateAssessmentAction, updateExamRulesAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,8 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
   return (
     <>
       <PageHeading title={exam.name} description={`${exam.term ? `${exam.term} · ` : ""}Status: ${exam.status.toLowerCase()}${exam.resultVersion > 1 ? ` · result version ${exam.resultVersion}` : ""}`} />
-      <p><Link href="/admin/exams">← All exams</Link>{published ? <> · <Link href={`/admin/exams/${exam.id}/results`}>Results and report cards</Link></> : null}</p>
+      <p><Link href="/admin/exams">← All exams</Link>{canWrite ? <> · <Link href={`/admin/exams/${exam.id}/admit-list`}>Admit cards from a list</Link></> : null}{published ? <> · <Link href={`/admin/exams/${exam.id}/results`}>Results and report cards</Link></> : null}</p>
+      <p><Link href="/admin/exams">← All exams</Link>{canWrite ? <> · <Link href={`/admin/exams/${exam.id}/seating`}>Seating plan</Link></> : null}{published ? <> · <Link href={`/admin/exams/${exam.id}/results`}>Results and report cards</Link></> : null}</p>
 
       {draft && canWrite ? (
         <Card className="mb-4">
@@ -51,7 +52,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
             <ActionForm action={syncPapersAction} submitLabel="Sync papers"><input type="hidden" name="examId" value={exam.id} /></ActionForm>
           </>
         ) : null}
-        <div className="overflow-x-auto"><table><thead><tr><th>Section</th><th>Subject</th><th>Full marks</th><th>Date</th><th>Sheet</th><th /></tr></thead><tbody>
+        <div className="overflow-x-auto"><table><thead><tr><th>Section</th><th>Subject</th><th>Full marks</th><th>Date and time</th><th>Sheet</th><th /></tr></thead><tbody>
           {d.papers.map((p) => (
             <tr key={p.id}>
               <td>{p.section}</td><td>{p.subject}{p.isCore ? " ★" : ""}</td>
@@ -61,7 +62,13 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
                   <Input name="maxMarks" type="number" min={1} max={1000} defaultValue={p.maxMarks} aria-label="Full marks" />
                   <Input name="date" type="date" defaultValue={p.date ?? ""} aria-label="Exam date" />
                 </ActionForm>) : p.maxMarks}</td>
-              <td>{draft && canWrite ? "" : p.date ?? "—"}</td>
+              <td>{canWrite && !published ? (
+                <ActionForm action={setScheduleAction} submitLabel="Set" className={inlineForm}>
+                  <input type="hidden" name="assessmentId" value={p.id} />
+                  <Input name="date" type="date" required defaultValue={p.date ?? ""} aria-label="Exam date" />
+                  <Input name="startTime" type="time" required defaultValue={p.startTime ?? ""} aria-label="Start time" />
+                  <Input name="endTime" type="time" required defaultValue={p.endTime ?? ""} aria-label="End time" />
+                </ActionForm>) : p.date ? `${p.date}${p.startTime ? ` ${p.startTime}-${p.endTime}` : ""}` : "—"}</td>
               <td>{p.sheetStatus ? `${p.sheetStatus.toLowerCase()} (${p.entered})` : "—"}</td>
               <td>{p.sheetStatus ? <Link href={`/admin/exams/sheets/${p.id}`}>View</Link> : null}</td>
             </tr>

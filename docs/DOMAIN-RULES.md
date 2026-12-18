@@ -140,3 +140,30 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Preview is presentation only: the page uses the real actor for every check, reads no tenant records, has no forms or actions. The target role comes from the URL and is checked with `canPreview` on every request; anything else is not-found.
 - Every view writes `ROLE_PREVIEW_VIEWED` (target role only, no content). Impersonation (acting as a person) is not built and would need its own audited feature.
 
+## Rooms
+- A Room is a physical resource, never a Section. Linking comes later and must not merge them.
+- `rooms:read` (leadership, coordinators, teachers); `rooms:write` (leadership, coordinators) covers create, edit, retire and inspect.
+- One name per school, case-insensitive (unique `institutionId + nameKey`). The responsible staff member must be an active non-guardian member of the same school.
+- Edits carry the loaded `version`; a stale form is refused. Audit holds before/after of name, capacity and layout. Retire hides, never deletes; history stays.
+- `RoomInspection` rows are append-only. The result is READY only when all `ROOM_CHECKLIST` items are ticked, stored with the row; `Room.status` and `lastInspection` are a snapshot of the newest one. The checklist is operational guidance, not a safety certification; UI text must say so.
+
+## Admit cards from a list
+
+- The uploaded list (.xlsx or .csv, 1 MB, 600 rows) is read in memory, printed and dropped. Names are never stored or audited; the audit event `ADMIT_CARDS_FROM_LIST` holds the count only.
+- Only `exams:any-section` roles use it; the exam must belong to the school. It does not check that listed people are enrolled, so it is a printing aid, not a record.
+- The logo follows the shared rule (`resolveLogo`, `topLogo`, watermark automatic, `?logo` is not exposed here yet: school default applies).
+- Real student lists are real child data: use only after the PDPA review (see CLAUDE.md).
+## Exam seating
+
+- One seat per candidate per exam and one candidate per seat: unique `{institutionId, examId, studentId}` and `{institutionId, examId, roomId, row, column}`. Moves are guarded by those indexes, not by a read.
+- Only `exams:write` roles change seating; the plan lists names, so only `exams:any-section` roles read it. A published exam cannot be re-seated.
+- Rooms must belong to the school, be active and have a rows × columns layout. Seats per room = min(rows × columns, capacity). Too few seats refuses the whole plan; nothing is half-saved.
+- A room cannot hold two exams at overlapping timed papers on the same date. Untimed papers are not compared.
+- Regenerate replaces the plan atomically with its audit event; every generate, move and clear is audited.
+
+## Exam invigilators
+
+- A duty is one active non-guardian, non-student member of this school in one seated room for one of the exam's timed paper slots. Untimed papers give no slot.
+- One person cannot hold overlapping duties on a date across the whole school, in this or another exam. Several people may share a room and slot. Unique index stops exact duplicates under a race.
+- Only `exams:write` roles assign, remove or list duties. A published exam's duties are locked. Assign and remove are audited.
+

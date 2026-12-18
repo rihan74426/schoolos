@@ -1,0 +1,103 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { Assessment, AuditEvent, Exam, ExamSeat, Room, Student } from "@schoolos/db";
+import { clearSeatingPlan, generateSeatingPlan, getSeatingPlan, moveCandidate } from "@/server/seating";
+
+let mongo: MongoMemoryServer;
+const oid = () => new mongoose.Types.ObjectId();
+const school = oid(), other = oid();
+const as = (role: string, institutionId = school) => ({ institutionId, membershipId: oid(), role });
+const principal = as("PRINCIPAL"), teacher = as("TEACHER"), foreign = as("PRINCIPAL", other);
+const secA = oid(), secB = oid();
+let exam = oid(), room1 = oid(), room2 = oid(), tiny = oid();
+
+const addExam = async (status = "ENTRY", paper: Record<string, unknown> = {}) => {
+  const id = oid();
+  await Exam.collection.insertOne({ _id: id, institutionId: school, name: `Exam ${String(id).slice(-4)}`, status });
+  for (const s of [secA, secB]) await Assessment.collection.insertOne({ _id: oid(), institutionId: school, examId: id, sectionId: s, subjectId: oid(), maxMarks: 100, ...paper });
+  return id;
+};
+
+beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await ExamSeat.syncIndexes(); });
+afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
+beforeEach(async () => {
+  await Promise.all([Exam, Assessment, Room, Student, ExamSeat, AuditEvent].map((m) => m.collection.deleteMany({})));
+  room1 = oid(); room2 = oid(); tiny = oid();
+  await Room.collection.insertMany([
+    { _id: room1, institutionId: school, name: "R1", capacity: 4, rows: 2, columns: 2, active: true },
+    { _id: room2, institutionId: school, name: "R2", capacity: 4, rows: 2, columns: 2, active: true },
+    { _id: tiny, institutionId: school, name: "Tiny", capacity: 1, rows: 1, columns: 1, active: true },
+  ]);
+  const kids = [["S1", secA], ["S2", secA], ["S3", secB], ["S4", secB]].map(([n, s]) => ({ _id: oid(), institutionId: school, studentNumber: n, firstName: String(n), status: "ACTIVE", sectionId: s }));
+  kids.push({ _id: oid(), institutionId: school, studentNumber: "S5", firstName: "Gone", status: "LEFT", sectionId: secA } as never);
+  await Student.collection.insertMany(kids);
+  exam = await addExam();
+});
+
+describe("exam seating", () => {
+  it("seats active students only, mixes sections, audits", async () => {
+    const res = await generateSeatingPlan(principal, String(exam), [String(room1)], true);
+    expect(res).toEqual({ ok: true, seated: 4 });
+    const plan = await getSeatingPlan(principal, String(exam));
+    expect(plan[0].seats.map((s) => s.roll).sort()).toEqual(["S1", "S2", "S3", "S4"]); // S5 has left
+    const first = plan[0].seats.slice(0, 2).map((s) => s.roll);
+    expect(first[0] < "S3" ? first[1] >= "S3" : first[1] < "S3").toBe(true); // neighbours come from different sections
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "SEATING_GENERATED" })).toBe(1);
+  });
+  it("refuses when rooms are too small, bad ids, foreign rooms, and unchosen rooms", async () => {
+    expect((await generateSeatingPlan(principal, String(exam), [String(tiny)], true)).ok).toBe(false);
+    expect((await generateSeatingPlan(principal, String(exam), [], true)).ok).toBe(false);
+    expect((await generateSeatingPlan(principal, String(exam), ["nope"], true)).ok).toBe(false);
+    expect((await generateSeatingPlan(principal, "nope", [String(room1)], true)).ok).toBe(false);
+    await Room.collection.updateOne({ _id: room2 }, { $set: { institutionId: other } });
+    expect((await generateSeatingPlan(principal, String(exam), [String(room2)], true)).ok).toBe(false);
+    expect(await ExamSeat.countDocuments({ institutionId: school })).toBe(0);
+  });
+  it("denies teachers and other schools; hides the plan from them", async () => {
+    expect((await generateSeatingPlan(teacher, String(exam), [String(room1)], true)).ok).toBe(false);
+    expect((await generateSeatingPlan(foreign, String(exam), [String(room1)], true)).ok).toBe(false);
+    await generateSeatingPlan(principal, String(exam), [String(room1)], true);
+    expect(await getSeatingPlan(teacher, String(exam))).toEqual([]);
+    expect(await getSeatingPlan(foreign, String(exam))).toEqual([]);
+    expect((await clearSeatingPlan(foreign, String(exam))).ok).toBe(false);
+    expect(await ExamSeat.countDocuments({ institutionId: school })).toBe(4);
+  });
+  it("locks a published exam", async () => {
+    const pub = await addExam("PUBLISHED");
+    expect((await generateSeatingPlan(principal, String(pub), [String(room1)], true)).ok).toBe(false);
+  });
+  it("regenerating replaces the plan; clear empties it", async () => {
+    await generateSeatingPlan(principal, String(exam), [String(room1)], true);
+    await generateSeatingPlan(principal, String(exam), [String(room1), String(room2)], false);
+    expect(await ExamSeat.countDocuments({ institutionId: school, examId: exam })).toBe(4);
+    expect((await clearSeatingPlan(principal, String(exam))).ok).toBe(true);
+    expect(await ExamSeat.countDocuments({ institutionId: school })).toBe(0);
+  });
+  it("moves a candidate to a free seat only; taken seat, outside layout, full room refused", async () => {
+    await generateSeatingPlan(principal, String(exam), [String(room1), String(room2)], false); // 4 kids, all in R1 (first fits)
+    expect((await moveCandidate(principal, String(exam), "S1", String(room1), 1, 2)).ok).toBe(false); // taken
+    expect((await moveCandidate(principal, String(exam), "S1", String(room1), 3, 1)).ok).toBe(false); // outside
+    expect((await moveCandidate(principal, String(exam), "S1", String(room2), 1, 1)).ok).toBe(true);
+    expect((await moveCandidate(principal, String(exam), "S5", String(room2), 2, 2)).ok).toBe(false); // not in plan
+    expect((await moveCandidate(teacher, String(exam), "S2", String(room2), 2, 2)).ok).toBe(false);
+    expect((await moveCandidate(principal, String(exam), "S2", "bad", 2, 2)).ok).toBe(false);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "SEAT_MOVED" })).toBe(1);
+  });
+  it("two moves racing for one seat: one wins", async () => {
+    await generateSeatingPlan(principal, String(exam), [String(room1), String(room2)], false);
+    const r = await Promise.all([
+      moveCandidate(principal, String(exam), "S1", String(room2), 1, 1),
+      moveCandidate(principal, String(exam), "S2", String(room2), 1, 1),
+    ]);
+    expect(r.filter((x) => x.ok).length).toBe(1);
+  });
+  it("refuses a room already used by another exam at an overlapping time, allows a different time", async () => {
+    const a = await addExam("ENTRY", { date: "2026-12-01", startTime: "10:00", endTime: "12:00" });
+    expect((await generateSeatingPlan(principal, String(a), [String(room1)], true)).ok).toBe(true);
+    const clash = await addExam("ENTRY", { date: "2026-12-01", startTime: "11:00", endTime: "13:00" });
+    expect((await generateSeatingPlan(principal, String(clash), [String(room1)], true)).ok).toBe(false);
+    const fine = await addExam("ENTRY", { date: "2026-12-01", startTime: "13:00", endTime: "15:00" });
+    expect((await generateSeatingPlan(principal, String(fine), [String(room1)], true)).ok).toBe(true);
+  });
+});

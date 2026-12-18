@@ -2,7 +2,7 @@ import "server-only";
 import { Types, isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
 import {
-  assessmentUpdateSchema, can, examInputSchema, examStatusFromSheets, markError, passOverrideSchema, saveMarksSchema, sheetReturnSchema,
+  assessmentUpdateSchema, can, paperScheduleSchema, scheduleConflicts, examInputSchema, examStatusFromSheets, markError, passOverrideSchema, saveMarksSchema, sheetReturnSchema,
 } from "@schoolos/core";
 import {
   AcademicYear, Assessment, AuditEvent, ClassSubject, Exam, GradeLevel, MarkCorrection, MarkSheet, Section, Student, Subject, TeachingAssignment, withOptionalTransaction,
@@ -20,7 +20,7 @@ export type ExamDoc = {
   _id: unknown; name: string; term?: string; academicYearId: unknown; gradeLevelId: unknown; status: "DRAFT" | "ENTRY" | "SUBMITTED" | "APPROVED" | "PUBLISHED";
   passRule: "ALL_SUBJECTS" | "CORE_ONLY"; passOverrides: Array<{ studentId: unknown; reason: string }>; resultVersion: number; publishedAt?: Date;
 };
-export type AssessmentDoc = { _id: unknown; examId: unknown; sectionId: unknown; subjectId: unknown; maxMarks: number; date?: string };
+export type AssessmentDoc = { _id: unknown; examId: unknown; sectionId: unknown; subjectId: unknown; maxMarks: number; date?: string; startTime?: string; endTime?: string };
 export type SheetDoc = { _id: unknown; examId: unknown; assessmentId: unknown; sectionId: unknown; subjectId: unknown; status: "ENTRY" | "SUBMITTED" | "APPROVED"; entries: Entry[]; returnReason?: string; submittedAt?: Date; submittedByMembershipId?: unknown };
 
 export async function audit(actor: Actor, action: string, entityType: string, entityId: unknown, metadata: Record<string, unknown>, txn: ClientSession | null) {
@@ -102,6 +102,35 @@ export async function updateAssessment(input: unknown, actor: Actor): Promise<Fa
     const res = await Assessment.updateOne({ _id: ctx.assessment._id, institutionId }, { $set: { maxMarks: parsed.data.maxMarks, ...(parsed.data.date ? { date: parsed.data.date } : {}) } }, txn ? { session: txn } : {});
     if (!res.matchedCount) return false;
     await audit(actor, "ASSESSMENT_UPDATED", "Assessment", ctx.assessment._id, { before: { maxMarks: ctx.assessment.maxMarks, date: ctx.assessment.date }, after: { maxMarks: parsed.data.maxMarks, date: parsed.data.date } }, txn);
+    return true;
+  });
+  return done ? { ok: true } : { ok: false, error: "Paper not found" };
+}
+
+/**
+ * Set a paper's date and start/end time. Allowed until the exam is published. A student sits every paper of their section,
+ * so the slot is refused if it overlaps another paper of the same section on that date (in any exam of the school).
+ */
+export async function setPaperSchedule(input: unknown, actor: Actor): Promise<Fail | { ok: true }> {
+  if (!can(actor.role, "exams:write")) return { ok: false, error: "You cannot schedule papers." };
+  const parsed = paperScheduleSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid schedule" };
+  const { institutionId } = actor;
+  const ctx = await loadAssessment(institutionId, parsed.data.assessmentId);
+  if (!ctx) return { ok: false, error: "Paper not found" };
+  if (ctx.exam.status === "PUBLISHED") return { ok: false, error: "A published exam cannot be rescheduled" };
+  const { date, startTime, endTime } = parsed.data;
+  const sameDay = (await Assessment.find({ institutionId, sectionId: ctx.assessment.sectionId, date, _id: { $ne: ctx.assessment._id } }).lean()) as unknown as AssessmentDoc[];
+  const clash = scheduleConflicts([{ id: "new", date, startTime, endTime }, ...sameDay.map((a) => ({ id: String(a._id), date: a.date, startTime: a.startTime, endTime: a.endTime }))]);
+  if (clash.length) {
+    const other = sameDay.find((a) => String(a._id) === clash[0]?.[1]);
+    const subject = other ? ((await Subject.findOne({ _id: other.subjectId, institutionId }).lean()) as unknown as { name: string } | null)?.name : undefined;
+    return { ok: false, error: `This overlaps ${subject ?? "another paper"} for the same section (${other?.startTime}-${other?.endTime}).` };
+  }
+  const done = await withOptionalTransaction(async (txn: ClientSession | null) => {
+    const res = await Assessment.updateOne({ _id: ctx.assessment._id, institutionId }, { $set: { date, startTime, endTime } }, txn ? { session: txn } : {});
+    if (!res.matchedCount) return false;
+    await audit(actor, "ASSESSMENT_SCHEDULED", "Assessment", ctx.assessment._id, { before: { date: ctx.assessment.date ?? null, startTime: ctx.assessment.startTime ?? null, endTime: ctx.assessment.endTime ?? null }, after: { date, startTime, endTime } }, txn);
     return true;
   });
   return done ? { ok: true } : { ok: false, error: "Paper not found" };
@@ -347,7 +376,7 @@ export async function getExamDetail(actor: Actor, examId: string) {
   return {
     exam: { id: String(exam._id), name: exam.name, term: exam.term ?? "", status: exam.status, passRule: exam.passRule, resultVersion: exam.resultVersion },
     papers: assessments
-      .map((a) => ({ id: String(a._id), section: sec.get(String(a.sectionId)) ?? "—", subject: subj.get(String(a.subjectId))?.name ?? "—", isCore: Boolean(subj.get(String(a.subjectId))?.isCore), maxMarks: a.maxMarks, date: a.date ?? null, sheetStatus: sheetBy.get(String(a._id))?.status ?? null, entered: sheetBy.get(String(a._id))?.entries.length ?? 0 }))
+      .map((a) => ({ id: String(a._id), section: sec.get(String(a.sectionId)) ?? "—", subject: subj.get(String(a.subjectId))?.name ?? "—", isCore: Boolean(subj.get(String(a.subjectId))?.isCore), maxMarks: a.maxMarks, date: a.date ?? null, startTime: a.startTime ?? null, endTime: a.endTime ?? null, sheetStatus: sheetBy.get(String(a._id))?.status ?? null, entered: sheetBy.get(String(a._id))?.entries.length ?? 0 }))
       .sort((x, y) => x.section.localeCompare(y.section) || x.subject.localeCompare(y.subject)),
     overrides: exam.passOverrides.map((o) => ({ studentId: String(o.studentId), student: ovName.get(String(o.studentId)) ?? "—", reason: o.reason })),
     pendingCorrections: pending,

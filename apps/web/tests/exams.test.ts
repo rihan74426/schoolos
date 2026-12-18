@@ -8,7 +8,7 @@ import {
 import { assignTeacher } from "@/server/structure";
 import { createSubject, mapSubjectToClass, setSubjectCore, unmapSubjectFromClass } from "@/server/subjects";
 import {
-  approvalQueue, approveSheet, createExam, getExamDetail, getMarkSheet, listExams, mySheets, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, updateAssessment, updateExamRules,
+  approvalQueue, approveSheet, createExam, getExamDetail, getMarkSheet, listExams, mySheets, openExam, returnSheet, saveMarks, setPaperSchedule, setPassOverride, submitSheet, updateAssessment, updateExamRules,
 } from "@/server/exams";
 import { decideCorrection, getReportCard, getResults, listCorrections, publishExam, requestCorrection } from "@/server/results";
 
@@ -127,6 +127,21 @@ describe("exam setup", () => {
     expect(await updateAssessment({ assessmentId: sciA, maxMarks: 80 }, as("PRINCIPAL", B))).toMatchObject({ ok: false, error: "Paper not found" });
     expect(await saveMarks({ assessmentId: sciA, entries: [P(ids.s1, 5)] }, teacher.sci)).toMatchObject({ ok: false });
     expect(await updateExamRules(examId, "WHATEVER", principal)).toMatchObject({ ok: false });
+  });
+  it("schedules papers with times, refuses overlaps for one section, and stays inside the school", async () => {
+    const sciA = await paper("sci"), mathA = await paper("math"), mathB = await paper("math", "B");
+    const slot = (assessmentId: string, startTime: string, endTime: string) => ({ assessmentId, date: "2026-12-01", startTime, endTime });
+    expect(await setPaperSchedule(slot(sciA, "10:00", "12:00"), principal)).toEqual({ ok: true });
+    expect(await setPaperSchedule(slot(mathA, "11:00", "13:00"), principal)).toMatchObject({ ok: false });
+    expect(await setPaperSchedule(slot(mathA, "12:00", "14:00"), principal)).toEqual({ ok: true });
+    expect(await setPaperSchedule(slot(mathB, "10:30", "11:30"), principal)).toEqual({ ok: true });
+    expect(await setPaperSchedule(slot(sciA, "12:00", "10:00"), principal)).toMatchObject({ ok: false });
+    expect(await setPaperSchedule(slot(sciA, "09:00", "10:00"), teacher.sci)).toMatchObject({ ok: false });
+    expect(await setPaperSchedule(slot(sciA, "09:00", "10:00"), as("PRINCIPAL", B))).toMatchObject({ ok: false, error: "Paper not found" });
+    expect(await setPaperSchedule({ ...slot("nope", "09:00", "10:00") }, principal)).toMatchObject({ ok: false });
+    const detail = await getExamDetail(principal, examId);
+    expect(detail?.papers.find((p) => p.id === sciA)).toMatchObject({ date: "2026-12-01", startTime: "10:00", endTime: "12:00" });
+    expect(await AuditEvent.countDocuments({ institutionId: A, action: "ASSESSMENT_SCHEDULED" })).toBeGreaterThanOrEqual(3);
   });
   it("opens once, creating one sheet per paper", async () => {
     expect(await openExam(examId, principal)).toEqual({ ok: true });

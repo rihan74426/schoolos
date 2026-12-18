@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { authFailure, requirePermission } from "@/server/auth";
 import type { Actor } from "@/server/auth";
 import {
-  approveSheet, createExam, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, syncPapers, updateAssessment, updateExamRules,
+  approveSheet, createExam, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, setPaperSchedule, syncPapers, updateAssessment, updateExamRules,
 } from "@/server/exams";
+import { assignInvigilator, removeInvigilator } from "@/server/invigilation";
+import { clearSeatingPlan, generateSeatingPlan, moveCandidate } from "@/server/seating";
 import { decideCorrection, publishExam, requestCorrection } from "@/server/results";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -33,6 +35,10 @@ export async function createExamAction(_: FormState, fd: FormData) {
 
 export async function updateAssessmentAction(_: FormState, fd: FormData) {
   return guard("exams:write", (actor) => updateAssessment({ assessmentId: text(fd, "assessmentId"), maxMarks: Number(text(fd, "maxMarks")), ...(text(fd, "date") ? { date: text(fd, "date") } : {}) }, actor), "Paper updated");
+}
+
+export async function setScheduleAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => setPaperSchedule({ assessmentId: text(fd, "assessmentId"), date: text(fd, "date"), startTime: text(fd, "startTime"), endTime: text(fd, "endTime") }, actor), "Schedule saved");
 }
 
 export async function openExamAction(_: FormState, fd: FormData) {
@@ -93,4 +99,28 @@ export async function decideCorrectionAction(_: FormState, fd: FormData) {
     const res = await decideCorrection({ correctionId: text(fd, "correctionId"), approve: text(fd, "decision") === "approve", note: text(fd, "note") }, actor);
     return res.ok ? { ok: true as const, message: res.version ? `Approved. Result version ${res.version} published.` : "Rejected" } : res;
   }, "Done");
+}
+
+export async function generateSeatingAction(_: FormState, fd: FormData) {
+  return guard("exams:write", async (actor) => {
+    const res = await generateSeatingPlan(actor, text(fd, "examId"), fd.getAll("roomIds").map(String), fd.get("separateSections") === "on");
+    return res.ok ? { ok: true as const, message: `Seated ${res.seated} candidate(s).` } : res;
+  }, "Seating plan saved");
+}
+
+export async function moveSeatAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => moveCandidate(actor, text(fd, "examId"), text(fd, "studentNumber"), text(fd, "roomId"), Number(text(fd, "row")), Number(text(fd, "column"))), "Candidate moved");
+}
+
+export async function clearSeatingAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => clearSeatingPlan(actor, text(fd, "examId")), "Seating plan cleared");
+}
+
+export async function assignInvigilatorAction(_: FormState, fd: FormData) {
+  const [date = "", startTime = "", endTime = ""] = text(fd, "slot").split("|");
+  return guard("exams:write", (actor) => assignInvigilator(actor, { examId: text(fd, "examId"), roomId: text(fd, "roomId"), membershipId: text(fd, "membershipId"), date, startTime, endTime }), "Invigilator assigned");
+}
+
+export async function removeInvigilatorAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => removeInvigilator(actor, text(fd, "examId"), text(fd, "dutyId")), "Duty removed");
 }

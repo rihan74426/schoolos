@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { autoSeat, seatsOf, validateSeating } from './seating.js';
+
+const room = (id, rows, columns, capacity = rows * columns) => ({ id, rows, columns, capacity });
+const kids = (section, n) => Array.from({ length: n }, (_, i) => ({ id: `${section}${i + 1}`, sectionId: section, roll: String(i + 1) }));
+
+describe('seatsOf', () => {
+  it('is the grid, capped by capacity, and zero without a layout', () => {
+    expect(seatsOf(room('r', 5, 6))).toBe(30);
+    expect(seatsOf(room('r', 5, 6, 20))).toBe(20);
+    expect(seatsOf({ id: 'r', capacity: 30 })).toBe(0);
+  });
+});
+
+describe('autoSeat', () => {
+  it('fills rooms in order, row by row, one seat each', () => {
+    const r = autoSeat({ students: kids('A', 5), rooms: [room('r1', 2, 2), room('r2', 2, 2)] });
+    expect(r.ok).toBe(true);
+    expect(r.seats.map((s) => `${s.roomId}:${s.row}${s.column}`)).toEqual(['r1:11', 'r1:12', 'r1:21', 'r1:22', 'r2:11']);
+    expect(validateSeating(r.seats, [room('r1', 2, 2), room('r2', 2, 2)])).toEqual([]);
+  });
+  it('refuses when seats are short or rooms have no layout, and never seats nobody', () => {
+    expect(autoSeat({ students: kids('A', 5), rooms: [room('r1', 2, 2)] })).toMatchObject({ ok: false });
+    expect(autoSeat({ students: kids('A', 1), rooms: [{ id: 'x', capacity: 30 }] })).toMatchObject({ ok: false });
+    expect(autoSeat({ students: [], rooms: [room('r1', 2, 2)] })).toMatchObject({ ok: false });
+  });
+  it('can alternate sections so neighbours differ', () => {
+    const r = autoSeat({ students: [...kids('A', 3), ...kids('B', 3)], rooms: [room('r1', 1, 6)], separateSections: true });
+    expect(r.seats.map((s) => s.studentId[0]).join('')).toBe('ABABAB');
+  });
+  it('seats every student exactly once', () => {
+    const r = autoSeat({ students: [...kids('A', 4), ...kids('B', 2)], rooms: [room('r1', 2, 2), room('r2', 2, 2)], separateSections: true });
+    expect(new Set(r.seats.map((s) => s.studentId)).size).toBe(6);
+  });
+});
+
+describe('validateSeating', () => {
+  const rooms = [room('r1', 2, 2, 3)];
+  it('finds shared seats, repeated candidates, seats outside the room and rooms over capacity', () => {
+    const issues = validateSeating([
+      { studentId: 'a', roomId: 'r1', row: 1, column: 1 },
+      { studentId: 'b', roomId: 'r1', row: 1, column: 1 },
+      { studentId: 'a', roomId: 'r1', row: 1, column: 2 },
+      { studentId: 'c', roomId: 'r1', row: 3, column: 1 },
+      { studentId: 'd', roomId: 'r1', row: 2, column: 2 },
+    ], rooms).map((i) => i.type);
+    expect(issues).toEqual(expect.arrayContaining(['SEAT_TAKEN', 'CANDIDATE_TWICE', 'OUT_OF_ROOM', 'OVER_CAPACITY']));
+  });
+  it('flags a room with no layout', () => {
+    expect(validateSeating([{ studentId: 'a', roomId: 'zz', row: 1, column: 1 }], rooms)[0].type).toBe('NO_LAYOUT');
+  });
+});

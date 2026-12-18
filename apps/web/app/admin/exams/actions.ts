@@ -6,6 +6,7 @@ import type { Actor } from "@/server/auth";
 import {
   approveSheet, createExam, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, setPaperSchedule, syncPapers, updateAssessment, updateExamRules,
 } from "@/server/exams";
+import { assignInvigilator, removeInvigilator } from "@/server/invigilation";
 import { clearSeatingPlan, generateSeatingPlan, moveCandidate } from "@/server/seating";
 import { decideCorrection, publishExam, requestCorrection } from "@/server/results";
 
@@ -113,4 +114,13 @@ export async function moveSeatAction(_: FormState, fd: FormData) {
 
 export async function clearSeatingAction(_: FormState, fd: FormData) {
   return guard("exams:write", (actor) => clearSeatingPlan(actor, text(fd, "examId")), "Seating plan cleared");
+}
+
+export async function assignInvigilatorAction(_: FormState, fd: FormData) {
+  const [date = "", startTime = "", endTime = ""] = text(fd, "slot").split("|");
+  return guard("exams:write", (actor) => assignInvigilator(actor, { examId: text(fd, "examId"), roomId: text(fd, "roomId"), membershipId: text(fd, "membershipId"), date, startTime, endTime }), "Invigilator assigned");
+}
+
+export async function removeInvigilatorAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => removeInvigilator(actor, text(fd, "examId"), text(fd, "dutyId")), "Duty removed");
 }

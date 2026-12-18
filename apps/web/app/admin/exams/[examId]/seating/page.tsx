@@ -10,8 +10,9 @@ import { Notice } from "@/components/ui/notice";
 import { resolveActiveMembership } from "@/server/auth";
 import { getExamDetail } from "@/server/exams";
 import { listRooms } from "@/server/rooms";
+import { getDuties } from "@/server/invigilation";
 import { getSeatingPlan } from "@/server/seating";
-import { clearSeatingAction, generateSeatingAction, moveSeatAction } from "../../actions";
+import { assignInvigilatorAction, clearSeatingAction, generateSeatingAction, moveSeatAction, removeInvigilatorAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,8 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
   if (!can(actor.role, "exams:write")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot plan seating.</p></Card>;
   const d = await getExamDetail(actor, examId);
   if (!d) return <><PageHeading title="Seating plan" description="" /><Card className="mb-4"><Notice tone="error">Exam not found.</Notice></Card></>;
-  const [rooms, plan] = await Promise.all([listRooms(actor), getSeatingPlan(actor, examId)]);
+  const [rooms, plan, duty] = await Promise.all([listRooms(actor), getSeatingPlan(actor, examId), getDuties(actor, examId)]);
+  const roomName = new Map(plan.map((r) => [r.roomId, r.name]));
   const usable = rooms.filter((r) => r.rows && r.columns);
   const locked = d.exam.status === "PUBLISHED";
   return (
@@ -55,6 +57,29 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
             <Input name="column" type="number" min={1} placeholder="Column" required />
           </ActionForm>
           <ActionForm action={clearSeatingAction} submitLabel="Clear plan"><input type="hidden" name="examId" value={examId} /></ActionForm>
+        </Card>
+      ) : null}
+      {plan.length ? (
+        <Card className="mb-4">
+          <h2 className="m-0 text-base font-semibold">Invigilators</h2>
+          {!duty.slots.length ? <Notice tone="error">Give papers a date and time first. Duties follow paper times.</Notice> : !locked ? (
+            <div className="print:hidden">
+              <ActionForm action={assignInvigilatorAction} submitLabel="Assign">
+                <input type="hidden" name="examId" value={examId} />
+                <select name="slot" required>{duty.slots.map((s) => <option key={`${s.date}|${s.startTime}|${s.endTime}`} value={`${s.date}|${s.startTime}|${s.endTime}`}>{s.date} {s.startTime}-{s.endTime}</option>)}</select>
+                <select name="roomId" required>{plan.map((r) => <option key={r.roomId} value={r.roomId}>{r.name}</option>)}</select>
+                <select name="membershipId" required>{duty.staff.map((m) => <option key={m.membershipId} value={m.membershipId}>{m.name}</option>)}</select>
+              </ActionForm>
+            </div>
+          ) : null}
+          {duty.duties.length ? (
+            <div className="overflow-x-auto"><table><thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Invigilator</th><th className="print:hidden" /></tr></thead><tbody>
+              {duty.duties.map((x) => (
+                <tr key={x.id}><td>{x.date}</td><td>{x.startTime}-{x.endTime}</td><td>{roomName.get(x.roomId) ?? "Room"}</td><td>{x.name}</td>
+                  <td className="print:hidden">{locked ? null : <ActionForm action={removeInvigilatorAction} submitLabel="Remove"><input type="hidden" name="examId" value={examId} /><input type="hidden" name="dutyId" value={x.id} /></ActionForm>}</td></tr>
+              ))}
+            </tbody></table></div>
+          ) : <p className="m-0 text-sm text-fg-muted">No invigilators assigned yet.</p>}
         </Card>
       ) : null}
       {plan.length ? <p className="print:hidden"><PrintButton label="Print room plans" /></p> : null}

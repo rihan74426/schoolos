@@ -6,6 +6,7 @@ const EN = {
   weekly: "Weekly Class Routine", classColon: "Class:", teachersRoutine: "Teachers' Class Routine", teacherName: "Teacher", effectFrom: "Effect from", departmentRoutine: "Department Routine", dayWord: "Day", general: "General",
   shortDays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   subject: "Subject", date: "Date", day: "Day", fullMarks: "Full marks", tba: "To be announced", allSections: "All",
+  studentName: "Student's Name", rollNo: "Roll no", examDate: "Exam date",
   classTeacher: "Class teacher", principal: "Principal", notes: "Bring this card to every paper.",
   days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
 };
@@ -15,6 +16,7 @@ const BN: Labels = {
   weekly: "সাপ্তাহিক ক্লাস রুটিন", classColon: "শ্রেণিঃ", teachersRoutine: "শিক্ষকদের ক্লাস রুটিন", teacherName: "শিক্ষকদের নাম", effectFrom: "Effect from", departmentRoutine: "বিভাগ রুটিন", dayWord: "বার", general: "সাধারণ",
   shortDays: ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"],
   subject: "বিষয়", date: "তারিখ", day: "বার", fullMarks: "পূর্ণমান", tba: "পরে জানানো হবে", allSections: "সকল",
+  studentName: "শিক্ষার্থীর নাম", rollNo: "রোল নং", examDate: "পরীক্ষার তারিখ",
   classTeacher: "শ্রেণি শিক্ষক", principal: "প্রধান শিক্ষক", notes: "প্রতিটি পরীক্ষায় এই কার্ড সঙ্গে আনতে হবে।",
   days: ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"],
 };

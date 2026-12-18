@@ -37,6 +37,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Product tour | `tour` | UserTour | `tour.ts`, `packages/core/src/tour` | admin shell (`components/admin/tour.tsx`), `app/admin/tour-actions.ts` |
 | Staff tasks | `tasks` | Task | `tasks.ts`, `packages/core/src/tasks` | `/admin/tasks` (`app/admin/tasks`, `components/admin/task-card.tsx`), Home tile "Task offers" |
 | Rooms | `rooms` | Room, RoomInspection | `rooms.ts`, `packages/core/src/rooms` | `/admin/rooms` (`app/admin/rooms`, `components/admin/room-card.tsx`) |
+| Admit cards from a list | `exams` | none (list is not stored) | `admit-list.ts`, `pdf/admit-card-list.ts`, `packages/core/src/exams/admit-list.js` | `/admin/exams/<id>/admit-list` (page + `pdf` route) |
 | Setup journey | `setup` | (reads many) | `setup.ts`, `packages/core/src/setup` | `/admin/setup` |
 | Structure | `structure` | AcademicYear, Campus, GradeLevel, Section, TeachingAssignment | `structure.ts` | `/admin/settings/academics`, `/admin/settings/team` |
 | Students, guardians | `students` | Student, Guardian, Enrollment | `students.ts` | `/admin/students`, `/admin/students/[studentId]`, `/admin/students/import` |

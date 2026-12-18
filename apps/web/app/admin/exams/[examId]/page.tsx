@@ -32,7 +32,7 @@ export default async function ExamPage(props: { params: Promise<{ examId: string
   return (
     <>
       <PageHeading title={exam.name} description={`${exam.term ? `${exam.term} · ` : ""}Status: ${exam.status.toLowerCase()}${exam.resultVersion > 1 ? ` · result version ${exam.resultVersion}` : ""}`} />
-      <p><Link href="/admin/exams">← All exams</Link>{published ? <> · <Link href={`/admin/exams/${exam.id}/results`}>Results and report cards</Link></> : null}</p>
+      <p><Link href="/admin/exams">← All exams</Link>{canWrite ? <> · <Link href={`/admin/exams/${exam.id}/admit-list`}>Admit cards from a list</Link></> : null}{published ? <> · <Link href={`/admin/exams/${exam.id}/results`}>Results and report cards</Link></> : null}</p>
 
       {draft && canWrite ? (
         <Card className="mb-4">

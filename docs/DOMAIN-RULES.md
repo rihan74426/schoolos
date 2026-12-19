@@ -173,3 +173,10 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - The serial tells a card from a copy; it is not a secret and proves nothing alone.
 - Room and seat appear only when the exam has a seating plan; times only for papers that have them.
 
+## Year-end promotion
+
+- Only `promotion:manage` (owner, admin, principal). The new year must start after the old one; the section must belong to the old year; targets must be active sections of the new year: next class for PROMOTE, same class for RETAIN. Only the last class can GRADUATE (status ALUMNI). WITHDRAW sets the student and enrollment to WITHDRAWN.
+- Results only suggest (latest published exam of that class and year; no result = no suggestion). A person decides; every active student of the section needs one decision or nothing is applied.
+- Each student moves only if their enrollment in that section and year is still ACTIVE (guarded `updateOne`, expects one change). One enrollment per student per year (unique index) stops double moves. All in one transaction; on standalone Mongo (no transactions) a failure midway can leave earlier students moved: reload and apply the rest.
+- Audit `PROMOTION_APPLIED` holds counts and student ids per decision. Old enrollments are COMPLETED with the old year end date, never deleted.
+

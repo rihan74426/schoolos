@@ -38,3 +38,4 @@ export { aiSyllabusOutputSchema, aiSyllabusRequestSchema, checkSyllabusDraft } f
 export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate, weeksBetween, distributeMarks, planSyllabus } from './syllabus/syllabus.js';
 export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';
 export { ADMIT_LIST_MAX, mapAdmitRows, parseListCsv } from './exams/admit-list.js';
+export { PROMOTION_DECISIONS, suggestDecision, promotionInputSchema, checkDecisions } from './promotion/promotion.js';

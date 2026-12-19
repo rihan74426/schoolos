@@ -6,6 +6,7 @@ import { sectionsMissingAttendance } from "./attendance";
 import { todayInDhaka } from "./dates";
 import { collectionSummary } from "./invoices";
 import { weekGoalSummary } from "./goals";
+import { boardCount } from "./plans";
 import { followUpCounts, myDueCount, pendingOfferCount } from "./tasks";
 import { tEn, type T } from "@/lib/t";
 
@@ -73,6 +74,11 @@ export async function getKpis(actor: Actor, t: T = tEn): Promise<Kpi[]> {
       hint: g.total ? t("kpiGoalsProgress", { done: g.done, total: g.total }) : g.prompt === "ASK" ? t("kpiGoalsAsk") : t("kpiGoalsNone"),
       href: "/admin/goals", tone: g.total ? (g.done === g.total ? "ok" : "brand") : g.prompt ? "warn" : "ok",
     } as Kpi) : null)));
+  }
+  if (can(role, "plans:work")) {
+    tiles.push(boardCount(actor).then((n) => ({
+      key: "planBoard", label: t("kpiBoard"), value: String(n), hint: n ? t("kpiBoardHint") : t("kpiBoardNone"), href: "/admin/plans", tone: n ? "brand" : "ok",
+    } as Kpi)));
   }
   return (await Promise.all(tiles)).filter((k): k is Kpi => k !== null);
 }

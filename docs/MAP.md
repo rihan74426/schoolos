@@ -39,6 +39,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Rooms | `rooms` | Room, RoomInspection | `rooms.ts`, `packages/core/src/rooms` | `/admin/rooms` (`app/admin/rooms`, `components/admin/room-card.tsx`) |
 | Goals | `goals` | Goal | `goals.ts`, `packages/core/src/goals/goals.js` | `/admin/goals`, dashboard tile |
 | Plans | `goals` | YearGoal, MonthPlan, Goal | `plans.ts`, `packages/core/src/plans/plans.js` | `/admin/plans`, `/admin/plans/<planId>`, dashboard tile |
+| Roles page | (none) | reads `permissionMatrix` only | `packages/core/src/roles/access.js` (labels, `ROLE_INFO`, `roleAccess`, `accessGrid`) | `/roles` (public) |
 | Campuses | `campuses` | Campus, ExpansionMilestone (reads Section, Enrollment, GradeLevel) | `campuses.ts`, `packages/core/src/campuses/campuses.js` | `/admin/campuses` |
 | Departments | `departments` | DepartmentGoal (reads Enrollment, Section, GradeLevel) | `departments.ts`, `packages/core/src/departments/departments.js` | `/admin/departments` |
 | Year-end promotion | `promotion` | Enrollment, Student | `promotion.ts`, `packages/core/src/promotion/promotion.js` | `/admin/promotion`, `/admin/promotion/<sectionId>` |

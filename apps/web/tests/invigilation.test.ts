@@ -18,7 +18,7 @@ beforeEach(async () => {
   await Promise.all([Exam, Assessment, ExamSeat, InvigilationDuty, Membership, AuditEvent].map((m) => m.collection.deleteMany({})));
   exam = oid(); exam2 = oid(); room = oid(); unseated = oid(); t1 = oid(); t2 = oid(); guardian = oid(); foreignT = oid();
   for (const [id, status] of [[exam, "ENTRY"], [exam2, "ENTRY"]] as const) {
-    await Exam.collection.insertOne({ _id: id, institutionId: school, name: "E", status });
+    await Exam.collection.insertOne({ _id: id, institutionId: school, name: `E${String(id).slice(-6)}`, status });
     await Assessment.collection.insertOne({ _id: oid(), institutionId: school, examId: id, sectionId: oid(), subjectId: oid(), maxMarks: 100, date: "2026-12-01", startTime: "10:00", endTime: "12:00" });
     await ExamSeat.collection.insertOne({ institutionId: school, examId: id, roomId: room, studentId: oid(), row: 1, column: 1 });
   }

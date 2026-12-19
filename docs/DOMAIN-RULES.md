@@ -173,3 +173,11 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - The serial tells a card from a copy; it is not a secret and proves nothing alone.
 - Room and seat appear only when the exam has a seating plan; times only for papers that have them.
 
+## Goals
+
+- A goal belongs to one person (`membershipId`) for one week (key = the Saturday it starts, week = Saturday to Friday, Asia/Dhaka) or one month (`YYYY-MM`). Only this and the next period can be written; past ones are history.
+- Unique per person, period and normalised title, so setting it twice (or assigning twice) changes nothing. Assigning uses upserts with `$setOnInsert`.
+- `goals:own` (all staff roles) sets own goals. `goals:assign` (owner, admin, principal) may also set goals for people of strictly lower rank (`ROLE_RANK`), for one role or chosen people of this school. Never for the same or higher rank, never across schools.
+- Only the owner ticks a goal done (guarded by owner and school). A person removes their own open goal; a leader removes an open goal they assigned. Done goals are never deleted. Assigning and removing assigned goals are audited; ticks are not.
+- Saturday prompt and the same-week-last-year recap are computed on view, not sent. Push/SMS/email reminders need a scheduler and are not built.
+

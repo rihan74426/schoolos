@@ -377,6 +377,7 @@ const en = {
   kpiBoardHint: "Open one to hand goals to your team",
   kpiBoardNone: "Nothing on the board",
   departments: "Departments",
+  campuses: "Campuses",
 };
 
 const bn = {
@@ -759,6 +760,7 @@ const bn = {
   kpiBoardHint: "দলকে লক্ষ্য দিতে একটি খুলুন",
   kpiBoardNone: "বোর্ডে কিছু নেই",
   departments: "বিভাগ",
+  campuses: "ক্যাম্পাস",
 };
 
 const ar = {
@@ -1140,6 +1142,7 @@ const ar = {
   kpiBoardHint: "افتح واحدة لتوزيع الأهداف على فريقك",
   kpiBoardNone: "لا شيء على اللوحة",
   departments: "الأقسام",
+  campuses: "الفروع",
 };
 
 export const locales = { en, bn, ar };

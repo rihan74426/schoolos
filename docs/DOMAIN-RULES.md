@@ -180,4 +180,10 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - `goals:own` (all staff roles) sets own goals. `goals:assign` (owner, admin, principal) may also set goals for people of strictly lower rank (`ROLE_RANK`), for one role or chosen people of this school. Never for the same or higher rank, never across schools.
 - Only the owner ticks a goal done (guarded by owner and school). A person removes their own open goal; a leader removes an open goal they assigned. Done goals are never deleted. Assigning and removing assigned goals are audited; ticks are not.
 - Saturday prompt and the same-week-last-year recap are computed on view, not sent. Push/SMS/email reminders need a scheduler and are not built.
+## Year-end promotion
+
+- Only `promotion:manage` (owner, admin, principal). The new year must start after the old one; the section must belong to the old year; targets must be active sections of the new year: next class for PROMOTE, same class for RETAIN. Only the last class can GRADUATE (status ALUMNI). WITHDRAW sets the student and enrollment to WITHDRAWN.
+- Results only suggest (latest published exam of that class and year; no result = no suggestion). A person decides; every active student of the section needs one decision or nothing is applied.
+- Each student moves only if their enrollment in that section and year is still ACTIVE (guarded `updateOne`, expects one change). One enrollment per student per year (unique index) stops double moves. All in one transaction; on standalone Mongo (no transactions) a failure midway can leave earlier students moved: reload and apply the rest.
+- Audit `PROMOTION_APPLIED` holds counts and student ids per decision. Old enrollments are COMPLETED with the old year end date, never deleted.
 

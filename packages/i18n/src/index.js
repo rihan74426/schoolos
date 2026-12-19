@@ -371,6 +371,7 @@ const en = {
   kpiGoalsAsk: "New week: set your goals",
   kpiGoalsNone: "No goals set this week",
   kpiGoalsProgress: "{done} of {total} done",
+  promotion: "Promotion",
 };
 
 const bn = {
@@ -747,6 +748,7 @@ const bn = {
   kpiGoalsAsk: "নতুন সপ্তাহ: আপনার লক্ষ্য ঠিক করুন",
   kpiGoalsNone: "এই সপ্তাহে কোনো লক্ষ্য ঠিক করা হয়নি",
   kpiGoalsProgress: "{total}টির মধ্যে {done}টি সম্পন্ন",
+  promotion: "পদোন্নতি",
 };
 
 const ar = {
@@ -1122,6 +1124,7 @@ const ar = {
   kpiGoalsAsk: "أسبوع جديد: حدّد أهدافك",
   kpiGoalsNone: "لا أهداف لهذا الأسبوع",
   kpiGoalsProgress: "تم {done} من {total}",
+  promotion: "الترقية",
 };
 
 export const locales = { en, bn, ar };

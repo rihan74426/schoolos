@@ -39,3 +39,4 @@ export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate
 export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';
 export { ADMIT_LIST_MAX, mapAdmitRows, parseListCsv } from './exams/admit-list.js';
 export { GOAL_PERIODS, GOAL_ROLES, goalAddDays, weekdayIndex, weekStart, weekEnd, monthKey, nextMonthKey, sameWeekLastYear, periodKeyOf, inPeriod, planPrompt, canAssignTo, goalInputSchema, titleKey } from './goals/goals.js';
+export { PROMOTION_DECISIONS, suggestDecision, promotionInputSchema, checkDecisions } from './promotion/promotion.js';

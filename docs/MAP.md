@@ -38,6 +38,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Staff tasks | `tasks` | Task | `tasks.ts`, `packages/core/src/tasks` | `/admin/tasks` (`app/admin/tasks`, `components/admin/task-card.tsx`), Home tile "Task offers" |
 | Rooms | `rooms` | Room, RoomInspection | `rooms.ts`, `packages/core/src/rooms` | `/admin/rooms` (`app/admin/rooms`, `components/admin/room-card.tsx`) |
 | Goals | `goals` | Goal | `goals.ts`, `packages/core/src/goals/goals.js` | `/admin/goals`, dashboard tile |
+| Year-end promotion | `promotion` | Enrollment, Student | `promotion.ts`, `packages/core/src/promotion/promotion.js` | `/admin/promotion`, `/admin/promotion/<sectionId>` |
 | Admit cards from a list | `exams` | none (list is not stored) | `admit-list.ts`, `pdf/admit-card-list.ts`, `packages/core/src/exams/admit-list.js` | `/admin/exams/<id>/admit-list` (page + `pdf` route) |
 | Exam seating | `exams` | ExamSeat | `seating.ts`, `packages/core/src/exams/seating.js` | `/admin/exams/<id>/seating` |
 | Admit card issues | `exams` | AdmitCardIssue | `exam-documents.ts` (`admitSerial`, `issueDetails`) | admit-cards PDF route |

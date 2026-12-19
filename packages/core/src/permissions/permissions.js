@@ -65,6 +65,7 @@ export const permissionMatrix = {
   'goals:assign': ['OWNER', 'ADMIN', 'PRINCIPAL'],
   // Preview the workspace of a lower-ranked role (presentation only, never a login as someone else). See roles/preview.js.
   'roles:preview': ['OWNER', 'ADMIN', 'PRINCIPAL'],
+  'promotion:manage': ['OWNER', 'ADMIN', 'PRINCIPAL'],
   // Rooms are physical resources (separate from sections). Teachers may look; leadership and coordinators change and inspect.
   'rooms:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER'],
   'rooms:write': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],

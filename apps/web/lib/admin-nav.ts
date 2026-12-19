@@ -23,7 +23,8 @@ export const AREAS: Array<{ id: AreaId; labelKey: string; items: Array<{ href: s
   { id: "finance", labelKey: "areaFinance", items: [{ href: "/admin/finance/fees", labelKey: "fees", permission: "fees:read" }] },
   { id: "communication", labelKey: "areaCommunication", items: [{ href: "/admin/communications", labelKey: "notices", permission: "notices:send" }] },
   { id: "institution", labelKey: "areaInstitution", items: [{ href: "/admin/settings", labelKey: "institutionSetup", permission: "structure:read" },
-    { href: "/admin/rooms", labelKey: "rooms", permission: "rooms:read" }] },
+    { href: "/admin/rooms", labelKey: "rooms", permission: "rooms:read" },
+    { href: "/admin/promotion", labelKey: "promotion", permission: "promotion:manage" }] },
 ];
 
 export type NavGroup = { id: AreaId; label: string; items: Array<{ href: string; label: string }> };

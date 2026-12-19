@@ -33,6 +33,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <Link href="/?lang=en" aria-current={l === "en" ? "true" : undefined} className={l === "en" ? "font-bold text-brand" : "text-fg-muted"}>English</Link>
           <span aria-hidden="true" className="text-line-strong">|</span>
           <Link href="/?lang=bn" aria-current={l === "bn" ? "true" : undefined} className={l === "bn" ? "font-bold text-brand" : "text-fg-muted"}>বাংলা</Link>
+          <Link href="/roles" className="text-fg-muted">{t.rolesLink}</Link>
           <Link href={userId ? "/admin/dashboard" : "/sign-in"} className={buttonVariants({ variant: userId ? "primary" : "secondary", size: "sm", className: "ms-2" })}>{userId ? t.openApp : t.signIn}</Link>
         </nav>
       </header>

@@ -201,3 +201,15 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - A department goal is a number to reach in one academic year. Only `departments:set` (owner, admin, principal) creates one, and only for a department name that exists on a class of this school. `departments:update` (leadership and coordinators) records progress.
 - Progress changes need the version seen, push a dated update (kept to the last 50) and write an audit event with before and after. Percent is capped at 100; a department's progress is the plain average of its goals' percents, or "no goal" when it has none.
 
+
+## Campuses and expansion
+
+- A section belongs to at most one campus (`Section.campusId`). Setting it needs `campuses:set` and a campus of this school that is ACTIVE; both ids are checked against the school, and the change is audited with before and after.
+- Student counts per campus are ACTIVE enrollments of the current year, grouped by the section's campus. Sections with no campus (or an unknown one) are shown as "No campus set" so totals add up.
+- Campus names are unique per school. Reading needs `campuses:read` (leadership); writing needs `campuses:set` (owner, admin, principal), so vice principals see but do not change the plan.
+- An expansion step has a status PLANNED, IN_PROGRESS or DONE. Changes need the version seen and are audited before and after. Overdue = not done and due day before today (Asia/Dhaka). Progress = done steps over all steps, or "no steps" when empty.
+
+## Roles page (public)
+
+- Adding a key to `permissionMatrix` also needs a label in `ACCESS_AREAS` (`packages/core/src/roles/access.js`); the core test `uncoveredPermissions` fails otherwise. Removing a key needs its label removed (`staleLabels`).
+- The page shows only role names, plain labels and limits. No school data, ids or counts are ever read for it. `ROLE_INFO.limits` are hand-written: update them when a role's scope rule changes.

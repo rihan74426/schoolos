@@ -187,3 +187,11 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Each student moves only if their enrollment in that section and year is still ACTIVE (guarded `updateOne`, expects one change). One enrollment per student per year (unique index) stops double moves. All in one transaction; on standalone Mongo (no transactions) a failure midway can leave earlier students moved: reload and apply the rest.
 - Audit `PROMOTION_APPLIED` holds counts and student ids per decision. Old enrollments are COMPLETED with the old year end date, never deleted.
 
+## Yearly goals and monthly plans
+
+- `plans:set` (owner, admin, principal) writes yearly goals and monthly plans and moves a plan DRAFT to ON_BOARD (push to the front board) and ON_BOARD to CLOSED. Each move is a guarded `findOneAndUpdate` on the expected status. `plans:work` (those plus vice principal) reads board plans and hands out goals.
+- One plan per academic-year month (unique index); the month must lie inside the year. Edits need the current `version`; a closed plan cannot be edited. Edits and status moves are audited with before/after where it matters.
+- A vice principal never sees drafts or yearly goals: queries add `status: ON_BOARD` for roles without `plans:set`.
+- Plan goals are `Goal` rows (period MONTH, key = plan month, `planId` set). Only for staff of strictly lower rank, same school, plan on the board, and only in the plan's month or the month before. Upsert on person, month and title, so repeating adds nothing. Only the owner of a goal ticks it.
+- Progress is never stored: counted from Goal rows by `planId` (done over total). A yearly goal sums its linked plans. No goals handed out means 0 percent, "not measured".
+

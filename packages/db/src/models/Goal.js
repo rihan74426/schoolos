@@ -17,10 +17,12 @@ const schema = new mongoose.Schema({
   status: { type: String, enum: ['OPEN', 'DONE'], default: 'OPEN' },
   doneAt: Date,
   note: { type: String, trim: true, maxlength: 300, default: '' },
+  planId: ObjectId, // set when a leader hands this goal out as part of a month plan
 }, { timestamps: true });
 
 schema.plugin(tenantPlugin);
 schema.index({ institutionId: 1, membershipId: 1, period: 1, periodKey: 1, titleKey: 1 }, { unique: true }); // no twin goals
 schema.index({ institutionId: 1, period: 1, periodKey: 1 });
+schema.index({ institutionId: 1, planId: 1, status: 1 });
 
 export const Goal = mongoose.models.Goal || mongoose.model('Goal', schema);

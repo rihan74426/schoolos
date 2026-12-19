@@ -372,6 +372,10 @@ const en = {
   kpiGoalsNone: "No goals set this week",
   kpiGoalsProgress: "{done} of {total} done",
   promotion: "Promotion",
+  plans: "Plans",
+  kpiBoard: "Plans on the front board",
+  kpiBoardHint: "Open one to hand goals to your team",
+  kpiBoardNone: "Nothing on the board",
 };
 
 const bn = {
@@ -749,6 +753,10 @@ const bn = {
   kpiGoalsNone: "এই সপ্তাহে কোনো লক্ষ্য ঠিক করা হয়নি",
   kpiGoalsProgress: "{total}টির মধ্যে {done}টি সম্পন্ন",
   promotion: "পদোন্নতি",
+  plans: "পরিকল্পনা",
+  kpiBoard: "সামনের বোর্ডে পরিকল্পনা",
+  kpiBoardHint: "দলকে লক্ষ্য দিতে একটি খুলুন",
+  kpiBoardNone: "বোর্ডে কিছু নেই",
 };
 
 const ar = {
@@ -1125,6 +1133,10 @@ const ar = {
   kpiGoalsNone: "لا أهداف لهذا الأسبوع",
   kpiGoalsProgress: "تم {done} من {total}",
   promotion: "الترقية",
+  plans: "الخطط",
+  kpiBoard: "خطط على اللوحة الأمامية",
+  kpiBoardHint: "افتح واحدة لتوزيع الأهداف على فريقك",
+  kpiBoardNone: "لا شيء على اللوحة",
 };
 
 export const locales = { en, bn, ar };

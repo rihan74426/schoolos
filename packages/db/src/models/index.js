@@ -49,3 +49,5 @@ export { ExamSeat } from './ExamSeat.js';
 export { InvigilationDuty } from './InvigilationDuty.js';
 export { AdmitCardIssue } from './AdmitCardIssue.js';
 export { Goal } from './Goal.js';
+export { YearGoal } from './YearGoal.js';
+export { MonthPlan } from './MonthPlan.js';

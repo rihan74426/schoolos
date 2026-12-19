@@ -63,6 +63,8 @@ export const permissionMatrix = {
   'tasks:work': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS'],
   'goals:own': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS'],
   'goals:assign': ['OWNER', 'ADMIN', 'PRINCIPAL'],
+  'plans:set': ['OWNER', 'ADMIN', 'PRINCIPAL'],
+  'plans:work': [...LEADERSHIP],
   // Preview the workspace of a lower-ranked role (presentation only, never a login as someone else). See roles/preview.js.
   'roles:preview': ['OWNER', 'ADMIN', 'PRINCIPAL'],
   'promotion:manage': ['OWNER', 'ADMIN', 'PRINCIPAL'],

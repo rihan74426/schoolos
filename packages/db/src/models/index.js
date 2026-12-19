@@ -51,3 +51,4 @@ export { AdmitCardIssue } from './AdmitCardIssue.js';
 export { Goal } from './Goal.js';
 export { YearGoal } from './YearGoal.js';
 export { MonthPlan } from './MonthPlan.js';
+export { DepartmentGoal } from './DepartmentGoal.js';

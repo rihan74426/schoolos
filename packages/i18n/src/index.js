@@ -376,6 +376,7 @@ const en = {
   kpiBoard: "Plans on the front board",
   kpiBoardHint: "Open one to hand goals to your team",
   kpiBoardNone: "Nothing on the board",
+  departments: "Departments",
 };
 
 const bn = {
@@ -757,6 +758,7 @@ const bn = {
   kpiBoard: "সামনের বোর্ডে পরিকল্পনা",
   kpiBoardHint: "দলকে লক্ষ্য দিতে একটি খুলুন",
   kpiBoardNone: "বোর্ডে কিছু নেই",
+  departments: "বিভাগ",
 };
 
 const ar = {
@@ -1137,6 +1139,7 @@ const ar = {
   kpiBoard: "خطط على اللوحة الأمامية",
   kpiBoardHint: "افتح واحدة لتوزيع الأهداف على فريقك",
   kpiBoardNone: "لا شيء على اللوحة",
+  departments: "الأقسام",
 };
 
 export const locales = { en, bn, ar };

@@ -195,3 +195,9 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Plan goals are `Goal` rows (period MONTH, key = plan month, `planId` set). Only for staff of strictly lower rank, same school, plan on the board, and only in the plan's month or the month before. Upsert on person, month and title, so repeating adds nothing. Only the owner of a goal ticks it.
 - Progress is never stored: counted from Goal rows by `planId` (done over total). A yearly goal sums its linked plans. No goals handed out means 0 percent, "not measured".
 
+## Departments
+
+- A department is the free-text `department` on a class (GradeLevel); there is no separate Department record yet. Student counts come from ACTIVE enrollments in the chosen academic year, grouped by the section's class. Classes without a department are listed apart so totals still add up.
+- A department goal is a number to reach in one academic year. Only `departments:set` (owner, admin, principal) creates one, and only for a department name that exists on a class of this school. `departments:update` (leadership and coordinators) records progress.
+- Progress changes need the version seen, push a dated update (kept to the last 50) and write an audit event with before and after. Percent is capped at 100; a department's progress is the plain average of its goals' percents, or "no goal" when it has none.
+

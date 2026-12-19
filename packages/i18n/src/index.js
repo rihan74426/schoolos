@@ -366,6 +366,7 @@ const en = {
   roomStudents: "{n} students",
   roomHome: "Home room",
   roomNoHome: "No room set",
+  promotion: "Promotion",
 };
 
 const bn = {
@@ -737,6 +738,7 @@ const bn = {
   roomStudents: "{n} জন শিক্ষার্থী",
   roomHome: "নিজস্ব কক্ষ",
   roomNoHome: "কক্ষ ঠিক করা নেই",
+  promotion: "পদোন্নতি",
 };
 
 const ar = {
@@ -1107,6 +1109,7 @@ const ar = {
   roomStudents: "{n} طالبًا",
   roomHome: "القاعة الأساسية",
   roomNoHome: "لم تُحدَّد قاعة",
+  promotion: "الترقية",
 };
 
 export const locales = { en, bn, ar };

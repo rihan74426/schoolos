@@ -41,3 +41,4 @@ export { ADMIT_LIST_MAX, mapAdmitRows, parseListCsv } from './exams/admit-list.j
 export { GOAL_PERIODS, GOAL_ROLES, goalAddDays, weekdayIndex, weekStart, weekEnd, monthKey, nextMonthKey, sameWeekLastYear, periodKeyOf, inPeriod, planPrompt, canAssignTo, goalInputSchema, titleKey } from './goals/goals.js';
 export { PROMOTION_DECISIONS, suggestDecision, promotionInputSchema, checkDecisions } from './promotion/promotion.js';
 export { YEAR_GOAL_STATUSES, PLAN_STATUSES, yearGoalSchema, planInputSchema, monthsOfYear, planProgress, planGaps, planAssignable } from './plans/plans.js';
+export { departmentGoalSchema, progressUpdateSchema, goalPercent, goalRemaining, departmentProgress, groupByDepartment } from './departments/departments.js';

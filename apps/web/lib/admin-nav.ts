@@ -15,6 +15,7 @@ export const AREAS: Array<{ id: AreaId; labelKey: string; items: Array<{ href: s
   ] },
   { id: "academic", labelKey: "areaAcademic", items: [
     { href: "/admin/academics/attendance", labelKey: "attendance", permission: "attendance:submit" },
+    { href: "/admin/departments", labelKey: "departments", permission: "departments:read" },
     { href: "/admin/academics/schedule", labelKey: "timetable", permission: "structure:read" },
     { href: "/admin/academics/syllabus", labelKey: "syllabus", permission: "structure:read" },
     { href: "/admin/exams", labelKey: "exams", permission: "exams:read" },

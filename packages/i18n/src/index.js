@@ -366,6 +366,11 @@ const en = {
   roomStudents: "{n} students",
   roomHome: "Home room",
   roomNoHome: "No room set",
+  goals: "Goals",
+  kpiGoals: "Weekly goals",
+  kpiGoalsAsk: "New week: set your goals",
+  kpiGoalsNone: "No goals set this week",
+  kpiGoalsProgress: "{done} of {total} done",
   promotion: "Promotion",
 };
 
@@ -738,6 +743,11 @@ const bn = {
   roomStudents: "{n} জন শিক্ষার্থী",
   roomHome: "নিজস্ব কক্ষ",
   roomNoHome: "কক্ষ ঠিক করা নেই",
+  goals: "লক্ষ্য",
+  kpiGoals: "সাপ্তাহিক লক্ষ্য",
+  kpiGoalsAsk: "নতুন সপ্তাহ: আপনার লক্ষ্য ঠিক করুন",
+  kpiGoalsNone: "এই সপ্তাহে কোনো লক্ষ্য ঠিক করা হয়নি",
+  kpiGoalsProgress: "{total}টির মধ্যে {done}টি সম্পন্ন",
   promotion: "পদোন্নতি",
 };
 
@@ -1109,6 +1119,11 @@ const ar = {
   roomStudents: "{n} طالبًا",
   roomHome: "القاعة الأساسية",
   roomNoHome: "لم تُحدَّد قاعة",
+  goals: "الأهداف",
+  kpiGoals: "أهداف الأسبوع",
+  kpiGoalsAsk: "أسبوع جديد: حدّد أهدافك",
+  kpiGoalsNone: "لا أهداف لهذا الأسبوع",
+  kpiGoalsProgress: "تم {done} من {total}",
   promotion: "الترقية",
 };
 

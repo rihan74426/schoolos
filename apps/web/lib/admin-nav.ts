@@ -6,6 +6,7 @@ export const AREAS: Array<{ id: AreaId; labelKey: string; items: Array<{ href: s
   { id: "home", labelKey: "areaHome", items: [
     { href: "/admin/dashboard", labelKey: "overview", permission: null },
     { href: "/admin/tasks", labelKey: "tasks", permission: "tasks:work" },
+    { href: "/admin/goals", labelKey: "goals", permission: "goals:own" },
   ] },
   { id: "people", labelKey: "areaPeople", items: [
     { href: "/admin/students", labelKey: "students", permission: "student:read" },

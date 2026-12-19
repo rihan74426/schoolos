@@ -5,6 +5,7 @@ import type { Actor } from "./auth";
 import { sectionsMissingAttendance } from "./attendance";
 import { todayInDhaka } from "./dates";
 import { collectionSummary } from "./invoices";
+import { weekGoalSummary } from "./goals";
 import { followUpCounts, myDueCount, pendingOfferCount } from "./tasks";
 import { tEn, type T } from "@/lib/t";
 
@@ -65,6 +66,13 @@ export async function getKpis(actor: Actor, t: T = tEn): Promise<Kpi[]> {
     tiles.push(myDueCount(actor).then((n) => ({
       key: "myTasksDue", label: t("kpiMyTasks"), value: String(n), hint: n ? t("kpiMyTasksHint") : t("kpiMyTasksNone"), href: "/admin/tasks", tone: n ? "warn" : "ok",
     } as Kpi)));
+  }
+  if (can(role, "goals:own")) {
+    tiles.push(weekGoalSummary(actor).then((g) => (g ? ({
+      key: "weekGoals", label: t("kpiGoals"), value: g.total ? `${g.done}/${g.total}` : "—",
+      hint: g.total ? t("kpiGoalsProgress", { done: g.done, total: g.total }) : g.prompt === "ASK" ? t("kpiGoalsAsk") : t("kpiGoalsNone"),
+      href: "/admin/goals", tone: g.total ? (g.done === g.total ? "ok" : "brand") : g.prompt ? "warn" : "ok",
+    } as Kpi) : null)));
   }
   return (await Promise.all(tiles)).filter((k): k is Kpi => k !== null);
 }

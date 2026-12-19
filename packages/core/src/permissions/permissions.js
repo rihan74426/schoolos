@@ -61,6 +61,8 @@ export const permissionMatrix = {
   // Tasks: leadership creates, invites, reassigns and sees every task. Staff roles see only offers and work addressed to them.
   'tasks:manage': [...LEADERSHIP],
   'tasks:work': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS'],
+  'goals:own': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS'],
+  'goals:assign': ['OWNER', 'ADMIN', 'PRINCIPAL'],
   // Preview the workspace of a lower-ranked role (presentation only, never a login as someone else). See roles/preview.js.
   'roles:preview': ['OWNER', 'ADMIN', 'PRINCIPAL'],
   'promotion:manage': ['OWNER', 'ADMIN', 'PRINCIPAL'],

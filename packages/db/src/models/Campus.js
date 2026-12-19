@@ -5,6 +5,7 @@ const schema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     timezone: String,
+    address: { type: String, trim: true, maxlength: 200, default: "" },
     status: { type: String, enum: ["ACTIVE", "ARCHIVED"], default: "ACTIVE" },
   },
   { timestamps: true },

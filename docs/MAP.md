@@ -39,7 +39,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Rooms | `rooms` | Room, RoomInspection | `rooms.ts`, `packages/core/src/rooms` | `/admin/rooms` (`app/admin/rooms`, `components/admin/room-card.tsx`) |
 | Goals | `goals` | Goal | `goals.ts`, `packages/core/src/goals/goals.js` | `/admin/goals`, dashboard tile |
 | Plans | `goals` | YearGoal, MonthPlan, Goal | `plans.ts`, `packages/core/src/plans/plans.js` | `/admin/plans`, `/admin/plans/<planId>`, dashboard tile |
-| Year rollover | `rollover` | Section, TeachingAssignment (reads AcademicYear, Membership) | `rollover.ts`, `packages/core/src/promotion/rollover.js` | `/admin/promotion` (step 1) |
+| Year rollover | `rollover` | Section, TeachingAssignment, TimetableSlot (reads AcademicYear, Membership, Subject) | `rollover.ts`, `packages/core/src/promotion/rollover.js` | `/admin/promotion` (step 1) |
 | Roles page | (none) | reads `permissionMatrix` only | `packages/core/src/roles/access.js` (labels, `ROLE_INFO`, `roleAccess`, `accessGrid`) | `/roles` (public) |
 | Campuses | `campuses` | Campus, ExpansionMilestone (reads Section, Enrollment, GradeLevel) | `campuses.ts`, `packages/core/src/campuses/campuses.js` | `/admin/campuses` |
 | Departments | `departments` | DepartmentGoal (reads Enrollment, Section, GradeLevel) | `departments.ts`, `packages/core/src/departments/departments.js` | `/admin/departments` |

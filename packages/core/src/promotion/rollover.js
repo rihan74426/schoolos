@@ -6,6 +6,7 @@ export const rolloverInputSchema = z.object({
   fromYearId: id,
   toYearId: id,
   copyTeachers: z.boolean().optional().default(true),
+  copyTimetable: z.boolean().optional().default(false),
 }).refine((v) => v.fromYearId !== v.toYearId, { message: 'Choose two different years', path: ['toYearId'] });
 
 /**

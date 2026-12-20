@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AcademicYear, AuditEvent, Membership, Section, TeachingAssignment } from "@schoolos/db";
+import { AcademicYear, AuditEvent, Membership, Section, TeachingAssignment, TimetableSlot } from "@schoolos/db";
 import { applyRollover, previewRollover } from "@/server/rollover";
 
 let mongo: MongoMemoryServer;
@@ -14,10 +14,10 @@ const as = (role: string, institutionId = school) => ({ institutionId, membershi
 const owner = as("OWNER"), principal = as("PRINCIPAL"), teacher = as("TEACHER"), foreign = as("OWNER", other);
 const input = () => ({ fromYearId: String(y25), toYearId: String(y26) });
 
-beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await Section.syncIndexes(); await TeachingAssignment.syncIndexes(); });
+beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await Section.syncIndexes(); await TeachingAssignment.syncIndexes(); await TimetableSlot.syncIndexes(); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([AcademicYear, Section, TeachingAssignment, Membership, AuditEvent].map((x) => x.collection.deleteMany({})));
+  await Promise.all([AcademicYear, Section, TeachingAssignment, Membership, AuditEvent, TimetableSlot].map((x) => x.collection.deleteMany({})));
   await AcademicYear.collection.insertMany([
     { _id: y25, institutionId: school, name: "2025", startsOn: "2025-01-01", endsOn: "2025-12-31", isCurrent: true },
     { _id: y26, institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31" },
@@ -36,7 +36,29 @@ beforeEach(async () => {
   ]);
 });
 
+const withTt = { ...input(), copyTimetable: true };
+const slot = (over: Record<string, unknown>) => ({ institutionId: school, academicYearId: y25, sectionId: sA, weekday: 0, period: 1, subjectId: subj, ...over });
+
 describe("year rollover", () => {
+  it("copies the timetable, keeping a teacher only when assigned in the new year", async () => {
+    await TimetableSlot.collection.insertMany([slot({ teacherMembershipId: t2 }), slot({ period: 2, teacherMembershipId: t1 }), slot({ period: 3, joint: true, teacherMembershipId: t2 }), slot({ sectionId: sOld, period: 1 })]);
+    const r = await applyRollover(owner, withTt);
+    expect(r).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 2, slotsCopied: 3 });
+    const rows = (await TimetableSlot.find({ institutionId: school, academicYearId: y26 }).sort({ period: 1 }).lean()) as unknown as Array<{ period: number; teacherMembershipId?: unknown; joint: boolean }>;
+    expect(rows.map((x) => [x.period, x.teacherMembershipId ? String(x.teacherMembershipId) : null, x.joint])).toEqual([[1, String(t2), false], [2, null, false], [3, String(t2), true]]);
+  });
+  it("copies the timetable only once and never into another year or school", async () => {
+    await TimetableSlot.collection.insertOne(slot({}));
+    await applyRollover(owner, withTt);
+    expect(await applyRollover(owner, withTt)).toMatchObject({ slotsCopied: 0 });
+    expect(await TimetableSlot.countDocuments({ institutionId: school })).toBe(2);
+    expect(await TimetableSlot.countDocuments({ institutionId: other })).toBe(0);
+  });
+  it("leaves the timetable alone unless asked", async () => {
+    await TimetableSlot.collection.insertOne(slot({}));
+    expect(await applyRollover(owner, input())).toMatchObject({ slotsCopied: 0 });
+    expect(await previewRollover(owner, withTt)).toMatchObject({ timetableSlots: 1 });
+  });
   it("previews without writing", async () => {
     const r = await previewRollover(principal, input());
     expect(r).toMatchObject({ ok: true, newSections: 2, existingSections: 0, teacherLinks: 3 });
@@ -44,7 +66,7 @@ describe("year rollover", () => {
   });
   it("copies active sections with campus and room, and active teachers only", async () => {
     const r = await applyRollover(owner, input());
-    expect(r).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 2 });
+    expect(r).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 2, slotsCopied: 0 });
     const a = (await Section.findOne({ institutionId: school, academicYearId: y26, gradeLevelId: g1, name: "A" }).lean()) as unknown as { campusId: unknown; homeRoomId: unknown; status: string };
     expect([String(a.campusId), String(a.homeRoomId), a.status]).toEqual([String(campus), String(room), "ACTIVE"]);
     expect(await Section.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(2);
@@ -56,12 +78,12 @@ describe("year rollover", () => {
   });
   it("is safe to run twice", async () => {
     await applyRollover(owner, input());
-    expect(await applyRollover(owner, input())).toEqual({ ok: true, sectionsCreated: 0, teachersLinked: 0 });
+    expect(await applyRollover(owner, input())).toEqual({ ok: true, sectionsCreated: 0, teachersLinked: 0, slotsCopied: 0 });
     expect(await Section.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(2);
     expect(await TeachingAssignment.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(2);
   });
   it("can skip teachers", async () => {
-    expect(await applyRollover(owner, { ...input(), copyTeachers: false })).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 0 });
+    expect(await applyRollover(owner, { ...input(), copyTeachers: false })).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 0, slotsCopied: 0 });
   });
   it("denies teachers, bad years and other schools", async () => {
     expect((await applyRollover(teacher, input())).ok).toBe(false);

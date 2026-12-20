@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Staff availability and workload on the Task Center (`StaffAvailability`, `setMyAvailability`, `listStaff` workload). Branch `feat/availability` off main. Status-table row for Task Center (in #146) should drop the gap "availability always not set"; remaining gap: no push, SMS or email notice.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.
 - Year rollover (copy sections and teacher assignments into the new year; `server/rollover.ts`, core `rollover.js`). Branch `feat/rollover`; includes #140 and #141 (merge them first).

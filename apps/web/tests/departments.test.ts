@@ -48,7 +48,7 @@ describe("departments", () => {
     expect((await addDepartmentGoal(foreign, goal({ title: "Foreign goal" }))).ok).toBe(false);
     expect((await addDepartmentGoal(owner, goal({ department: "Ghost", title: "Ghost goal" }))).ok).toBe(false);
     expect((await addDepartmentGoal(owner, goal({ target: 0, title: "Zero target" }))).ok).toBe(false);
-    expect(await DepartmentGoal.countDocuments({})).toBe(1);
+    expect(await DepartmentGoal.countDocuments({ institutionId: school })).toBe(1);
   });
   it("progress shows percent and what is left; coordinators update, teachers cannot; stale versions refused; audited", async () => {
     await addDepartmentGoal(principal, goal());

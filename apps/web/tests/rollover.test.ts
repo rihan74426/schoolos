@@ -1,0 +1,74 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { AcademicYear, AuditEvent, Membership, Section, TeachingAssignment } from "@schoolos/db";
+import { applyRollover, previewRollover } from "@/server/rollover";
+
+let mongo: MongoMemoryServer;
+const oid = () => new mongoose.Types.ObjectId();
+const school = oid(), other = oid(), y25 = oid(), y26 = oid();
+const g1 = oid(), g2 = oid(), subj = oid(), room = oid(), campus = oid();
+const sA = oid(), sB = oid(), sOld = oid();
+const t1 = oid(), t2 = oid(), tGone = oid();
+const as = (role: string, institutionId = school) => ({ institutionId, membershipId: oid(), role });
+const owner = as("OWNER"), principal = as("PRINCIPAL"), teacher = as("TEACHER"), foreign = as("OWNER", other);
+const input = () => ({ fromYearId: String(y25), toYearId: String(y26) });
+
+beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await Section.syncIndexes(); await TeachingAssignment.syncIndexes(); });
+afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
+beforeEach(async () => {
+  await Promise.all([AcademicYear, Section, TeachingAssignment, Membership, AuditEvent].map((x) => x.collection.deleteMany({})));
+  await AcademicYear.collection.insertMany([
+    { _id: y25, institutionId: school, name: "2025", startsOn: "2025-01-01", endsOn: "2025-12-31", isCurrent: true },
+    { _id: y26, institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31" },
+  ]);
+  await Section.collection.insertMany([
+    { _id: sA, institutionId: school, academicYearId: y25, gradeLevelId: g1, name: "A", status: "ACTIVE", campusId: campus, homeRoomId: room },
+    { _id: sB, institutionId: school, academicYearId: y25, gradeLevelId: g2, name: "A", status: "ACTIVE" },
+    { _id: sOld, institutionId: school, academicYearId: y25, gradeLevelId: g2, name: "Z", status: "ARCHIVED" },
+  ]);
+  await Membership.collection.insertMany([{ _id: t1, institutionId: school, role: "TEACHER", active: true }, { _id: t2, institutionId: school, role: "TEACHER", active: true }, { _id: tGone, institutionId: school, role: "TEACHER", active: false }]);
+  await TeachingAssignment.collection.insertMany([
+    { institutionId: school, membershipId: t1, sectionId: sA, academicYearId: y25, status: "ACTIVE" },
+    { institutionId: school, membershipId: t2, sectionId: sA, subjectId: subj, academicYearId: y25, status: "ACTIVE" },
+    { institutionId: school, membershipId: tGone, sectionId: sB, academicYearId: y25, status: "ACTIVE" },
+    { institutionId: school, membershipId: t1, sectionId: sB, academicYearId: y25, status: "ENDED" },
+  ]);
+});
+
+describe("year rollover", () => {
+  it("previews without writing", async () => {
+    const r = await previewRollover(principal, input());
+    expect(r).toMatchObject({ ok: true, newSections: 2, existingSections: 0, teacherLinks: 3 });
+    expect(await Section.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(0);
+  });
+  it("copies active sections with campus and room, and active teachers only", async () => {
+    const r = await applyRollover(owner, input());
+    expect(r).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 2 });
+    const a = (await Section.findOne({ institutionId: school, academicYearId: y26, gradeLevelId: g1, name: "A" }).lean()) as unknown as { campusId: unknown; homeRoomId: unknown; status: string };
+    expect([String(a.campusId), String(a.homeRoomId), a.status]).toEqual([String(campus), String(room), "ACTIVE"]);
+    expect(await Section.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(2);
+    const rows = (await TeachingAssignment.find({ institutionId: school, academicYearId: y26 }).lean()) as unknown as Array<{ membershipId: unknown; subjectId?: unknown }>;
+    expect(rows).toHaveLength(2);
+    expect(rows.find((x) => String(x.membershipId) === String(t1))).not.toHaveProperty("subjectId");
+    expect(rows.find((x) => String(x.membershipId) === String(t2))?.subjectId).toEqual(subj);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "YEAR_ROLLOVER" })).toBe(1);
+  });
+  it("is safe to run twice", async () => {
+    await applyRollover(owner, input());
+    expect(await applyRollover(owner, input())).toEqual({ ok: true, sectionsCreated: 0, teachersLinked: 0 });
+    expect(await Section.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(2);
+    expect(await TeachingAssignment.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(2);
+  });
+  it("can skip teachers", async () => {
+    expect(await applyRollover(owner, { ...input(), copyTeachers: false })).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 0 });
+  });
+  it("denies teachers, bad years and other schools", async () => {
+    expect((await applyRollover(teacher, input())).ok).toBe(false);
+    expect((await applyRollover(owner, { fromYearId: String(y25), toYearId: String(y25) })).ok).toBe(false);
+    expect((await applyRollover(owner, { fromYearId: "nope", toYearId: String(y26) })).ok).toBe(false);
+    expect((await applyRollover(foreign, input())).ok).toBe(false);
+    expect(await Section.countDocuments({ institutionId: school, academicYearId: y26 })).toBe(0);
+    expect(await Section.countDocuments({ institutionId: other })).toBe(0);
+  });
+});

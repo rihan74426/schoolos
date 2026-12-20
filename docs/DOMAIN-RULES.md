@@ -213,3 +213,10 @@ Detailed invariants per domain. Read only the section for the area you are touch
 
 - Adding a key to `permissionMatrix` also needs a label in `ACCESS_AREAS` (`packages/core/src/roles/access.js`); the core test `uncoveredPermissions` fails otherwise. Removing a key needs its label removed (`staleLabels`).
 - The page shows only role names, plain labels and limits. No school data, ids or counts are ever read for it. `ROLE_INFO.limits` are hand-written: update them when a role's scope rule changes.
+
+## Year rollover
+
+- Needs `promotion:manage`. Both years must belong to the school and differ; the new year must not be archived. Archived sections are not copied.
+- Writes are upserts on natural keys (section: year, class, name; assignment: teacher, section, subject, ACTIVE), never create-then-check, so a repeat run changes nothing.
+- A section-wide teaching assignment (class teacher, owns attendance) must have no `subjectId` field at all: attendance looks for `$exists:false`. The upsert matches it with an operator so a null is never written.
+- Only ACTIVE memberships keep their assignments. Students, timetable and exams are not copied here.

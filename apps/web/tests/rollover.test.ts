@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AcademicYear, AuditEvent, Membership, Section, TeachingAssignment, TimetableSlot } from "@schoolos/db";
+import { AcademicYear, AuditEvent, Membership, Section, Subject, TeachingAssignment, TimetableSlot } from "@schoolos/db";
 import { applyRollover, previewRollover } from "@/server/rollover";
 
 let mongo: MongoMemoryServer;
@@ -17,7 +17,7 @@ const input = () => ({ fromYearId: String(y25), toYearId: String(y26) });
 beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await Section.syncIndexes(); await TeachingAssignment.syncIndexes(); await TimetableSlot.syncIndexes(); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([AcademicYear, Section, TeachingAssignment, Membership, AuditEvent, TimetableSlot].map((x) => x.collection.deleteMany({})));
+  await Promise.all([AcademicYear, Section, TeachingAssignment, Membership, AuditEvent, TimetableSlot, Subject].map((x) => x.collection.deleteMany({})));
   await AcademicYear.collection.insertMany([
     { _id: y25, institutionId: school, name: "2025", startsOn: "2025-01-01", endsOn: "2025-12-31", isCurrent: true },
     { _id: y26, institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31" },
@@ -27,6 +27,7 @@ beforeEach(async () => {
     { _id: sB, institutionId: school, academicYearId: y25, gradeLevelId: g2, name: "A", status: "ACTIVE" },
     { _id: sOld, institutionId: school, academicYearId: y25, gradeLevelId: g2, name: "Z", status: "ARCHIVED" },
   ]);
+  await Subject.collection.insertOne({ _id: subj, institutionId: school, code: "MATH", name: "Math" }); // the timetable copy skips subjects the school no longer has
   await Membership.collection.insertMany([{ _id: t1, institutionId: school, clerkUserId: "u1", role: "TEACHER", active: true }, { _id: t2, institutionId: school, clerkUserId: "u2", role: "TEACHER", active: true }, { _id: tGone, institutionId: school, clerkUserId: "u3", role: "TEACHER", active: false }]);
   await TeachingAssignment.collection.insertMany([
     { institutionId: school, membershipId: t1, sectionId: sA, academicYearId: y25, status: "ACTIVE" },

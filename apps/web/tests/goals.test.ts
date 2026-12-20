@@ -70,7 +70,7 @@ describe("goals", () => {
     expect((await setGoalDone(t1, String(g._id), true, "Printed and pinned")).ok).toBe(true);
     expect(((await Goal.findOne({ _id: g._id, institutionId: school }).lean()) as unknown as { status: string; note: string }).note).toBe("Printed and pinned");
     expect((await setGoalDone(t1, String(g._id), false)).ok).toBe(true);
-    expect(((await Goal.findOne({ _id: g._id }).lean()) as unknown as { status: string; doneAt?: Date }).doneAt).toBeUndefined();
+    expect(((await Goal.findOne({ _id: g._id, institutionId: school }).lean()) as unknown as { status: string; doneAt?: Date }).doneAt).toBeUndefined();
     expect((await setGoalDone(t1, "nope", true)).ok).toBe(false);
   });
   it("remove: own open goal, or an open one you assigned; never done, never others'", async () => {

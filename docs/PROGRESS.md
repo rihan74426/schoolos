@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- `/roles` in Bangla (`roles/access-bn.js`, test that every label has Bangla). Branch `feat/roles-i18n`. Also lands the status-table reconciliation that #145 missed.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.
 - Year rollover (copy sections and teacher assignments into the new year; `server/rollover.ts`, core `rollover.js`). Branch `feat/rollover`; includes #140 and #141 (merge them first).
@@ -202,7 +203,7 @@ State as of 2026-12-20. "Merged" = on `main`. CI on `main` was red from #137 on 
 | Exams logistics | Merged: paper times, seating, invigilators, admit cards (room, seat, time, serial, reissue), Excel/CSV admit list | No visual seat map, no accommodations, no schedule version history; two candidate sources (enrolled roster and uploaded list) can disagree: pick one authority |
 | Academic-year lifecycle | Merged: promotion with review (#136), rollover of sections, teachers and timetable (#142, #143). Open: undo (#144) | Fees rollover, exception report, transfer as its own status |
 | Goals, yearly plans, departments, campuses, expansion plan | Merged (#137 to #140) | No notifications; campus-wise staff, fees and attendance not built |
-| Public roles page | Merged (#141), English only | Bangla and Arabic text |
+| Public roles page | Merged (#141); Bangla added (`?lang=bn` or the locale cookie, switch link on the page) | Bangla is machine-assisted, needs native review; no Arabic |
 | UX, localization | Shell and dashboard in en/bn/ar; newer pages (exams, goals, plans, departments, campuses, promotion) English only | Settings and many admin pages untranslated; full link and button audit; light, dark and RTL browser checks; native Bangla review |
 | Release gates | Not started | See "Pilot gate" |
 

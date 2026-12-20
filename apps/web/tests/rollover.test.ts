@@ -27,7 +27,7 @@ beforeEach(async () => {
     { _id: sB, institutionId: school, academicYearId: y25, gradeLevelId: g2, name: "A", status: "ACTIVE" },
     { _id: sOld, institutionId: school, academicYearId: y25, gradeLevelId: g2, name: "Z", status: "ARCHIVED" },
   ]);
-  await Membership.collection.insertMany([{ _id: t1, institutionId: school, role: "TEACHER", active: true }, { _id: t2, institutionId: school, role: "TEACHER", active: true }, { _id: tGone, institutionId: school, role: "TEACHER", active: false }]);
+  await Membership.collection.insertMany([{ _id: t1, institutionId: school, clerkUserId: "u1", role: "TEACHER", active: true }, { _id: t2, institutionId: school, clerkUserId: "u2", role: "TEACHER", active: true }, { _id: tGone, institutionId: school, clerkUserId: "u3", role: "TEACHER", active: false }]);
   await TeachingAssignment.collection.insertMany([
     { institutionId: school, membershipId: t1, sectionId: sA, academicYearId: y25, status: "ACTIVE" },
     { institutionId: school, membershipId: t2, sectionId: sA, subjectId: subj, academicYearId: y25, status: "ACTIVE" },

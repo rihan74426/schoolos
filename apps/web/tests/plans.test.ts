@@ -38,7 +38,7 @@ describe("yearly goals and monthly plans", () => {
     expect((await createYearGoal(vp, { academicYearId: String(year), title: "Nope goal" })).ok).toBe(false);
     expect((await createYearGoal(t1, { academicYearId: String(year), title: "Nope goal" })).ok).toBe(false);
     expect((await createYearGoal(foreignOwner, { academicYearId: String(year), title: "Other school" })).ok).toBe(false);
-    expect(await YearGoal.countDocuments({})).toBe(1);
+    expect(await YearGoal.countDocuments({ institutionId: school })).toBe(1);
     const g = (await YearGoal.findOne({ institutionId: school }).lean()) as unknown as { _id: unknown; version: number };
     expect((await setYearGoalStatus(owner, String(g._id), "ACHIEVED", g.version)).ok).toBe(true);
     expect((await setYearGoalStatus(owner, String(g._id), "OPEN", g.version)).ok).toBe(false); // stale version

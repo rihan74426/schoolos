@@ -221,3 +221,9 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - A section-wide teaching assignment (class teacher, owns attendance) must have no `subjectId` field at all: attendance looks for `$exists:false`. The upsert matches it with an operator so a null is never written.
 - Only ACTIVE memberships keep their assignments. Students, timetable and exams are not copied here.
 - Timetable copy is opt-in. A period lands only in a section that exists in the new year, with a subject of this school, upserted on section, weekday and period. Its teacher is kept only with an ACTIVE subject assignment in that new section and no clash at the same weekday and period (joint classes may share); otherwise the period is copied without a teacher so the unique teacher index can never fail the run.
+
+## Promotion undo
+
+- Needs `promotion:manage` and a reason of at least 10 characters. Works from the `PROMOTION_APPLIED` audit event of this school; the event's student lists say who moved where. One undo per promotion (`PROMOTION_UNDONE` with `undoes`).
+- All checks run before any write: each promoted or retained student must still have an ACTIVE new-year enrollment in the recorded section, and no attendance may exist for them in that section from the new year's start. Writes then use guarded filters (status and section), and a changed row aborts with "MOVED".
+- On standalone MongoDB there is no transaction, so a MOVED abort mid-way can leave part of a section restored; the message tells the user to reload and check.

@@ -5,8 +5,9 @@ import { PageHeading } from "@/components/admin/page-heading";
 import { Card } from "@/components/ui/card";
 import { requirePermission } from "@/server/auth";
 import { promotionOverview } from "@/server/promotion";
+import { listUndoablePromotions } from "@/server/promotion-undo";
 import { previewRollover } from "@/server/rollover";
-import { applyRolloverAction } from "./actions";
+import { applyRolloverAction, undoPromotionAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export default async function PromotionPage(props: { searchParams: Promise<{ fro
   const fromId = sp.from ?? o.years.find((y) => y.current)?.id ?? o.years[0]?.id ?? "";
   const toId = sp.to && sp.to !== fromId ? sp.to : o.years.find((y) => y.id !== fromId)?.id ?? "";
   const pre = fromId && toId ? await previewRollover(actor, { fromYearId: fromId, toYearId: toId, copyTimetable: true }) : null;
+  const undoable = await listUndoablePromotions(actor);
   return (
     <>
       <PageHeading title="Year-end promotion" description="Review each section, then move students into the new year. Nothing moves until you apply." />
@@ -56,6 +58,21 @@ export default async function PromotionPage(props: { searchParams: Promise<{ fro
           </tbody></table></div>
         ) : <p className="m-0 text-sm text-fg-muted">No sections in that year.</p>}
       </Card>
+      {undoable.length ? (
+        <Card className="mb-4">
+          <h2 className="m-0 mb-1 text-base font-semibold">Applied by mistake?</h2>
+          <p className="m-0 mb-2 text-xs text-fg-muted">Undo puts a section back as it was. It is refused if a student moved again or attendance was taken in the new section. Every undo is recorded with your reason.</p>
+          {undoable.map((u) => (
+            <div key={u.id} className="mb-3 rounded-md border p-3">
+              <p className="m-0 mb-1 text-sm"><b>{u.section}</b>: {u.fromYear} → {u.toYear}, {u.at} · {Object.entries(u.counts).filter(([, n]) => n).map(([k, n]) => `${n} ${k.toLowerCase()}`).join(", ")}</p>
+              <ActionForm action={undoPromotionAction} submitLabel="Undo this promotion">
+                <input type="hidden" name="auditId" value={u.id} />
+                <input name="reason" placeholder="Reason (at least 10 characters)" minLength={10} maxLength={200} required />
+              </ActionForm>
+            </div>
+          ))}
+        </Card>
+      ) : null}
     </>
   );
 }

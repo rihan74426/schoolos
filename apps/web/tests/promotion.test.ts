@@ -2,6 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { AcademicYear, AuditEvent, Enrollment, Exam, GradeLevel, ResultSnapshot, Section, Student } from "@schoolos/db";
+import { undoPromotion, listUndoablePromotions } from "@/server/promotion-undo";
+import { AttendanceSession } from "@schoolos/db";
 import { applyPromotion, getPromotionSheet, promotionOverview } from "@/server/promotion";
 
 let mongo: MongoMemoryServer;
@@ -86,5 +88,47 @@ describe("year-end promotion", () => {
     expect((await promotionOverview(teacher, String(y1))).sections).toEqual([]);
     expect((await promotionOverview(foreign, String(y1))).sections).toEqual([]);
     expect((await promotionOverview(principal, String(y1))).sections.find((s) => s.id === String(s5a))?.waiting).toBe(3);
+  });
+});
+
+describe("undo promotion", () => {
+  const applied = async () => { await applyPromotion(principal, plan()); return (await listUndoablePromotions(principal))[0].id; };
+  const why = { reason: "Applied to the wrong section" };
+
+  it("puts students, enrollments and statuses back, once", async () => {
+    const id = await applied();
+    expect(await undoPromotion(principal, { auditId: id, ...why })).toEqual({ ok: true, restored: 3 });
+    expect(await Enrollment.countDocuments({ institutionId: school, academicYearId: y2 })).toBe(0);
+    expect(await Enrollment.countDocuments({ institutionId: school, academicYearId: y1, status: "ACTIVE" })).toBe(3);
+    const stu = (await Student.find({ institutionId: school }).lean()) as unknown as Array<{ status: string; sectionId: unknown }>;
+    expect(stu.every((x) => x.status === "ACTIVE" && String(x.sectionId) === String(s5a))).toBe(true);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "PROMOTION_UNDONE" })).toBe(1);
+    expect(await listUndoablePromotions(principal)).toEqual([]);
+    expect(await undoPromotion(principal, { auditId: id, ...why })).toEqual({ ok: false, error: "This promotion was already undone." });
+  });
+  it("can be applied again after an undo", async () => {
+    await undoPromotion(principal, { auditId: await applied(), ...why });
+    expect((await applyPromotion(principal, plan())).ok).toBe(true);
+  });
+  it("is refused when attendance was taken in the new section", async () => {
+    const id = await applied();
+    await AttendanceSession.collection.insertOne({ institutionId: school, sectionId: s6a, date: "2027-01-05", status: "ACTIVE", entries: [{ studentId: kids.pass, status: "PRESENT" }] });
+    const r = await undoPromotion(principal, { auditId: id, ...why });
+    expect(r.ok).toBe(false);
+    expect(await Enrollment.countDocuments({ institutionId: school, academicYearId: y2 })).toBe(2);
+  });
+  it("is refused when a student moved again", async () => {
+    const id = await applied();
+    await Enrollment.collection.updateOne({ institutionId: school, studentId: kids.pass, academicYearId: y2 }, { $set: { status: "WITHDRAWN" } });
+    expect((await undoPromotion(principal, { auditId: id, ...why })).ok).toBe(false);
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "PROMOTION_UNDONE" })).toBe(0);
+  });
+  it("needs a reason, the permission, and stays inside the school", async () => {
+    const id = await applied();
+    expect((await undoPromotion(principal, { auditId: id, reason: "oops" })).ok).toBe(false);
+    expect((await undoPromotion(teacher, { auditId: id, ...why })).ok).toBe(false);
+    expect(await undoPromotion(foreign, { auditId: id, ...why })).toEqual({ ok: false, error: "Promotion not found" });
+    expect(await listUndoablePromotions(foreign)).toEqual([]);
+    expect(await Enrollment.countDocuments({ institutionId: school, academicYearId: y2 })).toBe(2);
   });
 });

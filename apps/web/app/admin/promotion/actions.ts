@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { authFailure, requirePermission } from "@/server/auth";
 import { applyPromotion } from "@/server/promotion";
+import { undoPromotion } from "@/server/promotion-undo";
 import { applyRollover } from "@/server/rollover";
 
 type FormState = { ok: boolean; message: string } | null;
@@ -31,6 +32,19 @@ export async function applyRolloverAction(_: FormState, fd: FormData): Promise<F
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath("/admin/promotion");
     return { ok: true, message: `Created ${r.sectionsCreated} section(s), linked ${r.teachersLinked} teacher assignment(s), copied ${r.slotsCopied} timetable period(s).` };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
+}
+
+/** Puts one applied promotion back. Needs a reason; refused if students moved again or attendance was taken. */
+export async function undoPromotionAction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requirePermission("promotion:manage");
+    const r = await undoPromotion(actor, { auditId: String(fd.get("auditId") ?? ""), reason: String(fd.get("reason") ?? "") });
+    if (!r.ok) return { ok: false, message: r.error };
+    revalidatePath("/admin/promotion");
+    return { ok: true, message: `Restored ${r.restored} student(s).` };
   } catch (error) {
     return { ok: false, message: authFailure(error).error };
   }

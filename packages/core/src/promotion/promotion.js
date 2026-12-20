@@ -38,3 +38,8 @@ export function checkDecisions({ activeIds, decisions, hasPromoteTarget, hasReta
   if (decisions.some((d) => d.decision === 'RETAIN') && !hasRetainTarget) return 'Choose the section for retained students.';
   return null;
 }
+
+export const undoPromotionSchema = z.object({
+  auditId: id,
+  reason: z.string().trim().min(10, 'Give a reason of at least 10 characters').max(200),
+});

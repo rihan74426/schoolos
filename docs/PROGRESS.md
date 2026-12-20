@@ -142,6 +142,8 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Navigation audit as tests (`tests/nav-audit.test.ts`, no database needed): every menu item has a page; no role sees a menu item whose page needs a permission that role lacks; every page has a guard; every label exists in en/bn/ar; no duplicate items; all 116 literal `/admin` links in code point at an existing route. Result at the time: all pass, nothing to fix. Branch `feat/nav-audit`.
+- Untranslated admin pages (English only, by count of hard-coded text, biggest first): syllabus, schedule, invoice detail, fees, students list and detail, exam detail, admissions, hifz student, goals, exams list, communications, fee plans, seating, promotion, papers, hifz, plans, mark sheets. Translate in batches by daily use: students, attendance, fees, admissions first.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.
 - Year rollover (copy sections and teacher assignments into the new year; `server/rollover.ts`, core `rollover.js`). Branch `feat/rollover`; includes #140 and #141 (merge them first).

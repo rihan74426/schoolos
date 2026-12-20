@@ -26,3 +26,16 @@ describe('roomChecks', () => {
     expect(r.notReady).toEqual(['r2']);
   });
 });
+
+describe('period rooms', () => {
+  const sections = [{ id: 's1', homeRoomId: 'r1', students: 10 }, { id: 's2', homeRoomId: 'r2', students: 10 }];
+  it('a period in its own room is checked against that room, not the home room', () => {
+    const slots = [{ sectionId: 's1', weekday: 1, period: 2, roomId: 'r2' }, { sectionId: 's2', weekday: 1, period: 2 }];
+    expect(roomChecks({ rooms, sections, slots }).doubleBooked).toEqual([{ roomId: 'r2', weekday: 1, period: 2, sectionIds: ['s1', 's2'] }]);
+  });
+  it('moving a period to another room removes the home-room clash', () => {
+    const two = [{ id: 's1', homeRoomId: 'r1', students: 10 }, { id: 's2', homeRoomId: 'r1', students: 10 }];
+    const slots = [{ sectionId: 's1', weekday: 1, period: 2 }, { sectionId: 's2', weekday: 1, period: 2, roomId: 'r2' }];
+    expect(roomChecks({ rooms, sections: two, slots }).doubleBooked).toEqual([]);
+  });
+});

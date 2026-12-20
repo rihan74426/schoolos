@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Period-specific rooms: `TimetableSlot.roomId` (empty = section's home room), room-clash check on save (own or home room, joint classes may share), capacity warning, partial unique index per room/time, room shown in timetable grids, printable room week at `/admin/rooms/[roomId]/schedule`, rollover keeps active rooms. New text is Bengali only (user decision 2026-12-20). Branch `feat/period-rooms` off main. Status-table Rooms row (in #146): drop the gaps "no period-specific rooms" and "no double-booking detection"; remaining: room change history, unavailable-room dates.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.
 - Year rollover (copy sections and teacher assignments into the new year; `server/rollover.ts`, core `rollover.js`). Branch `feat/rollover`; includes #140 and #141 (merge them first).

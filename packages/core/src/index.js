@@ -36,7 +36,7 @@ export { parseMarkup, stripMarkup, toggleMarker } from './papers/markup.js';
 export { REMAKE_MODES, aiRemakeRequestSchema, aiRemakeOutputSchema, mergeRemade } from './ai/paper-remake.js';
 export { aiSyllabusOutputSchema, aiSyllabusRequestSchema, checkSyllabusDraft } from './ai/syllabus-draft.js';
 export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate, weeksBetween, distributeMarks, planSyllabus } from './syllabus/syllabus.js';
-export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';
+export { WEEKDAY_NAMES, schoolWeekdays, timetableSlotInputSchema, effectiveRoomId, roomClashes, timetableSlotKeySchema, slotGrid } from './timetable/timetable.js';
 export { ADMIT_LIST_MAX, mapAdmitRows, parseListCsv } from './exams/admit-list.js';
 export { GOAL_PERIODS, GOAL_ROLES, goalAddDays, weekdayIndex, weekStart, weekEnd, monthKey, nextMonthKey, sameWeekLastYear, periodKeyOf, inPeriod, planPrompt, canAssignTo, goalInputSchema, titleKey } from './goals/goals.js';
 export { undoPromotionSchema } from './promotion/promotion.js';

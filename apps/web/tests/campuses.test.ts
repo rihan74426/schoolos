@@ -59,7 +59,7 @@ describe("campuses", () => {
     await addMilestone(owner, { title: "Add Hifz classes", kind: "NEW_CLASSES" });
     let p = await getCampusesPage(owner);
     expect(p?.progress).toMatchObject({ total: 2, done: 0, overdue: 1, percent: 0 });
-    const m = p!.milestones[0];
+    const m = p!.milestones.find((x) => x.title === "Open girls campus")!; // steps sort by due day, so the undated one comes first
     expect((await setMilestoneStatus(owner, { milestoneId: m.id, status: "DONE", version: m.version })).ok).toBe(true);
     expect((await setMilestoneStatus(owner, { milestoneId: m.id, status: "PLANNED", version: m.version })).ok).toBe(false);
     p = await getCampusesPage(owner);

@@ -27,10 +27,10 @@ export async function applyRolloverAction(_: FormState, fd: FormData): Promise<F
   try {
     const actor = await requirePermission("promotion:manage");
     const get = (k: string) => String(fd.get(k) ?? "").trim();
-    const r = await applyRollover(actor, { fromYearId: get("fromYearId"), toYearId: get("toYearId"), copyTeachers: fd.get("copyTeachers") === "on" });
+    const r = await applyRollover(actor, { fromYearId: get("fromYearId"), toYearId: get("toYearId"), copyTeachers: fd.get("copyTeachers") === "on", copyTimetable: fd.get("copyTimetable") === "on" });
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath("/admin/promotion");
-    return { ok: true, message: `Created ${r.sectionsCreated} section(s), linked ${r.teachersLinked} teacher assignment(s).` };
+    return { ok: true, message: `Created ${r.sectionsCreated} section(s), linked ${r.teachersLinked} teacher assignment(s), copied ${r.slotsCopied} timetable period(s).` };
   } catch (error) {
     return { ok: false, message: authFailure(error).error };
   }

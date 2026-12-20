@@ -17,7 +17,7 @@ export default async function PromotionPage(props: { searchParams: Promise<{ fro
   const o = await promotionOverview(actor, sp.from);
   const fromId = sp.from ?? o.years.find((y) => y.current)?.id ?? o.years[0]?.id ?? "";
   const toId = sp.to && sp.to !== fromId ? sp.to : o.years.find((y) => y.id !== fromId)?.id ?? "";
-  const pre = fromId && toId ? await previewRollover(actor, { fromYearId: fromId, toYearId: toId }) : null;
+  const pre = fromId && toId ? await previewRollover(actor, { fromYearId: fromId, toYearId: toId, copyTimetable: true }) : null;
   return (
     <>
       <PageHeading title="Year-end promotion" description="Review each section, then move students into the new year. Nothing moves until you apply." />
@@ -36,11 +36,12 @@ export default async function PromotionPage(props: { searchParams: Promise<{ fro
       {pre && pre.ok ? (
         <Card className="mb-4">
           <h2 className="m-0 mb-1 text-base font-semibold">Step 1: set up {pre.to} from {pre.from}</h2>
-          <p className="m-0 mb-2 text-sm text-fg-muted">{pre.newSections} section(s) to create, {pre.existingSections} already there. {pre.teacherLinks} teacher assignment(s) can follow. Subjects belong to each class, so they carry over. Students are not moved here.</p>
-          {pre.newSections || pre.teacherLinks ? (
+          <p className="m-0 mb-2 text-sm text-fg-muted">{pre.newSections} section(s) to create, {pre.existingSections} already there. {pre.teacherLinks} teacher assignment(s) and {pre.timetableSlots} timetable period(s) can follow. Subjects belong to each class, so they carry over. Students are not moved here.</p>
+          {pre.newSections || pre.teacherLinks || pre.timetableSlots ? (
             <ActionForm action={applyRolloverAction} submitLabel="Copy sections and teachers">
               <input type="hidden" name="fromYearId" value={fromId} /><input type="hidden" name="toYearId" value={toId} />
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="copyTeachers" defaultChecked /> Also copy teacher assignments (active staff only)</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="copyTimetable" defaultChecked /> Also copy the weekly timetable (a teacher is kept only if assigned in the new year and free at that time)</label>
             </ActionForm>
           ) : <p className="m-0 text-sm">Nothing left to copy.</p>}
         </Card>

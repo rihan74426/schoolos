@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { connectDb } from "@schoolos/db";
+import { ActionForm } from "@/components/admin/action-form";
 import { PageHeading } from "@/components/admin/page-heading";
 import { Card } from "@/components/ui/card";
 import { requirePermission } from "@/server/auth";
 import { promotionOverview } from "@/server/promotion";
+import { previewRollover } from "@/server/rollover";
+import { applyRolloverAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +17,7 @@ export default async function PromotionPage(props: { searchParams: Promise<{ fro
   const o = await promotionOverview(actor, sp.from);
   const fromId = sp.from ?? o.years.find((y) => y.current)?.id ?? o.years[0]?.id ?? "";
   const toId = sp.to && sp.to !== fromId ? sp.to : o.years.find((y) => y.id !== fromId)?.id ?? "";
+  const pre = fromId && toId ? await previewRollover(actor, { fromYearId: fromId, toYearId: toId }) : null;
   return (
     <>
       <PageHeading title="Year-end promotion" description="Review each section, then move students into the new year. Nothing moves until you apply." />
@@ -29,6 +33,18 @@ export default async function PromotionPage(props: { searchParams: Promise<{ fro
         </form>
         {o.years.length < 2 ? <p className="mt-3 mb-0 text-sm text-fg-muted">Create the new academic year first (Institution setup), with its sections for each class.</p> : null}
       </Card>
+      {pre && pre.ok ? (
+        <Card className="mb-4">
+          <h2 className="m-0 mb-1 text-base font-semibold">Step 1: set up {pre.to} from {pre.from}</h2>
+          <p className="m-0 mb-2 text-sm text-fg-muted">{pre.newSections} section(s) to create, {pre.existingSections} already there. {pre.teacherLinks} teacher assignment(s) can follow. Subjects belong to each class, so they carry over. Students are not moved here.</p>
+          {pre.newSections || pre.teacherLinks ? (
+            <ActionForm action={applyRolloverAction} submitLabel="Copy sections and teachers">
+              <input type="hidden" name="fromYearId" value={fromId} /><input type="hidden" name="toYearId" value={toId} />
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="copyTeachers" defaultChecked /> Also copy teacher assignments (active staff only)</label>
+            </ActionForm>
+          ) : <p className="m-0 text-sm">Nothing left to copy.</p>}
+        </Card>
+      ) : null}
       <Card className="mb-4">
         {o.sections.length ? (
           <div className="overflow-x-auto"><table><thead><tr><th>Class</th><th>Section</th><th>Waiting</th><th /></tr></thead><tbody>

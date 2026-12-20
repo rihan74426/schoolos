@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { authFailure, requirePermission } from "@/server/auth";
 import { applyPromotion } from "@/server/promotion";
+import { applyRollover } from "@/server/rollover";
 
 type FormState = { ok: boolean; message: string } | null;
 
@@ -16,6 +17,20 @@ export async function applyPromotionAction(_: FormState, fd: FormData): Promise<
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath("/admin/promotion");
     return { ok: true, message: `Moved ${r.moved} student(s).` };
+  } catch (error) {
+    return { ok: false, message: authFailure(error).error };
+  }
+}
+
+/** Copies sections and teacher assignments into the new year. Safe to repeat. Students are moved separately, by review. */
+export async function applyRolloverAction(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const actor = await requirePermission("promotion:manage");
+    const get = (k: string) => String(fd.get(k) ?? "").trim();
+    const r = await applyRollover(actor, { fromYearId: get("fromYearId"), toYearId: get("toYearId"), copyTeachers: fd.get("copyTeachers") === "on" });
+    if (!r.ok) return { ok: false, message: r.error };
+    revalidatePath("/admin/promotion");
+    return { ok: true, message: `Created ${r.sectionsCreated} section(s), linked ${r.teachersLinked} teacher assignment(s).` };
   } catch (error) {
     return { ok: false, message: authFailure(error).error };
   }

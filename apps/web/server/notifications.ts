@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
-import { AuditEvent, Guardian, Institution, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
+import { AuditEvent, Guardian, Institution, MessagingChannel, NotificationJob, Student, tenantBulkWrite } from "@schoolos/db";
 import { isObjectIdOrHexString } from "mongoose";
 import { loadProvider } from "./messaging";
 import { rotate } from "./rotate";
@@ -107,7 +107,7 @@ export async function enqueueResultAlerts(
     }
   }
   if (!ops.length) return { queued: 0 };
-  const res = await NotificationJob.bulkWrite(ops, { ordered: false });
+  const res = await tenantBulkWrite(NotificationJob, institutionId, ops, { ordered: false });
   return { queued: res.upsertedCount };
 }
 

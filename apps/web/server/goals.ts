@@ -2,7 +2,7 @@ import "server-only";
 import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
 import { can, canAssignTo, goalInputSchema, inPeriod, monthKey, nextMonthKey, periodKeyOf, planPrompt, sameWeekLastYear, titleKey, weekEnd, weekStart } from "@schoolos/core";
-import { AuditEvent, Goal, Membership, Staff, withOptionalTransaction } from "@schoolos/db";
+import { AuditEvent, Goal, Membership, Staff, withOptionalTransaction, tenantBulkWrite } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { todayInDhaka } from "./dates";
 
@@ -43,7 +43,7 @@ export async function addGoals(actor: Actor, input: unknown): Promise<Fail | { o
   const key2 = titleKey(g.title);
   const result = await withOptionalTransaction(async (txn: ClientSession | null) => {
     const opts = txn ? { session: txn } : {};
-    const res = await Goal.bulkWrite(targets.map((t) => ({
+    const res = await tenantBulkWrite(Goal, institutionId, targets.map((t) => ({
       updateOne: {
         filter: { institutionId, membershipId: t.id, period: g.period, periodKey: key, titleKey: key2 },
         update: { $setOnInsert: { title: g.title, plannedDay: g.plannedDay, source: t.id === String(actor.membershipId) ? "SELF" : "ASSIGNED", createdByMembershipId: actor.membershipId, status: "OPEN", note: "" } },

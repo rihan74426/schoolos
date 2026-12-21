@@ -109,11 +109,12 @@ describe("accommodations", () => {
     const ids = [await kid("1"), await kid("2"), await kid("3"), await kid("4")];
     const e = await addExam();
     expect(await setAccommodation(principal, e, "4", "FRONT_ROW", "")).toEqual({ ok: true });
-    expect(await generateSeatingPlan(principal, e, [String(room1)], false)).toMatchObject({ ok: true, seated: 4 });
+    expect(await generateSeatingPlan(principal, e, [String(room1), String(room2)], false)).toMatchObject({ ok: true, seated: 8 }); // 4 from the fixture plus these 4
     const seat = await ExamSeat.findOne({ institutionId: school, examId: e, studentId: ids[3] }).lean() as unknown as { row: number; column: number };
     expect(seat).toMatchObject({ row: 1, column: 1 });
     expect(await frontRowProblems(principal, e)).toEqual([]);
-    await ExamSeat.collection.updateOne({ institutionId: school, examId: e, studentId: ids[3] }, { $set: { row: 2, column: 2 } });
+    await ExamSeat.collection.deleteOne({ institutionId: school, examId: e, roomId: room2, row: 2, column: 2 });
+    await ExamSeat.collection.updateOne({ institutionId: school, examId: e, studentId: ids[3] }, { $set: { roomId: room2, row: 2, column: 2 } });
     expect(await frontRowProblems(principal, e)).toEqual([String(ids[3])]);
   });
 

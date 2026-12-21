@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import type { Kpi } from "@/server/dashboard";
+import type { Kpi } from "@/lib/kpis";
 
 const dot: Record<Kpi["tone"], string> = { ok: "bg-ok", warn: "bg-warn", err: "bg-err", brand: "bg-brand" };
 

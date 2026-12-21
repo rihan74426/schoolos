@@ -5,7 +5,6 @@ import { ROOM_CHECKLIST, can, inspectionInputSchema, inspectionResult, roomCheck
 import { AcademicYear, AuditEvent, Enrollment, GradeLevel, Membership, Room, RoomInspection, Section, TimetableSlot, withOptionalTransaction } from "@schoolos/db";
 import { Staff } from "@schoolos/db";
 import type { Actor } from "./auth";
-import type { StaffView } from "./tasks";
 
 type Fail = { ok: false; error: string };
 type Ok<T = object> = { ok: true } & T;
@@ -137,12 +136,13 @@ export async function recentInspections(actor: Actor, roomId: unknown): Promise<
 }
 
 /** Caretaker choices: active staff of this school with their profile name. For room editors, so it does not reuse the task manager's staff list. */
-export async function listCaretakers(actor: Actor): Promise<StaffView[]> {
+export type Caretaker = { membershipId: string; role: string; name: string | null; designation: string | null };
+export async function listCaretakers(actor: Actor): Promise<Caretaker[]> {
   if (!canWrite(actor)) return [];
   const members = (await Membership.find({ institutionId: actor.institutionId, active: true, role: { $nin: ["GUARDIAN", "STUDENT"] } }).lean()) as unknown as Array<{ _id: unknown; role: string }>;
   const profiles = (await Staff.find({ institutionId: actor.institutionId, membershipId: { $in: members.map((m) => m._id) } }).lean()) as unknown as Array<{ membershipId: unknown; fullName: string; designation?: string }>;
   const byId = new Map(profiles.map((p) => [String(p.membershipId), p]));
-  return members.map((m) => ({ membershipId: String(m._id), role: m.role, name: byId.get(String(m._id))?.fullName ?? null, designation: byId.get(String(m._id))?.designation ?? null, availability: null }));
+  return members.map((m) => ({ membershipId: String(m._id), role: m.role, name: byId.get(String(m._id))?.fullName ?? null, designation: byId.get(String(m._id))?.designation ?? null }));
 }
 
 export type SectionRoomRow = { id: string; name: string; gradeName: string; homeRoomId: string | null; students: number };
@@ -161,7 +161,7 @@ export async function roomOverview(actor: Actor): Promise<RoomOverview> {
     Section.find({ institutionId, academicYearId: year._id, status: "ACTIVE" }).sort({ name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string; gradeLevelId: unknown; homeRoomId?: unknown }>>,
     GradeLevel.find({ institutionId }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
     Enrollment.aggregate([{ $match: { institutionId: new mongoose.Types.ObjectId(String(institutionId)), academicYearId: year._id, status: "ACTIVE" } }, { $group: { _id: "$sectionId", n: { $sum: 1 } } }]) as Promise<Array<{ _id: unknown; n: number }>>,
-    TimetableSlot.find({ institutionId, academicYearId: year._id }).lean() as unknown as Promise<Array<{ sectionId: unknown; weekday: number; period: number; joint?: boolean }>>,
+    TimetableSlot.find({ institutionId, academicYearId: year._id }).lean() as unknown as Promise<Array<{ sectionId: unknown; weekday: number; period: number; joint?: boolean; roomId?: unknown }>>,
   ]);
   const gradeName = new Map(grades.map((g) => [String(g._id), g.name]));
   const count = new Map(counts.map((c) => [String(c._id), c.n]));
@@ -169,7 +169,7 @@ export async function roomOverview(actor: Actor): Promise<RoomOverview> {
   const checks: RoomChecks = roomChecks({
     rooms: rooms.map((r) => ({ id: String(r._id), capacity: r.capacity, status: r.status })),
     sections: rows,
-    slots: slots.map((x) => ({ sectionId: String(x.sectionId), weekday: x.weekday, period: x.period, joint: Boolean(x.joint) })),
+    slots: slots.map((x) => ({ sectionId: String(x.sectionId), weekday: x.weekday, period: x.period, joint: Boolean(x.joint), ...(x.roomId ? { roomId: String(x.roomId) } : {}) })),
   });
   return { sections: rows, checks, rooms: rooms.map((r) => ({ id: String(r._id), name: r.name })) };
 }

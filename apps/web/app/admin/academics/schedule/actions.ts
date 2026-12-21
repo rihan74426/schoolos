@@ -12,10 +12,10 @@ export async function setSlotAction(_: FormState, fd: FormData): Promise<FormSta
   try {
     const actor = await requirePermission("timetable:write");
     const [subjectId, teacherMembershipId] = text(fd, "choice").split("|");
-    const r = await setSlot({ sectionId: text(fd, "sectionId"), weekday: Number(fd.get("weekday")), period: Number(fd.get("period")), subjectId, ...(teacherMembershipId ? { teacherMembershipId, joint: fd.get("joint") === "on" } : {}) }, actor);
+    const r = await setSlot({ sectionId: text(fd, "sectionId"), weekday: Number(fd.get("weekday")), period: Number(fd.get("period")), subjectId, ...(text(fd, "roomId") ? { roomId: text(fd, "roomId") } : {}), ...(teacherMembershipId ? { teacherMembershipId, joint: fd.get("joint") === "on" } : {}) }, actor);
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath("/admin/academics/schedule");
-    return { ok: true, message: "Saved" };
+    return { ok: true, message: r.warning ? `Saved. ${r.warning}` : "Saved" };
   } catch (error) {
     return { ok: false, message: authFailure(error).error };
   }

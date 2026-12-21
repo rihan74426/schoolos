@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { listCurrentSections } from "@/server/students";
-import { getMyTimetable, getSectionTimetable, sectionChoices } from "@/server/timetable";
+import { getMyTimetable, getSectionTimetable, roomChoices, sectionChoices } from "@/server/timetable";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getInstitutionPolicy } from "@/server/policy";
@@ -34,7 +34,7 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
   const [departments, policyDoc] = await Promise.all([routineDepartments(actor.institutionId), can(actor.role, "settings:write") ? getInstitutionPolicy(actor.institutionId) : Promise.resolve(null)]);
   const cal = (policyDoc?.policy as { calendar?: { periodsPerDay?: number; periodTimes?: string[] } } | undefined)?.calendar;
   const chosen = sections.find((s) => s.id === section)?.id ?? "";
-  const [tt, choices] = chosen ? await Promise.all([getSectionTimetable(actor.institutionId, chosen), canEdit ? sectionChoices(actor.institutionId, chosen) : Promise.resolve([])]) : [null, []];
+  const [tt, choices, rooms] = chosen ? await Promise.all([getSectionTimetable(actor.institutionId, chosen), canEdit ? sectionChoices(actor.institutionId, chosen) : Promise.resolve([]), canEdit ? roomChoices(actor.institutionId) : Promise.resolve([])]) : [null, [], []];
 
   return (
     <>
@@ -98,6 +98,9 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
                     </label>
                     <label className="wide">Subject and teacher
                       <Select name="choice" required>{choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</Select>
+                    </label>
+                    <label className="wide">কক্ষ (ফাঁকা রাখলে শাখার নিজস্ব কক্ষ)
+                      <Select name="roomId"><option value="">শাখার নিজস্ব কক্ষ</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</Select>
                     </label>
                     <label className="wide flex items-center gap-2"><input type="checkbox" name="joint" /> Joint class: this teacher takes this subject with another section at the same time</label>
                   </ActionForm>

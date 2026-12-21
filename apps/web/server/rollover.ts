@@ -2,14 +2,14 @@ import "server-only";
 import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
 import { can, planRollover, rolloverInputSchema } from "@schoolos/core";
-import { AcademicYear, AuditEvent, Membership, Section, Subject, TeachingAssignment, TimetableSlot, withOptionalTransaction } from "@schoolos/db";
+import { AcademicYear, AuditEvent, Membership, Room, Section, Subject, TeachingAssignment, TimetableSlot, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
 type Year = { _id: unknown; name: string; status: string };
 type Sec = { _id: unknown; gradeLevelId: unknown; name: string; campusId?: unknown; homeRoomId?: unknown };
-type Slot = { sectionId: unknown; weekday: number; period: number; subjectId: unknown; teacherMembershipId?: unknown; joint?: boolean };
+type Slot = { sectionId: unknown; weekday: number; period: number; subjectId: unknown; teacherMembershipId?: unknown; joint?: boolean; roomId?: unknown };
 type Assign = { membershipId: unknown; sectionId: unknown; subjectId?: unknown };
 
 async function load(actor: Actor, input: unknown) {
@@ -90,6 +90,8 @@ export async function applyRollover(actor: Actor, input: unknown): Promise<Fail 
       const targetSections = [...new Set(c.slots.map((s) => idMap.get(String(s.sectionId))).filter(Boolean))];
       const assigned = new Set((await TeachingAssignment.find({ institutionId, status: "ACTIVE", sectionId: { $in: targetSections }, subjectId: { $exists: true } }, "membershipId sectionId subjectId").lean() as unknown as Array<{ membershipId: unknown; sectionId: unknown; subjectId: unknown }>).map((a) => `${a.membershipId}|${a.sectionId}|${a.subjectId}`));
       const busy = new Set((await TimetableSlot.find({ institutionId, academicYearId: to._id, teacherMembershipId: { $type: "objectId" }, joint: false }, "teacherMembershipId weekday period").lean() as unknown as Array<{ teacherMembershipId: unknown; weekday: number; period: number }>).map((x) => `${x.teacherMembershipId}|${x.weekday}|${x.period}`));
+      const activeRooms = new Set((await Room.find({ institutionId, active: true, _id: { $in: [...new Set(c.slots.map((s) => s.roomId).filter(Boolean).map(String))] } }, "_id").lean() as unknown as Array<{ _id: unknown }>).map((r) => String(r._id)));
+      const roomBusy = new Set((await TimetableSlot.find({ institutionId, academicYearId: to._id, roomId: { $type: "objectId" }, joint: false }, "roomId weekday period").lean() as unknown as Array<{ roomId: unknown; weekday: number; period: number }>).map((x) => `${x.roomId}|${x.weekday}|${x.period}`));
       for (const s of c.slots) {
         const target = idMap.get(String(s.sectionId));
         if (!target || !okSubjects.has(String(s.subjectId))) continue;
@@ -98,9 +100,15 @@ export async function applyRollover(actor: Actor, input: unknown): Promise<Fail 
           const k = `${s.teacherMembershipId}|${s.weekday}|${s.period}`;
           if (s.joint || !busy.has(k)) { teacher = s.teacherMembershipId; if (!s.joint) busy.add(k); }
         }
+        // A period's own room is kept only if the room is still active and not already taken then; otherwise the section's home room applies.
+        let room: unknown = null;
+        if (s.roomId && activeRooms.has(String(s.roomId))) {
+          const rk = `${s.roomId}|${s.weekday}|${s.period}`;
+          if (s.joint || !roomBusy.has(rk)) { room = s.roomId; if (!s.joint) roomBusy.add(rk); }
+        }
         const r = await TimetableSlot.updateOne(
           { institutionId, sectionId: target, weekday: s.weekday, period: s.period },
-          { $setOnInsert: { academicYearId: to._id, subjectId: s.subjectId, joint: Boolean(s.joint), ...(teacher ? { teacherMembershipId: teacher } : {}) } },
+          { $setOnInsert: { academicYearId: to._id, subjectId: s.subjectId, joint: Boolean(s.joint), ...(teacher ? { teacherMembershipId: teacher } : {}), ...(room ? { roomId: room } : {}) } },
           { upsert: true, ...opts },
         );
         slotsCopied += r.upsertedCount;

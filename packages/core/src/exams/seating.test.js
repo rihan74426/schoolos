@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoSeat, seatsOf, validateSeating } from './seating.js';
+import { ACCOMMODATION_KINDS, autoSeat, frontRowMisses, seatsOf, validateSeating } from './seating.js';
 
 const room = (id, rows, columns, capacity = rows * columns) => ({ id, rows, columns, capacity });
 const kids = (section, n) => Array.from({ length: n }, (_, i) => ({ id: `${section}${i + 1}`, sectionId: section, roll: String(i + 1) }));
@@ -48,5 +48,19 @@ describe('validateSeating', () => {
   });
   it('flags a room with no layout', () => {
     expect(validateSeating([{ studentId: 'a', roomId: 'zz', row: 1, column: 1 }], rooms)[0].type).toBe('NO_LAYOUT');
+  });
+});
+
+describe('front-row accommodations', () => {
+  it('seats front-row candidates first, keeping the other order', () => {
+    const students = kids('A', 4).map((k) => (k.id === 'A4' ? { ...k, frontRow: true } : k));
+    const r = autoSeat({ students, rooms: [room('r1', 2, 2)] });
+    expect(r.seats.map((s) => s.studentId)).toEqual(['A4', 'A1', 'A2', 'A3']);
+    expect(r.seats[0]).toMatchObject({ row: 1, column: 1 });
+  });
+  it('finds candidates who are not in row 1', () => {
+    const seats = [{ studentId: 'a', row: 1 }, { studentId: 'b', row: 2 }];
+    expect(frontRowMisses(seats, [{ studentId: 'a', kind: 'FRONT_ROW' }, { studentId: 'b', kind: 'FRONT_ROW' }, { studentId: 'c', kind: 'SCRIBE' }])).toEqual(['b']);
+    expect(ACCOMMODATION_KINDS).toContain('FRONT_ROW');
   });
 });

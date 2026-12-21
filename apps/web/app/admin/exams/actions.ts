@@ -7,7 +7,7 @@ import {
   approveSheet, createExam, openExam, returnSheet, saveMarks, setPassOverride, submitSheet, setPaperSchedule, syncPapers, updateAssessment, updateExamRules,
 } from "@/server/exams";
 import { assignInvigilator, removeInvigilator } from "@/server/invigilation";
-import { clearSeatingPlan, generateSeatingPlan, moveCandidate } from "@/server/seating";
+import { clearSeatingPlan, generateSeatingPlan, moveCandidate, removeAccommodation, setAccommodation } from "@/server/seating";
 import { decideCorrection, publishExam, requestCorrection } from "@/server/results";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -110,6 +110,14 @@ export async function generateSeatingAction(_: FormState, fd: FormData) {
 
 export async function moveSeatAction(_: FormState, fd: FormData) {
   return guard("exams:write", (actor) => moveCandidate(actor, text(fd, "examId"), text(fd, "studentNumber"), text(fd, "roomId"), Number(text(fd, "row")), Number(text(fd, "column"))), "Candidate moved");
+}
+
+export async function setAccommodationAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => setAccommodation(actor, text(fd, "examId"), text(fd, "studentNumber"), text(fd, "kind"), text(fd, "note")), "সংরক্ষিত");
+}
+
+export async function removeAccommodationAction(_: FormState, fd: FormData) {
+  return guard("exams:write", (actor) => removeAccommodation(actor, text(fd, "examId"), text(fd, "accommodationId")), "মুছে ফেলা হয়েছে");
 }
 
 export async function clearSeatingAction(_: FormState, fd: FormData) {

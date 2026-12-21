@@ -46,6 +46,7 @@ export { Task } from './Task.js';
 export { StaffAvailability } from './StaffAvailability.js';
 export { Room } from './Room.js';
 export { RoomInspection } from './RoomInspection.js';
+export { ExamAccommodation } from './ExamAccommodation.js';
 export { ExamSeat } from './ExamSeat.js';
 export { InvigilationDuty } from './InvigilationDuty.js';
 export { AdmitCardIssue } from './AdmitCardIssue.js';

@@ -29,7 +29,7 @@ export { ROLE_RANK, PREVIEW_SUPPORTED, previewableRoles, canPreview } from './ro
 export { paperScheduleSchema, scheduleConflicts, overlaps, minutesOf } from './exams/exam-schedule.js';
 export { ROOM_FACILITIES, ROOM_CHECKLIST, ROOM_STATUSES, roomInputSchema, inspectionInputSchema, inspectionResult } from './rooms/rooms.js';
 export { roomChecks } from './rooms/room-checks.js';
-export { autoSeat, seatsOf, validateSeating } from './exams/seating.js';
+export { ACCOMMODATION_KINDS, autoSeat, frontRowMisses, seatsOf, validateSeating } from './exams/seating.js';
 export { dutyInputSchema, dutySlots, dutyClash } from './exams/invigilation.js';
 export { TOUR_VERSION, TOUR_STATUSES, tourStops } from './tour/tour.js';
 export { parseMarkup, stripMarkup, toggleMarker } from './papers/markup.js';

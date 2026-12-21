@@ -11,10 +11,12 @@ import { resolveActiveMembership } from "@/server/auth";
 import { getExamDetail } from "@/server/exams";
 import { listRooms } from "@/server/rooms";
 import { getDuties } from "@/server/invigilation";
-import { getSeatingPlan } from "@/server/seating";
-import { assignInvigilatorAction, clearSeatingAction, generateSeatingAction, moveSeatAction, removeInvigilatorAction } from "../../actions";
+import { frontRowProblems, getSeatingPlan, listAccommodations } from "@/server/seating";
+import { assignInvigilatorAction, clearSeatingAction, generateSeatingAction, moveSeatAction, removeAccommodationAction, removeInvigilatorAction, setAccommodationAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
+
+const KIND_BN: Record<string, string> = { FRONT_ROW: "সামনের সারি", EXTRA_TIME: "অতিরিক্ত সময়", SCRIBE: "লেখক সহায়তা", NEAR_DOOR: "দরজার কাছে" };
 
 export default async function SeatingPage(props: { params: Promise<{ examId: string }> }) {
   const { examId } = await props.params;
@@ -23,7 +25,10 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
   if (!can(actor.role, "exams:write")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot plan seating.</p></Card>;
   const d = await getExamDetail(actor, examId);
   if (!d) return <><PageHeading title="Seating plan" description="" /><Card className="mb-4"><Notice tone="error">Exam not found.</Notice></Card></>;
-  const [rooms, plan, duty] = await Promise.all([listRooms(actor), getSeatingPlan(actor, examId), getDuties(actor, examId)]);
+  const [rooms, plan, duty, acc, misses] = await Promise.all([listRooms(actor), getSeatingPlan(actor, examId), getDuties(actor, examId), listAccommodations(actor, examId), frontRowProblems(actor, examId)]);
+  const needs = new Map<string, string[]>();
+  for (const a of acc) needs.set(a.studentId, [...(needs.get(a.studentId) ?? []), KIND_BN[a.kind] ?? a.kind]);
+  const missed = new Set(misses);
   const roomName = new Map(plan.map((r) => [r.roomId, r.name]));
   const usable = rooms.filter((r) => r.rows && r.columns);
   const locked = d.exam.status === "PUBLISHED";
@@ -59,6 +64,29 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
           <ActionForm action={clearSeatingAction} submitLabel="Clear plan"><input type="hidden" name="examId" value={examId} /></ActionForm>
         </Card>
       ) : null}
+      <Card className="mb-4">
+        <h2 className="m-0 text-base font-semibold">বিশেষ প্রয়োজন</h2>
+        <p className="m-0 text-xs text-fg-muted">“সামনের সারি” দিলে পরিকল্পনা তৈরির সময় ওই পরীক্ষার্থী প্রথম কক্ষের প্রথম সারিতে বসবে। বাকিগুলো কক্ষের তালিকায় ছাপা হয়।</p>
+        {misses.length ? <Notice tone="error">{misses.length} জন পরীক্ষার্থীর সামনের সারির প্রয়োজন পূরণ হয়নি। পরিকল্পনা আবার তৈরি করুন বা আসন সরান।</Notice> : null}
+        {locked ? null : (
+          <div className="print:hidden">
+            <ActionForm action={setAccommodationAction} submitLabel="যোগ করুন">
+              <input type="hidden" name="examId" value={examId} />
+              <Input name="studentNumber" placeholder="শিক্ষার্থী নম্বর" required />
+              <select name="kind" required>{Object.entries(KIND_BN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+              <Input name="note" placeholder="টীকা (ঐচ্ছিক)" maxLength={200} />
+            </ActionForm>
+          </div>
+        )}
+        {acc.length ? (
+          <div className="overflow-x-auto"><table><thead><tr><th>নম্বর</th><th>নাম</th><th>প্রয়োজন</th><th>টীকা</th><th className="print:hidden" /></tr></thead><tbody>
+            {acc.map((a) => (
+              <tr key={a.id}><td>{a.studentNumber}</td><td>{a.name}</td><td>{KIND_BN[a.kind] ?? a.kind}</td><td>{a.note}</td>
+                <td className="print:hidden">{locked ? null : <ActionForm action={removeAccommodationAction} submitLabel="মুছুন"><input type="hidden" name="examId" value={examId} /><input type="hidden" name="accommodationId" value={a.id} /></ActionForm>}</td></tr>
+            ))}
+          </tbody></table></div>
+        ) : <p className="m-0 text-sm text-fg-muted">কোনো বিশেষ প্রয়োজন নেই।</p>}
+      </Card>
       {plan.length ? (
         <Card className="mb-4">
           <h2 className="m-0 text-base font-semibold">Invigilators</h2>
@@ -86,9 +114,27 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
       {plan.map((r) => (
         <Card key={r.roomId} className="mb-4 break-inside-avoid">
           <h2 className="m-0 text-base font-semibold">{r.name} · {d.exam.name} · {r.seats.length} candidates</h2>
-          <div className="overflow-x-auto"><table><thead><tr><th>Row</th><th>Seat</th><th>Roll / number</th><th>Name</th></tr></thead><tbody>
-            {r.seats.map((s) => <tr key={`${s.row}-${s.column}`}><td>{s.row}</td><td>{s.column}</td><td>{s.roll}</td><td>{s.name}</td></tr>)}
-          </tbody></table></div>
+          <p className="m-0 text-xs text-fg-muted">সামনে বোর্ড ↑ · সারি {r.rows}, কলাম {r.columns}</p>
+          <div className="overflow-x-auto">
+            <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(r.columns, 1)}, minmax(3.5rem, 1fr))` }}>
+              {Array.from({ length: r.rows * r.columns }, (_, i) => {
+                const row = Math.floor(i / r.columns) + 1, col = (i % r.columns) + 1;
+                const s = r.seats.find((x) => x.row === row && x.column === col);
+                const tags = s ? needs.get(s.studentId) : undefined;
+                const bad = s ? missed.has(s.studentId) : false;
+                return (
+                  <div key={i} title={s ? `${s.name}${tags ? " · " + tags.join(", ") : ""}` : "খালি"} className={`min-h-12 rounded border p-1 text-center text-xs ${s ? (bad ? "border-amber-500 bg-amber-500/20 text-fg" : "border-line bg-surface text-fg") : "border-dashed border-line text-fg-muted"}`}>
+                    {s ? <><span className="block font-semibold">{s.roll}</span><span className="block truncate">{s.name}</span>{tags ? <span className="block text-[10px]">{tags.join(", ")}</span> : null}</> : <span aria-hidden>·</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <details className="mt-2 print:hidden"><summary className="cursor-pointer text-xs text-fg-muted">তালিকা দেখুন</summary>
+            <div className="overflow-x-auto"><table><thead><tr><th>সারি</th><th>আসন</th><th>নম্বর</th><th>নাম</th></tr></thead><tbody>
+              {r.seats.map((s) => <tr key={`${s.row}-${s.column}`}><td>{s.row}</td><td>{s.column}</td><td>{s.roll}</td><td>{s.name}</td></tr>)}
+            </tbody></table></div>
+          </details>
         </Card>
       ))}
     </>

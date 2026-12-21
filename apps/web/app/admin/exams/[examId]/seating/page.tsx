@@ -12,7 +12,7 @@ import { getExamDetail } from "@/server/exams";
 import { listRooms } from "@/server/rooms";
 import { getDuties } from "@/server/invigilation";
 import { frontRowProblems, getSeatingPlan, listAccommodations } from "@/server/seating";
-import { assignInvigilatorAction, clearSeatingAction, generateSeatingAction, moveSeatAction, removeAccommodationAction, removeInvigilatorAction, setAccommodationAction } from "../../actions";
+import { assignInvigilatorAction, clearSeatingAction, createSeatingRoomAction, generateSeatingAction, moveSeatAction, removeAccommodationAction, removeInvigilatorAction, setAccommodationAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -36,15 +36,33 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
     <>
       <PageHeading title={`Seating: ${d.exam.name}`} description="Choose rooms with a seat layout. Seats are filled row by row." />
       <p className="print:hidden"><Link href={`/admin/exams/${examId}`}>← Exam</Link></p>
+      {!locked && can(actor.role, "rooms:write") ? (
+        <Card className="mb-4 print:hidden">
+          <h2 className="m-0 text-base font-semibold">নতুন কক্ষ</h2>
+          <p className="m-0 text-xs text-fg-muted">আসন সংখ্যা = সারি × কলাম। কম আসন চাইলে “আসন সীমা” দিন।</p>
+          <ActionForm action={createSeatingRoomAction} submitLabel="কক্ষ যোগ করুন" className="mt-2 grid gap-3 sm:grid-cols-2 [&_label]:grid [&_label]:gap-1 [&_label]:text-sm [&_label]:font-medium">
+            <label>কক্ষের নাম<Input name="name" required maxLength={60} /></label>
+            <label>ভবন (ঐচ্ছিক)<Input name="building" maxLength={60} /></label>
+            <label>সারি<Input name="rows" type="number" min={1} max={60} required /></label>
+            <label>কলাম<Input name="columns" type="number" min={1} max={60} required /></label>
+            <label>আসন সীমা (ঐচ্ছিক)<Input name="capacity" type="number" min={1} max={1000} /></label>
+          </ActionForm>
+        </Card>
+      ) : null}
       {locked ? <Notice tone="error">This exam is published. Seating is locked.</Notice> : (
         <Card className="mb-4 print:hidden">
           <h2 className="m-0 text-base font-semibold">Generate plan</h2>
-          <p className="m-0 text-xs text-fg-muted">Replaces the current plan. Rooms need rows and columns (set them under Rooms).</p>
+          <p className="m-0 text-xs text-fg-muted">Replaces the current plan. Rooms need rows and columns (set them under Rooms). “শুধু ছেলে/মেয়ে” দিলে ওই কক্ষে কেবল সেই লিঙ্গের পরীক্ষার্থী বসবে; লিঙ্গ দেওয়া নেই এমন শিক্ষার্থী “সবাই” কক্ষে যাবে।</p>
           {usable.length ? (
             <ActionForm action={generateSeatingAction} submitLabel={plan.length ? "Regenerate plan" : "Generate plan"}>
               <input type="hidden" name="examId" value={examId} />
               <div className="flex flex-col gap-1">
-                {usable.map((r) => <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="roomIds" value={r.id} /> {r.name} ({r.rows} × {r.columns}, capacity {r.capacity})</label>)}
+                {usable.map((r) => (
+                  <div key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <label className="flex items-center gap-2"><input type="checkbox" name="roomIds" value={r.id} /> {r.name} ({r.rows} × {r.columns}, আসন {r.capacity})</label>
+                    <select name={`audience_${r.id}`} defaultValue="ALL" aria-label={`${r.name}: কারা বসবে`}><option value="ALL">সবাই</option><option value="MALE">শুধু ছেলে</option><option value="FEMALE">শুধু মেয়ে</option></select>
+                  </div>
+                ))}
               </div>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="separateSections" defaultChecked /> Mix sections so neighbours differ</label>
             </ActionForm>

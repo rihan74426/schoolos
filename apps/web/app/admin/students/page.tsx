@@ -86,6 +86,7 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
             <label>First name<Input name="firstName" required maxLength={60} /></label>
             <label>Family name (optional)<Input name="lastName" maxLength={60} /></label>
             <label>Date of birth<Input type="date" name="dateOfBirth" /></label>
+            <label>লিঙ্গ (ঐচ্ছিক)<Select name="gender" defaultValue=""><option value="">—</option><option value="MALE">ছেলে</option><option value="FEMALE">মেয়ে</option></Select></label>
             <label>Guardian name (optional)<Input name="guardianName" maxLength={100} /></label>
             <label>Guardian mobile<Input name="guardianPhone" inputMode="tel" placeholder="01XXXXXXXXX" /></label>
             <label>Relationship<Input name="guardianRelationship" maxLength={30} placeholder="Father" /></label>

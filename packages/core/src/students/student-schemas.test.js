@@ -50,3 +50,12 @@ describe('student import validation', () => {
     expect(r.rows).toHaveLength(1);
   });
 });
+
+describe('student gender', () => {
+  it('accepts MALE, FEMALE or empty, and rejects anything else', () => {
+    const base = { studentNumber: '1', firstName: 'A' };
+    expect(studentInputSchema.parse({ ...base, gender: 'FEMALE' }).gender).toBe('FEMALE');
+    expect(studentInputSchema.parse({ ...base, gender: '' }).gender).toBeUndefined();
+    expect(studentInputSchema.safeParse({ ...base, gender: 'other' }).success).toBe(false);
+  });
+});

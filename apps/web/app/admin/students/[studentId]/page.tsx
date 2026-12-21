@@ -59,6 +59,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
             <label>First name<Input name="firstName" required maxLength={60} defaultValue={student.firstName} /></label>
             <label>Family name (optional)<Input name="lastName" maxLength={60} defaultValue={student.lastName} /></label>
             <label>Date of birth<Input type="date" name="dateOfBirth" defaultValue={student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : ""} /></label>
+            <label>লিঙ্গ (ঐচ্ছিক)<Select name="gender" defaultValue={student.gender ?? ""}><option value="">—</option><option value="MALE">ছেলে</option><option value="FEMALE">মেয়ে</option></Select></label>
           </ActionForm>
           <ActionForm action={setStudentStatusAction} submitLabel={student.status === "ACTIVE" ? "Withdraw student" : "Reactivate student"} className={inlineForm}>
             <input type="hidden" name="studentId" value={String(student._id)} />

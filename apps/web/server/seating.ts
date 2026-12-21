@@ -48,7 +48,7 @@ async function roomClash(actor: Actor, examId: unknown, roomIds: string[]): Prom
   return null;
 }
 
-export async function generateSeatingPlan(actor: Actor, examId: unknown, roomIds: unknown, separateSections: boolean): Promise<Fail | { ok: true; seated: number }> {
+export async function generateSeatingPlan(actor: Actor, examId: unknown, roomIds: unknown, separateSections: boolean, audience: Record<string, string> = {}): Promise<Fail | { ok: true; seated: number }> {
   const ctx = await loadExam(actor, examId);
   if (!ctx.ok) return ctx;
   const ids = Array.isArray(roomIds) ? [...new Set(roomIds.map(String))] : [];
@@ -56,12 +56,13 @@ export async function generateSeatingPlan(actor: Actor, examId: unknown, roomIds
   const { institutionId } = actor;
   const rooms = (await Room.find({ institutionId, active: true, _id: { $in: ids } }).lean()) as unknown as RoomDoc[];
   if (rooms.length !== ids.length) return fail("Choose rooms from this school.");
-  const ordered = ids.map((id) => rooms.find((r) => String(r._id) === id) as RoomDoc);
+  const aud = (id: string) => (audience[id] === "MALE" || audience[id] === "FEMALE" ? audience[id] : "ALL");
+  const ordered = ids.map((id) => ({ ...(rooms.find((r) => String(r._id) === id) as RoomDoc), audience: aud(id) }));
   const sectionIds = ((await Assessment.distinct("sectionId", { institutionId, examId })) as unknown[]);
-  const kids = (await Student.find({ institutionId, status: "ACTIVE", sectionId: { $in: sectionIds } }, "studentNumber sectionId").limit(MAX_STUDENTS + 1).lean()) as unknown as Array<{ _id: unknown; studentNumber: string; sectionId: unknown }>;
+  const kids = (await Student.find({ institutionId, status: "ACTIVE", sectionId: { $in: sectionIds } }, "studentNumber sectionId gender").limit(MAX_STUDENTS + 1).lean()) as unknown as Array<{ _id: unknown; studentNumber: string; sectionId: unknown; gender?: string }>;
   if (kids.length > MAX_STUDENTS) return fail(`Too many students for one plan (limit ${MAX_STUDENTS}).`);
   const front = new Set(((await ExamAccommodation.find({ institutionId, examId, kind: "FRONT_ROW" }, "studentId").lean()) as unknown as Array<{ studentId: unknown }>).map((a) => String(a.studentId)));
-  const plan = autoSeat({ students: kids.map((k) => ({ id: String(k._id), sectionId: String(k.sectionId), roll: k.studentNumber, frontRow: front.has(String(k._id)) })), rooms: ordered.map(asRoom), separateSections });
+  const plan = autoSeat({ students: kids.map((k) => ({ id: String(k._id), sectionId: String(k.sectionId), roll: k.studentNumber, gender: k.gender, frontRow: front.has(String(k._id)) })), rooms: ordered.map((r) => ({ ...asRoom(r), audience: r.audience })), separateSections });
   if (!plan.ok || !plan.seats) return fail(plan.error ?? "Could not seat the students.");
   const seats = plan.seats;
   const clash = await roomClash(actor, examId, ids);
@@ -70,7 +71,7 @@ export async function generateSeatingPlan(actor: Actor, examId: unknown, roomIds
     const opts = txn ? { session: txn } : {};
     await ExamSeat.deleteMany({ institutionId, examId }, opts);
     await ExamSeat.insertMany(seats.map((s: { studentId: string; roomId: string; row: number; column: number }) => ({ institutionId, examId, ...s })), opts);
-    await AuditEvent.create([{ institutionId, actorMembershipId: actor.membershipId, action: "SEATING_GENERATED", entityType: "Exam", entityId: String(examId), metadata: { rooms: ids.length, students: seats.length, separateSections } }], opts);
+    await AuditEvent.create([{ institutionId, actorMembershipId: actor.membershipId, action: "SEATING_GENERATED", entityType: "Exam", entityId: String(examId), metadata: { rooms: ids.length, students: seats.length, separateSections, boysRooms: ids.filter((i) => aud(i) === "MALE").length, girlsRooms: ids.filter((i) => aud(i) === "FEMALE").length } }], opts);
   });
   return { ok: true, seated: seats.length };
 }

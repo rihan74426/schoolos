@@ -161,7 +161,7 @@ export async function roomOverview(actor: Actor): Promise<RoomOverview> {
     Section.find({ institutionId, academicYearId: year._id, status: "ACTIVE" }).sort({ name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string; gradeLevelId: unknown; homeRoomId?: unknown }>>,
     GradeLevel.find({ institutionId }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
     Enrollment.aggregate([{ $match: { institutionId: new mongoose.Types.ObjectId(String(institutionId)), academicYearId: year._id, status: "ACTIVE" } }, { $group: { _id: "$sectionId", n: { $sum: 1 } } }]) as Promise<Array<{ _id: unknown; n: number }>>,
-    TimetableSlot.find({ institutionId, academicYearId: year._id }).lean() as unknown as Promise<Array<{ sectionId: unknown; weekday: number; period: number; joint?: boolean }>>,
+    TimetableSlot.find({ institutionId, academicYearId: year._id }).lean() as unknown as Promise<Array<{ sectionId: unknown; weekday: number; period: number; joint?: boolean; roomId?: unknown }>>,
   ]);
   const gradeName = new Map(grades.map((g) => [String(g._id), g.name]));
   const count = new Map(counts.map((c) => [String(c._id), c.n]));
@@ -169,7 +169,7 @@ export async function roomOverview(actor: Actor): Promise<RoomOverview> {
   const checks: RoomChecks = roomChecks({
     rooms: rooms.map((r) => ({ id: String(r._id), capacity: r.capacity, status: r.status })),
     sections: rows,
-    slots: slots.map((x) => ({ sectionId: String(x.sectionId), weekday: x.weekday, period: x.period, joint: Boolean(x.joint) })),
+    slots: slots.map((x) => ({ sectionId: String(x.sectionId), weekday: x.weekday, period: x.period, joint: Boolean(x.joint), ...(x.roomId ? { roomId: String(x.roomId) } : {}) })),
   });
   return { sections: rows, checks, rooms: rooms.map((r) => ({ id: String(r._id), name: r.name })) };
 }

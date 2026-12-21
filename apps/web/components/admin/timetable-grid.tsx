@@ -1,7 +1,7 @@
 import { WEEKDAY_NAMES } from "@schoolos/core";
 import { dataTable, tableWrap } from "@/lib/form-classes";
 
-type Slot = { weekday: number; period: number; subject: string; teacher?: string; section?: string };
+type Slot = { weekday: number; period: number; subject: string; teacher?: string; section?: string; room?: string; roomOwn?: boolean };
 type Shape = { weekdays: number[]; periods: number };
 
 /** Read-only weekly grid: rows = periods, columns = school days. Server component, utilities only. */
@@ -29,6 +29,7 @@ export function TimetableGrid({ shape, slots, labels }: { shape: Shape; slots: S
                         <span className="font-semibold text-fg">{s.subject}</span>
                         {s.section ? <span className="block text-xs text-fg-muted">{s.section}</span> : null}
                         {s.teacher ? <span className="block text-xs text-fg-muted">{s.teacher}</span> : null}
+                        {s.room ? <span className={`block text-xs ${s.roomOwn ? "font-semibold text-brand" : "text-fg-muted"}`}>{s.room}</span> : null}
                       </>
                     ) : <span className="text-fg-muted">—</span>}
                   </td>

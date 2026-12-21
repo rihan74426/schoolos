@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AcademicYear, AuditEvent, Membership, Section, Subject, TeachingAssignment, TimetableSlot } from "@schoolos/db";
+import { AcademicYear, AuditEvent, Membership, Room, Section, Subject, TeachingAssignment, TimetableSlot } from "@schoolos/db";
 import { applyRollover, previewRollover } from "@/server/rollover";
 
 let mongo: MongoMemoryServer;
@@ -17,7 +17,7 @@ const input = () => ({ fromYearId: String(y25), toYearId: String(y26) });
 beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await Section.syncIndexes(); await TeachingAssignment.syncIndexes(); await TimetableSlot.syncIndexes(); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([AcademicYear, Section, TeachingAssignment, Membership, AuditEvent, TimetableSlot, Subject].map((x) => x.collection.deleteMany({})));
+  await Promise.all([AcademicYear, Section, TeachingAssignment, Membership, AuditEvent, TimetableSlot, Subject, Room].map((x) => x.collection.deleteMany({})));
   await AcademicYear.collection.insertMany([
     { _id: y25, institutionId: school, name: "2025", startsOn: "2025-01-01", endsOn: "2025-12-31", isCurrent: true },
     { _id: y26, institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31" },
@@ -47,6 +47,14 @@ describe("year rollover", () => {
     expect(r).toEqual({ ok: true, sectionsCreated: 2, teachersLinked: 2, slotsCopied: 3 });
     const rows = (await TimetableSlot.find({ institutionId: school, academicYearId: y26 }).sort({ period: 1 }).lean()) as unknown as Array<{ period: number; teacherMembershipId?: unknown; joint: boolean }>;
     expect(rows.map((x) => [x.period, x.teacherMembershipId ? String(x.teacherMembershipId) : null, x.joint])).toEqual([[1, String(t2), false], [2, null, false], [3, String(t2), true]]);
+  });
+  it("keeps a period's own room only when the room is still active", async () => {
+    const live = oid(), gone = oid();
+    await Room.collection.insertMany([{ _id: live, institutionId: school, name: "R1", nameKey: "r1", capacity: 30, active: true }, { _id: gone, institutionId: school, name: "R2", nameKey: "r2", capacity: 30, active: false }]);
+    await TimetableSlot.collection.insertMany([slot({ roomId: live }), slot({ period: 2, roomId: gone })]);
+    await applyRollover(owner, withTt);
+    const rows = (await TimetableSlot.find({ institutionId: school, academicYearId: y26 }).sort({ period: 1 }).lean()) as unknown as Array<{ roomId?: unknown }>;
+    expect(rows.map((x) => (x.roomId ? String(x.roomId) : null))).toEqual([String(live), null]);
   });
   it("copies the timetable only once and never into another year or school", async () => {
     await TimetableSlot.collection.insertOne(slot({}));

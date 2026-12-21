@@ -31,7 +31,7 @@ type Fail = { ok: false; error: string };
 type GuardianInput = { fullName: string; phone: string; relationship: string; email?: string; isPrimary: boolean };
 type ImportRow = {
   line: number;
-  data: { studentNumber: string; firstName: string; lastName: string; dateOfBirth?: string; guardian?: GuardianInput };
+  data: { studentNumber: string; firstName: string; lastName: string; dateOfBirth?: string; gender?: string; guardian?: GuardianInput };
 };
 const isDuplicate = (e: unknown) => (e as { code?: number }).code === 11000;
 const MAX_CSV_CHARS = 1_000_000;
@@ -202,7 +202,7 @@ export async function getStudentProfile(actor: Actor, studentId: string) {
   const { institutionId } = actor;
   if (!isObjectIdOrHexString(studentId)) return null;
   const student = (await Student.findOne({ _id: studentId, institutionId }).lean()) as unknown as
-    | { _id: unknown; studentNumber: string; firstName: string; lastName: string; dateOfBirth?: Date; sectionId?: unknown; status: string }
+    | { _id: unknown; studentNumber: string; firstName: string; lastName: string; dateOfBirth?: Date; gender?: string; sectionId?: unknown; status: string }
     | null;
   if (!student) return null;
   const scope = await studentScope(actor);
@@ -259,20 +259,20 @@ export async function updateStudent(input: unknown, actor: Actor): Promise<Fail 
   const parsed = studentUpdateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid student" };
   const { institutionId } = actor;
-  const { studentId, dateOfBirth, firstName, lastName } = parsed.data;
+  const { studentId, dateOfBirth, firstName, lastName, gender } = parsed.data;
   const done = await withOptionalTransaction(async (txn: ClientSession | null) => {
     const opts = txn ? { session: txn } : {};
-    const before = (await Student.findOne({ _id: studentId, institutionId }, null, opts).lean()) as unknown as { firstName: string; lastName: string; dateOfBirth?: Date } | null;
+    const before = (await Student.findOne({ _id: studentId, institutionId }, null, opts).lean()) as unknown as { firstName: string; lastName: string; dateOfBirth?: Date; gender?: string } | null;
     if (!before) return false;
     const dob = dateOfBirth ? new Date(`${dateOfBirth}T00:00:00Z`) : undefined;
     await Student.updateOne(
       { _id: studentId, institutionId },
-      { $set: { firstName, lastName, ...(dob ? { dateOfBirth: dob } : {}) }, ...(dob ? {} : { $unset: { dateOfBirth: 1 } }) },
+      { $set: { firstName, lastName, ...(dob ? { dateOfBirth: dob } : {}), ...(gender ? { gender } : {}) }, ...(dob && gender ? {} : { $unset: { ...(dob ? {} : { dateOfBirth: 1 }), ...(gender ? {} : { gender: 1 }) } }) },
       opts,
     );
     await audit(actor, "STUDENT_UPDATED", studentId, {
-      before: { firstName: before.firstName, lastName: before.lastName, dateOfBirth: before.dateOfBirth?.toISOString().slice(0, 10) },
-      after: { firstName, lastName, dateOfBirth },
+      before: { firstName: before.firstName, lastName: before.lastName, dateOfBirth: before.dateOfBirth?.toISOString().slice(0, 10), gender: before.gender },
+      after: { firstName, lastName, dateOfBirth, gender },
     }, txn);
     return true;
   });

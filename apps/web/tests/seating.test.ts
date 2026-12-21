@@ -159,3 +159,28 @@ describe("accommodations", () => {
     expect(await listAccommodations(principal, e)).toHaveLength(1);
   });
 });
+
+describe("boys and girls rooms", () => {
+  it("seats each gender in its own room and audits it", async () => {
+    await Student.collection.deleteMany({});
+    const mk = (n: string, gender?: string) => ({ _id: oid(), institutionId: school, studentNumber: n, firstName: n, status: "ACTIVE", sectionId: secA, ...(gender ? { gender } : {}) });
+    const [b1, b2, g1, g2] = [mk("B1", "MALE"), mk("B2", "MALE"), mk("G1", "FEMALE"), mk("G2", "FEMALE")];
+    await Student.collection.insertMany([b1, b2, g1, g2]);
+    const res = await generateSeatingPlan(principal, String(exam), [String(room1), String(room2)], false, { [String(room1)]: "FEMALE", [String(room2)]: "MALE", junk: "MALE" });
+    expect(res).toEqual({ ok: true, seated: 4 });
+    const roomOf = async (id: unknown) => String(((await ExamSeat.findOne({ institutionId: school, examId: exam, studentId: id }).lean()) as unknown as { roomId: unknown }).roomId);
+    expect(await roomOf(g1._id)).toBe(String(room1));
+    expect(await roomOf(g2._id)).toBe(String(room1));
+    expect(await roomOf(b1._id)).toBe(String(room2));
+    const audit = await AuditEvent.findOne({ institutionId: school, action: "SEATING_GENERATED" }).lean() as unknown as { metadata: { boysRooms: number; girlsRooms: number } };
+    expect(audit.metadata).toMatchObject({ boysRooms: 1, girlsRooms: 1 });
+  });
+  it("refuses when a group has no room and treats a bad audience value as open", async () => {
+    await Student.collection.deleteMany({});
+    await Student.collection.insertMany([{ _id: oid(), institutionId: school, studentNumber: "G1", firstName: "G1", status: "ACTIVE", sectionId: secA, gender: "FEMALE" }]);
+    const none = await generateSeatingPlan(principal, String(exam), [String(room1)], false, { [String(room1)]: "MALE" });
+    expect(none.ok).toBe(false);
+    expect(await ExamSeat.countDocuments({ institutionId: school, examId: exam })).toBe(0);
+    expect(await generateSeatingPlan(principal, String(exam), [String(room1)], false, { [String(room1)]: "WHATEVER" })).toEqual({ ok: true, seated: 1 });
+  });
+});

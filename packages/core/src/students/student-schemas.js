@@ -7,6 +7,8 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => {
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) && v >= '1950-01-01' && d.getTime() <= Date.now();
 }, 'Enter a real past date (YYYY-MM-DD)');
 
+const gender = z.enum(['MALE', 'FEMALE']).optional().or(z.literal('').transform(() => undefined));
+
 const phone = z.string().transform((v, ctx) => {
   const normalized = normalizeBdPhone(v);
   if (!normalized) ctx.addIssue({ code: 'custom', message: 'Enter a valid Bangladesh mobile number' });
@@ -27,6 +29,7 @@ export const studentInputSchema = z.object({
   // Many students are recorded with a single name, so the family name is optional.
   lastName: z.string().trim().max(60).default(''),
   dateOfBirth: isoDate.optional().or(z.literal('').transform(() => undefined)),
+  gender,
   guardian: guardianInputSchema.optional(),
 });
 
@@ -35,6 +38,7 @@ export const studentUpdateSchema = z.object({
   firstName: z.string().trim().min(1).max(60),
   lastName: z.string().trim().max(60).default(''),
   dateOfBirth: isoDate.optional().or(z.literal('').transform(() => undefined)),
+  gender,
 });
 
 export const studentStatusSchema = z.object({ studentId: objectId, status: z.enum(['ACTIVE', 'WITHDRAWN']) });

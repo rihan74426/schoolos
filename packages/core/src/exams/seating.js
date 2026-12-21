@@ -34,12 +34,30 @@ export function autoSeat({ students, rooms, separateSections = false }) {
   queue = [...queue.filter((s) => s.frontRow), ...queue.filter((s) => !s.frontRow)];
 
   const seats = [];
-  let next = 0;
-  for (const room of usable) {
+  const place = (room, list) => {
     const cap = seatsOf(room);
-    for (let i = 0; i < cap && next < queue.length; i += 1, next += 1) {
-      seats.push({ studentId: queue[next].id, roomId: room.id, row: Math.floor(i / room.columns) + 1, column: (i % room.columns) + 1 });
-    }
+    const put = list.slice(0, cap);
+    put.forEach((st, i) => seats.push({ studentId: st.id, roomId: room.id, row: Math.floor(i / room.columns) + 1, column: (i % room.columns) + 1 }));
+    return put.length;
+  };
+  const audience = (r) => (r.audience === 'MALE' || r.audience === 'FEMALE' ? r.audience : 'ALL');
+  if (!usable.some((r) => audience(r) !== 'ALL')) {
+    let next = 0;
+    for (const room of usable) next += place(room, queue.slice(next));
+    return { ok: true, seats };
+  }
+  // Boys-only and girls-only rooms fill first from their own group; everyone left over goes to the open rooms.
+  const left = { MALE: queue.filter((s) => s.gender === 'MALE'), FEMALE: queue.filter((s) => s.gender === 'FEMALE') };
+  for (const room of usable) {
+    const a = audience(room);
+    if (a !== 'ALL') left[a] = left[a].slice(place(room, left[a]));
+  }
+  const seated = new Set(seats.map((s) => s.studentId));
+  let rest = queue.filter((s) => !seated.has(s.id));
+  for (const room of usable) if (audience(room) === 'ALL') rest = rest.slice(place(room, rest));
+  if (rest.length) {
+    const n = (g) => rest.filter((s) => s.gender === g).length;
+    return { ok: false, error: `কক্ষে জায়গা কম: ছেলে ${n('MALE')}, মেয়ে ${n('FEMALE')}, লিঙ্গ দেওয়া নেই ${rest.filter((s) => s.gender !== 'MALE' && s.gender !== 'FEMALE').length} জন বসানো যায়নি।` };
   }
   return { ok: true, seats };
 }

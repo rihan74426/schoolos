@@ -64,3 +64,29 @@ describe('front-row accommodations', () => {
     expect(ACCOMMODATION_KINDS).toContain('FRONT_ROW');
   });
 });
+
+describe('boys and girls rooms', () => {
+  const kid = (id, gender) => ({ id, sectionId: 'A', roll: id, gender });
+  const students = [kid('1', 'MALE'), kid('2', 'FEMALE'), kid('3', 'MALE'), kid('4', 'FEMALE'), kid('5')];
+  it('puts each group in its own room and the rest in an open room', () => {
+    const r = autoSeat({ students, rooms: [{ ...room('b', 1, 2), audience: 'MALE' }, { ...room('g', 1, 2), audience: 'FEMALE' }, room('o', 1, 2)] });
+    expect(r.ok).toBe(true);
+    const by = (id) => r.seats.filter((s) => s.roomId === id).map((s) => s.studentId).sort();
+    expect(by('b')).toEqual(['1', '3']);
+    expect(by('g')).toEqual(['2', '4']);
+    expect(by('o')).toEqual(['5']);
+  });
+  it('lets a restricted room come after an open one without being starved', () => {
+    const r = autoSeat({ students: students.slice(0, 4), rooms: [room('o', 1, 2), { ...room('b', 1, 2), audience: 'MALE' }] });
+    expect(r.seats.filter((s) => s.roomId === 'b').map((s) => s.studentId).sort()).toEqual(['1', '3']);
+  });
+  it('refuses when a group has no room left, naming the counts', () => {
+    const r = autoSeat({ students, rooms: [{ ...room('b', 1, 2), audience: 'MALE' }, { ...room('g', 1, 3), audience: 'FEMALE' }] });
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('লিঙ্গ দেওয়া নেই 1');
+  });
+  it('keeps front-row candidates first inside their group', () => {
+    const r = autoSeat({ students: [kid('1', 'MALE'), { ...kid('3', 'MALE'), frontRow: true }], rooms: [{ ...room('b', 1, 2), audience: 'MALE' }] });
+    expect(r.seats[0].studentId).toBe('3');
+  });
+});

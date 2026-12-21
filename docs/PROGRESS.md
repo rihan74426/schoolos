@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Exam seating: visual seat grid per room (print-friendly, board at the front) and exam accommodations (`ExamAccommodation`: FRONT_ROW, EXTRA_TIME, SCRIBE, NEAR_DOOR). FRONT_ROW candidates are seated first (row 1 of the first room); a manual move or small room that breaks it is flagged. Audited (`EXAM_ACCOMMODATION_SET/REMOVED`). New text Bengali only. DB tests (`tests/seating.test.ts`) unverified locally, CI verifies. Not done: accommodation on admit cards, extra-time on timetable, drag-and-drop moves.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.
 - Year rollover (copy sections and teacher assignments into the new year; `server/rollover.ts`, core `rollover.js`). Branch `feat/rollover`; includes #140 and #141 (merge them first).

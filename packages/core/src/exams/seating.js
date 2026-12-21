@@ -30,6 +30,9 @@ export function autoSeat({ students, rooms, separateSections = false }) {
     queue = [...bySection.values()].flat();
   }
 
+  // Candidates with a front-row need go first, so they fill row 1 of the first room. The order inside each group is kept.
+  queue = [...queue.filter((s) => s.frontRow), ...queue.filter((s) => !s.frontRow)];
+
   const seats = [];
   let next = 0;
   for (const room of usable) {
@@ -61,4 +64,13 @@ export function validateSeating(seats, rooms) {
   }
   for (const [roomId, n] of perRoom) if (n > seatsOf(roomById.get(roomId) ?? {})) issues.push({ type: 'OVER_CAPACITY', roomId, seated: n });
   return issues;
+}
+
+/** Needs a school can record for a candidate. Only FRONT_ROW changes where the candidate is seated; the rest print on the room sheet. */
+export const ACCOMMODATION_KINDS = ['FRONT_ROW', 'EXTRA_TIME', 'SCRIBE', 'NEAR_DOOR'];
+
+/** Candidates whose FRONT_ROW need is not met: seated beyond row 1 of their room. */
+export function frontRowMisses(seats, accommodations) {
+  const need = new Set(accommodations.filter((a) => a.kind === 'FRONT_ROW').map((a) => String(a.studentId)));
+  return seats.filter((s) => need.has(String(s.studentId)) && s.row > 1).map((s) => String(s.studentId));
 }

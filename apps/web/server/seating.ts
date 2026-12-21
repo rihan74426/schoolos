@@ -1,8 +1,8 @@
 import "server-only";
 import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
-import { autoSeat, can, scheduleConflicts, seatsOf } from "@schoolos/core";
-import { Assessment, AuditEvent, Exam, ExamSeat, Room, Student, withOptionalTransaction } from "@schoolos/db";
+import { ACCOMMODATION_KINDS, autoSeat, can, frontRowMisses, scheduleConflicts, seatsOf } from "@schoolos/core";
+import { Assessment, AuditEvent, Exam, ExamAccommodation, ExamSeat, Room, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 
 type Fail = { ok: false; error: string };
@@ -60,7 +60,8 @@ export async function generateSeatingPlan(actor: Actor, examId: unknown, roomIds
   const sectionIds = ((await Assessment.distinct("sectionId", { institutionId, examId })) as unknown[]);
   const kids = (await Student.find({ institutionId, status: "ACTIVE", sectionId: { $in: sectionIds } }, "studentNumber sectionId").limit(MAX_STUDENTS + 1).lean()) as unknown as Array<{ _id: unknown; studentNumber: string; sectionId: unknown }>;
   if (kids.length > MAX_STUDENTS) return fail(`Too many students for one plan (limit ${MAX_STUDENTS}).`);
-  const plan = autoSeat({ students: kids.map((k) => ({ id: String(k._id), sectionId: String(k.sectionId), roll: k.studentNumber })), rooms: ordered.map(asRoom), separateSections });
+  const front = new Set(((await ExamAccommodation.find({ institutionId, examId, kind: "FRONT_ROW" }, "studentId").lean()) as unknown as Array<{ studentId: unknown }>).map((a) => String(a.studentId)));
+  const plan = autoSeat({ students: kids.map((k) => ({ id: String(k._id), sectionId: String(k.sectionId), roll: k.studentNumber, frontRow: front.has(String(k._id)) })), rooms: ordered.map(asRoom), separateSections });
   if (!plan.ok || !plan.seats) return fail(plan.error ?? "Could not seat the students.");
   const seats = plan.seats;
   const clash = await roomClash(actor, examId, ids);
@@ -118,7 +119,64 @@ export async function clearSeatingPlan(actor: Actor, examId: unknown): Promise<F
   return { ok: true };
 }
 
-export type SeatingRoom = { roomId: string; name: string; rows: number; columns: number; seats: Array<{ row: number; column: number; name: string; roll: string }> };
+export type Accommodation = { id: string; studentId: string; studentNumber: string; name: string; kind: string; note: string };
+
+/** Record a need for one candidate (by student number). The student must be an active candidate of this exam. */
+export async function setAccommodation(actor: Actor, examId: unknown, studentNumber: string, kind: unknown, note: unknown): Promise<Fail | { ok: true }> {
+  const ctx = await loadExam(actor, examId);
+  if (!ctx.ok) return ctx;
+  if (typeof kind !== "string" || !ACCOMMODATION_KINDS.includes(kind)) return fail("প্রয়োজনের ধরন সঠিক নয়।");
+  const text = typeof note === "string" ? note.trim().slice(0, 200) : "";
+  const { institutionId } = actor;
+  const student = (await Student.findOne({ institutionId, studentNumber: String(studentNumber).trim(), status: "ACTIVE" }, "_id sectionId").lean()) as unknown as { _id: unknown; sectionId: unknown } | null;
+  const sectionIds = ((await Assessment.distinct("sectionId", { institutionId, examId })) as unknown[]).map(String);
+  if (!student || !sectionIds.includes(String(student.sectionId))) return fail("শিক্ষার্থী এই পরীক্ষার পরীক্ষার্থী নয়।");
+  await withOptionalTransaction(async (txn: ClientSession | null) => {
+    const opts = txn ? { session: txn } : {};
+    await ExamAccommodation.updateOne({ institutionId, examId, studentId: student._id, kind }, { $set: { note: text } }, { upsert: true, ...opts });
+    await AuditEvent.create([{ institutionId, actorMembershipId: actor.membershipId, action: "EXAM_ACCOMMODATION_SET", entityType: "Exam", entityId: String(examId), metadata: { studentId: String(student._id), kind } }], opts);
+  });
+  return { ok: true };
+}
+
+export async function removeAccommodation(actor: Actor, examId: unknown, accommodationId: unknown): Promise<Fail | { ok: true }> {
+  const ctx = await loadExam(actor, examId);
+  if (!ctx.ok) return ctx;
+  if (!isId(accommodationId)) return fail("পাওয়া যায়নি।");
+  const { institutionId } = actor;
+  return withOptionalTransaction(async (txn: ClientSession | null): Promise<Fail | { ok: true }> => {
+    const opts = txn ? { session: txn } : {};
+    const gone = (await ExamAccommodation.findOneAndDelete({ _id: accommodationId, institutionId, examId }, opts).lean()) as unknown as { studentId: unknown; kind: string } | null;
+    if (!gone) return fail("পাওয়া যায়নি।");
+    await AuditEvent.create([{ institutionId, actorMembershipId: actor.membershipId, action: "EXAM_ACCOMMODATION_REMOVED", entityType: "Exam", entityId: String(examId), metadata: { studentId: String(gone.studentId), kind: gone.kind } }], opts);
+    return { ok: true };
+  });
+}
+
+/** Needs recorded for this exam, with names. Leadership and coordinators only (it lists students). */
+export async function listAccommodations(actor: Actor, examId: unknown): Promise<Accommodation[]> {
+  if (!can(actor.role, "exams:any-section") || !isId(examId)) return [];
+  const { institutionId } = actor;
+  const rows = (await ExamAccommodation.find({ institutionId, examId }).lean()) as unknown as Array<{ _id: unknown; studentId: unknown; kind: string; note?: string }>;
+  if (!rows.length) return [];
+  const kids = (await Student.find({ institutionId, _id: { $in: rows.map((r) => r.studentId) } }, "studentNumber firstName lastName").lean()) as unknown as Array<{ _id: unknown; studentNumber: string; firstName: string; lastName?: string }>;
+  const who = new Map(kids.map((k) => [String(k._id), k]));
+  return rows.map((r) => { const k = who.get(String(r.studentId)); return { id: String(r._id), studentId: String(r.studentId), studentNumber: k?.studentNumber ?? "", name: k ? fullName(k) : "—", kind: r.kind, note: r.note ?? "" }; })
+    .sort((a, b) => a.studentNumber.localeCompare(b.studentNumber, undefined, { numeric: true }));
+}
+
+/** Candidates who need the front row but sit further back (after a manual move or when the first room is too small). */
+export async function frontRowProblems(actor: Actor, examId: unknown): Promise<string[]> {
+  if (!can(actor.role, "exams:any-section") || !isId(examId)) return [];
+  const { institutionId } = actor;
+  const [seats, acc] = await Promise.all([
+    ExamSeat.find({ institutionId, examId }, "studentId row").lean() as unknown as Promise<Array<{ studentId: unknown; row: number }>>,
+    ExamAccommodation.find({ institutionId, examId, kind: "FRONT_ROW" }, "studentId kind").lean() as unknown as Promise<Array<{ studentId: unknown; kind: string }>>,
+  ]);
+  return frontRowMisses(seats, acc);
+}
+
+export type SeatingRoom = { roomId: string; name: string; rows: number; columns: number; seats: Array<{ row: number; column: number; name: string; roll: string; studentId: string }> };
 
 /** The plan grouped by room, with names. Leadership and coordinators only (it lists students). */
 export async function getSeatingPlan(actor: Actor, examId: unknown): Promise<SeatingRoom[]> {
@@ -133,6 +191,6 @@ export async function getSeatingPlan(actor: Actor, examId: unknown): Promise<Sea
   const who = new Map(students.map((s) => [String(s._id), s]));
   return rooms.map((r) => ({
     roomId: String(r._id), name: r.name, rows: r.rows ?? 0, columns: r.columns ?? 0,
-    seats: seats.filter((s) => String(s.roomId) === String(r._id)).map((s) => ({ row: s.row, column: s.column, name: fullName(who.get(String(s.studentId)) ?? { firstName: "—" }), roll: who.get(String(s.studentId))?.studentNumber ?? "" })).sort((a, b) => a.row - b.row || a.column - b.column),
+    seats: seats.filter((s) => String(s.roomId) === String(r._id)).map((s) => ({ row: s.row, column: s.column, name: fullName(who.get(String(s.studentId)) ?? { firstName: "—" }), roll: who.get(String(s.studentId))?.studentNumber ?? "", studentId: String(s.studentId) })).sort((a, b) => a.row - b.row || a.column - b.column),
   })).sort((a, b) => a.name.localeCompare(b.name));
 }

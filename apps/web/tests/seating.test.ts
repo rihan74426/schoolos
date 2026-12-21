@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { Assessment, AuditEvent, Exam, ExamSeat, Room, Student } from "@schoolos/db";
-import { clearSeatingPlan, generateSeatingPlan, getSeatingPlan, moveCandidate } from "@/server/seating";
+import { Assessment, AuditEvent, Exam, ExamAccommodation, ExamSeat, Room, Student } from "@schoolos/db";
+import { clearSeatingPlan, frontRowProblems, generateSeatingPlan, getSeatingPlan, listAccommodations, moveCandidate, removeAccommodation, setAccommodation } from "@/server/seating";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -19,10 +19,10 @@ const addExam = async (status = "ENTRY", paper: Record<string, unknown> = {}) =>
   return id;
 };
 
-beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await ExamSeat.syncIndexes(); });
+beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await ExamSeat.syncIndexes(); await ExamAccommodation.syncIndexes(); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([Exam, Assessment, Room, Student, ExamSeat, AuditEvent].map((m) => m.collection.deleteMany({})));
+  await Promise.all([Exam, Assessment, Room, Student, ExamSeat, ExamAccommodation, AuditEvent].map((m) => m.collection.deleteMany({})));
   room1 = oid(); room2 = oid(); tiny = oid();
   await Room.collection.insertMany([
     { _id: room1, institutionId: school, name: "R1", nameKey: "r1", capacity: 4, rows: 2, columns: 2, active: true },
@@ -99,5 +99,62 @@ describe("exam seating", () => {
     expect((await generateSeatingPlan(principal, String(clash), [String(room1)], true)).ok).toBe(false);
     const fine = await addExam("ENTRY", { date: "2026-12-01", startTime: "13:00", endTime: "15:00" });
     expect((await generateSeatingPlan(principal, String(fine), [String(room1)], true)).ok).toBe(true);
+  });
+});
+
+describe("accommodations", () => {
+  const kid = async (n: string, sectionId = secA, status = "ACTIVE") => { const id = oid(); await Student.collection.insertOne({ _id: id, institutionId: school, studentNumber: n, firstName: `K${n}`, sectionId, status }); return id; };
+
+  it("seats a front-row candidate in row 1 and flags one moved back", async () => {
+    const ids = [await kid("1"), await kid("2"), await kid("3"), await kid("4")];
+    const e = await addExam();
+    expect(await setAccommodation(principal, e, "4", "FRONT_ROW", "")).toEqual({ ok: true });
+    expect(await generateSeatingPlan(principal, e, [String(room1)], false)).toMatchObject({ ok: true, seated: 4 });
+    const seat = await ExamSeat.findOne({ institutionId: school, examId: e, studentId: ids[3] }).lean() as unknown as { row: number; column: number };
+    expect(seat).toMatchObject({ row: 1, column: 1 });
+    expect(await frontRowProblems(principal, e)).toEqual([]);
+    await ExamSeat.collection.updateOne({ institutionId: school, examId: e, studentId: ids[3] }, { $set: { row: 2, column: 2 } });
+    expect(await frontRowProblems(principal, e)).toEqual([String(ids[3])]);
+  });
+
+  it("is idempotent, audited, and removable", async () => {
+    await kid("1");
+    const e = await addExam();
+    await setAccommodation(principal, e, "1", "SCRIBE", "a");
+    await setAccommodation(principal, e, "1", "SCRIBE", "b");
+    const list = await listAccommodations(principal, e);
+    expect(list).toHaveLength(1);
+    expect(list[0].note).toBe("b");
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "EXAM_ACCOMMODATION_SET" })).toBe(2);
+    expect(await removeAccommodation(principal, e, list[0].id)).toEqual({ ok: true });
+    expect(await removeAccommodation(principal, e, list[0].id)).toMatchObject({ ok: false });
+    expect(await listAccommodations(principal, e)).toEqual([]);
+  });
+
+  it("refuses teachers, bad kinds, bad ids, outsiders, other sections, inactive students, other schools and published exams", async () => {
+    await kid("1");
+    await kid("9", oid());
+    await kid("8", secA, "LEFT");
+    const e = await addExam();
+    expect(await setAccommodation(teacher, e, "1", "FRONT_ROW", "")).toMatchObject({ ok: false });
+    expect(await setAccommodation(principal, e, "1", "VIP", "")).toMatchObject({ ok: false });
+    expect(await setAccommodation(principal, "nope", "1", "FRONT_ROW", "")).toMatchObject({ ok: false });
+    expect(await setAccommodation(principal, e, "9", "FRONT_ROW", "")).toMatchObject({ ok: false });
+    expect(await setAccommodation(principal, e, "8", "FRONT_ROW", "")).toMatchObject({ ok: false });
+    expect(await setAccommodation(principal, e, "404", "FRONT_ROW", "")).toMatchObject({ ok: false });
+    expect(await setAccommodation(foreign, e, "1", "FRONT_ROW", "")).toMatchObject({ ok: false });
+    const done = await addExam("PUBLISHED");
+    expect(await setAccommodation(principal, done, "1", "FRONT_ROW", "")).toMatchObject({ ok: false });
+    expect(await listAccommodations(teacher, e)).toEqual([]);
+    expect(await ExamAccommodation.countDocuments({ institutionId: school })).toBe(0);
+  });
+
+  it("does not remove another school's row", async () => {
+    await kid("1");
+    const e = await addExam();
+    await setAccommodation(principal, e, "1", "FRONT_ROW", "");
+    const [row] = await listAccommodations(principal, e);
+    expect(await removeAccommodation(foreign, e, row.id)).toMatchObject({ ok: false });
+    expect(await listAccommodations(principal, e)).toHaveLength(1);
   });
 });

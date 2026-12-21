@@ -227,3 +227,7 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Needs `promotion:manage` and a reason of at least 10 characters. Works from the `PROMOTION_APPLIED` audit event of this school; the event's student lists say who moved where. One undo per promotion (`PROMOTION_UNDONE` with `undoes`).
 - All checks run before any write: each promoted or retained student must still have an ACTIVE new-year enrollment in the recorded section, and no attendance may exist for them in that section from the new year's start. Writes then use guarded filters (status and section), and a changed row aborts with "MOVED".
 - On standalone MongoDB there is no transaction, so a MOVED abort mid-way can leave part of a section restored; the message tells the user to reload and check.
+
+## Exam accommodations
+
+- One row per (exam, candidate, kind), unique index, upserted. Candidate must be ACTIVE and in a section of the exam; only `exams:write`, never on a PUBLISHED exam. Only FRONT_ROW changes seating (`autoSeat` places those candidates first); other kinds are records for the room sheet. Every set/remove writes an audit event.

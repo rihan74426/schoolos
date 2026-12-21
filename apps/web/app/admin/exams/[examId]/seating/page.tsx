@@ -11,7 +11,7 @@ import { resolveActiveMembership } from "@/server/auth";
 import { getExamDetail } from "@/server/exams";
 import { listRooms } from "@/server/rooms";
 import { getDuties } from "@/server/invigilation";
-import { frontRowProblems, getSeatingPlan, listAccommodations } from "@/server/seating";
+import { frontRowProblems, getSeatingPlan, listAccommodations, seatingGaps } from "@/server/seating";
 import { assignInvigilatorAction, clearSeatingAction, createSeatingRoomAction, generateSeatingAction, moveSeatAction, removeAccommodationAction, removeInvigilatorAction, setAccommodationAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
   if (!can(actor.role, "exams:write")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot plan seating.</p></Card>;
   const d = await getExamDetail(actor, examId);
   if (!d) return <><PageHeading title="Seating plan" description="" /><Card className="mb-4"><Notice tone="error">Exam not found.</Notice></Card></>;
-  const [rooms, plan, duty, acc, misses] = await Promise.all([listRooms(actor), getSeatingPlan(actor, examId), getDuties(actor, examId), listAccommodations(actor, examId), frontRowProblems(actor, examId)]);
+  const [rooms, plan, duty, acc, misses, gaps] = await Promise.all([listRooms(actor), getSeatingPlan(actor, examId), getDuties(actor, examId), listAccommodations(actor, examId), frontRowProblems(actor, examId), seatingGaps(actor, examId)]);
   const needs = new Map<string, string[]>();
   for (const a of acc) needs.set(a.studentId, [...(needs.get(a.studentId) ?? []), KIND_BN[a.kind] ?? a.kind]);
   const missed = new Set(misses);
@@ -49,6 +49,7 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
           </ActionForm>
         </Card>
       ) : null}
+      {gaps.stale || gaps.unseated ? <Notice tone="error">{gaps.unseated ? `${gaps.unseated} জন পরীক্ষার্থীর আসন নেই। ` : ""}{gaps.stale ? `${gaps.stale} জনের আসন বাতিল (শিক্ষার্থী আর এই পরীক্ষায় নেই)। ` : ""}পরিকল্পনা আবার তৈরি করুন।</Notice> : null}
       {locked ? <Notice tone="error">This exam is published. Seating is locked.</Notice> : (
         <Card className="mb-4 print:hidden">
           <h2 className="m-0 text-base font-semibold">Generate plan</h2>

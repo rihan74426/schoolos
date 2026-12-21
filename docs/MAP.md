@@ -46,7 +46,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Departments | `departments` | DepartmentGoal (reads Enrollment, Section, GradeLevel) | `departments.ts`, `packages/core/src/departments/departments.js` | `/admin/departments` |
 | Year-end promotion | `promotion` | Enrollment, Student | `promotion.ts`, `packages/core/src/promotion/promotion.js` | `/admin/promotion`, `/admin/promotion/<sectionId>` |
 | Admit cards from a list | `exams` | none (list is not stored) | `admit-list.ts`, `pdf/admit-card-list.ts`, `packages/core/src/exams/admit-list.js` | `/admin/exams/<id>/admit-list` (page + `pdf` route) |
-| Exam seating | `exams` | ExamSeat, ExamAccommodation | `seating.ts`, `packages/core/src/exams/seating.js` | `/admin/exams/<id>/seating` |
+| Exam seating | `exams` | ExamSeat, ExamAccommodation | `seating.ts`, `candidates.ts`, `packages/core/src/exams/seating.js` | `/admin/exams/<id>/seating` |
 | Admit card issues | `exams` | AdmitCardIssue | `exam-documents.ts` (`admitSerial`, `issueDetails`) | admit-cards PDF route |
 | Exam invigilators | `exams` | InvigilationDuty | `invigilation.ts`, `packages/core/src/exams/invigilation.js` | `/admin/exams/<id>/seating` |
 | Setup journey | `setup` | (reads many) | `setup.ts`, `packages/core/src/setup` | `/admin/setup` |

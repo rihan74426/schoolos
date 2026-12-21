@@ -4,6 +4,7 @@ import type { ClientSession } from "mongoose";
 import { ACCOMMODATION_KINDS, autoSeat, can, frontRowMisses, scheduleConflicts, seatsOf } from "@schoolos/core";
 import { Assessment, AuditEvent, Exam, ExamAccommodation, ExamSeat, Room, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
+import { examCandidates, examSectionIds } from "./candidates";
 
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
@@ -58,8 +59,7 @@ export async function generateSeatingPlan(actor: Actor, examId: unknown, roomIds
   if (rooms.length !== ids.length) return fail("Choose rooms from this school.");
   const aud = (id: string) => (audience[id] === "MALE" || audience[id] === "FEMALE" ? audience[id] : "ALL");
   const ordered = ids.map((id) => ({ ...(rooms.find((r) => String(r._id) === id) as RoomDoc), audience: aud(id) }));
-  const sectionIds = ((await Assessment.distinct("sectionId", { institutionId, examId })) as unknown[]);
-  const kids = (await Student.find({ institutionId, status: "ACTIVE", sectionId: { $in: sectionIds } }, "studentNumber sectionId gender").limit(MAX_STUDENTS + 1).lean()) as unknown as Array<{ _id: unknown; studentNumber: string; sectionId: unknown; gender?: string }>;
+  const kids = (await examCandidates(institutionId, examId, { limit: MAX_STUDENTS + 1 })).students;
   if (kids.length > MAX_STUDENTS) return fail(`Too many students for one plan (limit ${MAX_STUDENTS}).`);
   const front = new Set(((await ExamAccommodation.find({ institutionId, examId, kind: "FRONT_ROW" }, "studentId").lean()) as unknown as Array<{ studentId: unknown }>).map((a) => String(a.studentId)));
   const plan = autoSeat({ students: kids.map((k) => ({ id: String(k._id), sectionId: String(k.sectionId), roll: k.studentNumber, gender: k.gender, frontRow: front.has(String(k._id)) })), rooms: ordered.map((r) => ({ ...asRoom(r), audience: r.audience })), separateSections });
@@ -130,7 +130,7 @@ export async function setAccommodation(actor: Actor, examId: unknown, studentNum
   const text = typeof note === "string" ? note.trim().slice(0, 200) : "";
   const { institutionId } = actor;
   const student = (await Student.findOne({ institutionId, studentNumber: String(studentNumber).trim(), status: "ACTIVE" }, "_id sectionId").lean()) as unknown as { _id: unknown; sectionId: unknown } | null;
-  const sectionIds = ((await Assessment.distinct("sectionId", { institutionId, examId })) as unknown[]).map(String);
+  const sectionIds = await examSectionIds(institutionId, examId);
   if (!student || !sectionIds.includes(String(student.sectionId))) return fail("শিক্ষার্থী এই পরীক্ষার পরীক্ষার্থী নয়।");
   await withOptionalTransaction(async (txn: ClientSession | null) => {
     const opts = txn ? { session: txn } : {};
@@ -183,7 +183,11 @@ export type SeatingRoom = { roomId: string; name: string; rows: number; columns:
 export async function getSeatingPlan(actor: Actor, examId: unknown): Promise<SeatingRoom[]> {
   if (!can(actor.role, "exams:any-section") || !isId(examId)) return [];
   const { institutionId } = actor;
-  const seats = (await ExamSeat.find({ institutionId, examId }).lean()) as unknown as Array<{ roomId: unknown; studentId: unknown; row: number; column: number }>;
+  const allSeats = (await ExamSeat.find({ institutionId, examId }).lean()) as unknown as Array<{ roomId: unknown; studentId: unknown; row: number; column: number }>;
+  if (!allSeats.length) return [];
+  // A student who has since left the exam (withdrawn, moved to another section) no longer appears on the plan.
+  const current = new Set((await examCandidates(institutionId, examId)).students.map((k) => String(k._id)));
+  const seats = allSeats.filter((s) => current.has(String(s.studentId)));
   if (!seats.length) return [];
   const [rooms, students] = await Promise.all([
     Room.find({ institutionId, _id: { $in: [...new Set(seats.map((s) => String(s.roomId)))] } }).lean() as unknown as Promise<RoomDoc[]>,
@@ -194,4 +198,18 @@ export async function getSeatingPlan(actor: Actor, examId: unknown): Promise<Sea
     roomId: String(r._id), name: r.name, rows: r.rows ?? 0, columns: r.columns ?? 0,
     seats: seats.filter((s) => String(s.roomId) === String(r._id)).map((s) => ({ row: s.row, column: s.column, name: fullName(who.get(String(s.studentId)) ?? { firstName: "—" }), roll: who.get(String(s.studentId))?.studentNumber ?? "", studentId: String(s.studentId) })).sort((a, b) => a.row - b.row || a.column - b.column),
   })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Where the plan and the candidate list disagree: seats of students who left the exam, and candidates without a seat. */
+export async function seatingGaps(actor: Actor, examId: unknown): Promise<{ stale: number; unseated: number }> {
+  if (!can(actor.role, "exams:any-section") || !isId(examId)) return { stale: 0, unseated: 0 };
+  const { institutionId } = actor;
+  const [seats, cands] = await Promise.all([
+    ExamSeat.find({ institutionId, examId }, "studentId").lean() as unknown as Promise<Array<{ studentId: unknown }>>,
+    examCandidates(institutionId, examId),
+  ]);
+  if (!seats.length) return { stale: 0, unseated: 0 };
+  const seated = new Set(seats.map((s) => String(s.studentId)));
+  const current = new Set(cands.students.map((k) => String(k._id)));
+  return { stale: seats.filter((s) => !current.has(String(s.studentId))).length, unseated: cands.students.filter((k) => !seated.has(String(k._id))).length };
 }

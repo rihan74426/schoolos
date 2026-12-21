@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-20.
 
 ## Verification state (be honest)
 
@@ -78,7 +78,7 @@ Last updated: 2026-12-14.
 ## Branches
 
 Delete merged remote branches on GitHub and require CI on `main` (owner task). Check the remote `main` before branching (`git ls-remote origin main`).
-All feature branches through #99 are merged into `main`. Always target `main` with a PR; a PR stacked on another branch is lost when its base merges first.
+All feature branches through #143 are merged into `main` (#144 open). Always target `main` with a PR; a PR stacked on another branch is lost when its base merges first.
 
 ## Known gaps
 
@@ -138,12 +138,15 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 1. Requested, in order: pick a real AI provider (user, decide later) and add its adapter in `server/ai/provider.ts`, then the Word-like paper editor with AI re-make of a question, then lifecycle and workflow polish.
 2. Pilot gate in parallel (user). Pilot Release 0.1 comes before new modules.
-3. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, cashbook, offline reading, OCR, hostel and Campus scope.
+3. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, cashbook, offline reading, OCR, hostel and per-campus staff, fees and attendance.
 
 ## Changelog
 
 - Navigation audit as tests (`tests/nav-audit.test.ts`, no database needed): every menu item has a page; no role sees a menu item whose page needs a permission that role lacks; every page has a guard; every label exists in en/bn/ar; no duplicate items; all 116 literal `/admin` links in code point at an existing route. Result at the time: all pass, nothing to fix. Branch `feat/nav-audit`.
 - Untranslated admin pages (English only, by count of hard-coded text, biggest first): syllabus, schedule, invoice detail, fees, students list and detail, exam detail, admissions, hifz student, goals, exams list, communications, fee plans, seating, promotion, papers, hifz, plans, mark sheets. Translate in batches by daily use: students, attendance, fees, admissions first.
+- Staff availability and workload on the Task Center (`StaffAvailability`, `setMyAvailability`, `listStaff` workload). Branch `feat/availability` off main. Status-table row for Task Center (in #146) should drop the gap "availability always not set"; remaining gap: no push, SMS or email notice.
+- Role preview shows the real dashboard view with sample data (`lib/kpis.ts` `buildKpis`, `components/admin/dashboard-view.tsx`). Branch `feat/preview-dashboard`. The status-table row for role preview (in #146) should then read: renders the real home view with sample data; gaps: only home and menu previewed.
+- `/roles` in Bangla (`roles/access-bn.js`, test that every label has Bangla). Branch `feat/roles-i18n`. Also lands the status-table reconciliation that #145 missed.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.
 - Year rollover (copy sections and teacher assignments into the new year; `server/rollover.ts`, core `rollover.js`). Branch `feat/rollover`; includes #140 and #141 (merge them first).
@@ -191,37 +194,23 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 - Offline attendance: cannot open the register with no signal (pages and rosters are deliberately not cached, a shared phone must not keep child names). Queued items stay in localStorage until sent, dismissed or 3 days old, including after sign-out (ids and statuses only). Not tested on a real phone with a flaky network; `OfflineSync` has no automated browser test.
 
 
-## Lifecycle roadmap update — 2026-12-17
+## Lifecycle status (replaces the 2026-12-17 plan, which was stale)
 
-Planned scope, not a claim that the new capabilities are implemented.
+State as of 2026-12-20. "Merged" = on `main`. CI on `main` was red from #137 on (five test-only bugs, fixed in #145); verify the latest `main` run before trusting any row. Nothing below has real-browser or real-service evidence.
 
-| Capability | Current source status | Next work |
+| Capability | State | Gaps |
 |---|---|---|
-| Lower-role view preview | Not found in current source tree | Build safe, read-only role preview with explicit hierarchy, persistent banner, no impersonation and no permission elevation. |
-| Rooms/classroom readiness | No room inventory or classroom readiness model found | Define room profile, capacity, facilities checklist, section linkage and timetable conflict rules. |
-| Exam seating plan | No room/seat allocation workflow found | Build session-based seat assignments, capacity/uniqueness/conflict checks, invigilators, accommodation controls and printable room plans. |
-| Admit cards | Existing PDF generator | Enhance from approved exam session data; add start time, venue/room/seat, unique identifier and controlled reissue. Current notes flag missing exam start times and PDF locale/visual review. |
-| Academic-year rollover | Partial foundations in academic year, enrollment and results | Add reviewed promotion/retention/transfer/graduation and safe next-year rollover. |
+| Role preview | Merged, partial: safe read-only page (navigation, sample tiles, quick actions, hidden features); actor stays the real user | Does not render the real lower-role dashboard; needs shared dashboard components with synthetic data |
+| Task Center | Merged: model, service, `/admin/tasks`, offers, My Tasks, Home tile | Staff availability is always "not set"; no push, SMS or email notice |
+| Anchored tour | Merged: spotlight, scroll, placement, reduced motion | Only navigation and Help; no workflow tours; no 360px, tablet, RTL or zoom evidence |
+| Rooms | Merged: inventory, checklist, home room per section | One home room for all periods; no period-specific rooms, room double-booking detection or change history |
+| Exams logistics | Merged: paper times, seating, invigilators, admit cards (room, seat, time, serial, reissue), Excel/CSV admit list | No visual seat map, no accommodations, no schedule version history; two candidate sources (enrolled roster and uploaded list) can disagree: pick one authority |
+| Academic-year lifecycle | Merged: promotion with review (#136), rollover of sections, teachers and timetable (#142, #143). Open: undo (#144) | Fees rollover, exception report, transfer as its own status |
+| Goals, yearly plans, departments, campuses, expansion plan | Merged (#137 to #140) | No notifications; campus-wise staff, fees and attendance not built |
+| Public roles page | Merged (#141); Bangla added (`?lang=bn` or the locale cookie, switch link on the page) | Bangla is machine-assisted, needs native review; no Arabic |
+| UX, localization | Shell and dashboard in en/bn/ar; newer pages (exams, goals, plans, departments, campuses, promotion) English only | Settings and many admin pages untranslated; full link and button audit; light, dark and RTL browser checks; native Bangla review |
+| Release gates | Not started | See "Pilot gate" |
 
-### Current implementation status clarification
+Process note: the release checklist says no new modules before the pilot gate. Several modules landed first. From here, prefer stability, documentation, UX finishing and the pilot gate over new modules.
 
-- **Task Center:** model, permissions, server service, /admin/tasks UI, leadership filters, staff offers and My Tasks exist. Remaining gaps: no delivery notification beyond the Home tile; staff availability is not collected, so the UI shows "Availability not set"; browser verification remains outstanding.
-- **Anchored tour:** target measurement, scrolling, dimmed spotlight and nearby popover placement exist in source. Remaining work: real-browser verification at 360px, desktop/tablet, RTL, zoom and missing/hidden targets; native Bangla/Arabic review.
-- **Shell/dashboard:** three-language shell/dashboard keys and parity tests, theme-aware color-scheme, improved muted-text contrast and parallel dashboard setup/KPI reads are recorded as implemented. Remaining localization gaps include settings, setup and other admin routes; native-language and browser verification remain open.
-- **Exam documents:** admit-card and exam-routine PDFs already exist. They do not allocate candidates to physical seats. Seating allocation and room inventory are new work; enhance the existing admit-card route rather than duplicating it.
-- **Role preview:** no view-as/role-preview route, component or server context was found in the reviewed main tree. New work; presentation-only, not impersonation.
-
-### Recommended sequence
-
-1. Finish pilot gate and current UX browser verification.
-2. Design/test role hierarchy and read-only role preview.
-3. Build room inventory and classroom readiness.
-4. Connect rooms to sections and timetable.
-5. Extend exam sessions with explicit start/end times and room allocation.
-6. Build seating plan and printable room/invigilator sheets.
-7. Enhance existing admit cards from approved schedule and seat-plan data.
-8. Complete marks/results and academic-year rollover.
-9. Close guardian communication and leadership exception dashboards.
-10. Measure performance and complete role/device/locale/accessibility matrix.
-
-Update this section after each feature with merged commit, CI result, browser evidence and known limitations.
+Update this table after each feature with the merged PR, the CI result and what browser evidence exists.

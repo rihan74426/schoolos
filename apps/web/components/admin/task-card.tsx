@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { acceptAction, cancelAction, completeAction, declineAction, inviteAction, releaseAction, startAction, withdrawAction } from "@/app/admin/tasks/actions";
+import { availabilityText } from "@/lib/availability";
 import type { StaffView, TaskView } from "@/server/tasks";
 import type { T } from "@/lib/t";
 
@@ -57,7 +58,7 @@ export function TaskCard({ task, staff, t, manage, me }: { task: TaskView; staff
           <label className="sr-only" htmlFor={`s-${task.id}`}>{t("taskInviteTo")}</label>
           <Select id={`s-${task.id}`} name="membershipId" required defaultValue="" className="w-56">
             <option value="" disabled>{t("taskInviteTo")}</option>
-            {staff.map((s) => <option key={s.membershipId} value={s.membershipId}>{s.name ?? t("taskProfilePending")} · {t(`role_${s.role}`)}</option>)}
+            {staff.map((s) => <option key={s.membershipId} value={s.membershipId}>{s.name ?? t("taskProfilePending")} · {t(`role_${s.role}`)} · {availabilityText(s.availability, t)} · {t("taskWorkload", { open: s.workload.open, offers: s.workload.offers })}</option>)}
           </Select>
         </ActionForm>
       ) : null}

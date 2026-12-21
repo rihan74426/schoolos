@@ -6,14 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { inspectRoomAction, retireRoomAction, updateRoomAction } from "@/app/admin/rooms/actions";
 import type { RoomView } from "@/server/rooms";
-import type { StaffView } from "@/server/tasks";
+import type { Caretaker } from "@/server/rooms";
 import type { T } from "@/lib/t";
 
 const tone = { NOT_CHECKED: "muted", READY: "ok", NEEDS_ATTENTION: "warn" } as const;
 const row = "flex flex-wrap items-center gap-2";
 const grid = "grid gap-3 sm:grid-cols-2 [&_label]:grid [&_label]:gap-1 [&_label]:text-sm [&_label]:font-medium";
 
-export function RoomFields({ t, staff, room }: { t: T; staff: StaffView[]; room?: RoomView }) {
+export function RoomFields({ t, staff, room }: { t: T; staff: Caretaker[]; room?: RoomView }) {
   return (
     <>
       <label>{t("roomName")}<Input name="name" required maxLength={60} defaultValue={room?.name} /></label>
@@ -39,7 +39,7 @@ export function RoomFields({ t, staff, room }: { t: T; staff: StaffView[]; room?
   );
 }
 
-export function RoomCard({ room, staff, t, write, lang }: { room: RoomView; staff: StaffView[]; t: T; write: boolean; lang: string }) {
+export function RoomCard({ room, staff, t, write, lang }: { room: RoomView; staff: Caretaker[]; t: T; write: boolean; lang: string }) {
   const caretaker = staff.find((s) => s.membershipId === room.caretakerMembershipId);
   const when = room.lastInspection ? new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(room.lastInspection.at)) : null;
   return (

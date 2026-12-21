@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AuditEvent, Membership, Staff, Task } from "@schoolos/db";
-import { acceptOffer, createTask, declineOffer, inviteStaff, listStaff, listTasks, moveTask, myTasks, releaseTask, withdrawOffer } from "@/server/tasks";
+import { AuditEvent, Membership, Staff, StaffAvailability, Task } from "@schoolos/db";
+import { acceptOffer, createTask, declineOffer, inviteStaff, listStaff, listTasks, moveTask, myTasks, releaseTask, setMyAvailability, getMyAvailability, withdrawOffer } from "@/server/tasks";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -17,9 +17,10 @@ beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
   await Task.syncIndexes();
+  await StaffAvailability.syncIndexes();
 });
 beforeEach(async () => {
-  await Promise.all([Task, AuditEvent, Membership, Staff].map((m) => m.collection.deleteMany({})));
+  await Promise.all([Task, AuditEvent, Membership, Staff, StaffAvailability].map((m) => m.collection.deleteMany({})));
   for (const a of [owner, ann, bob, guardian]) await Membership.collection.insertOne({ _id: a.membershipId, institutionId: school, clerkUserId: String(a.membershipId), role: a.role, active: true });
   await Membership.collection.insertOne({ _id: foreignOwner.membershipId, institutionId: other, clerkUserId: "f", role: "OWNER", active: true });
 });
@@ -48,11 +49,11 @@ describe("create and read", () => {
     expect((await listTasks(owner, "awaiting")).length).toBe(1);
     expect((await listTasks(owner, "unassigned")).length).toBe(0);
   });
-  it("lists staff from this school only, availability not set", async () => {
+  it("lists staff from this school only, availability not set until declared", async () => {
     await Staff.collection.insertOne({ institutionId: school, membershipId: ann.membershipId, fullName: "Ann", phone: "+8801700000000" });
     const staff = await listStaff(owner);
     expect(staff.map((s) => s.membershipId).sort()).toEqual([owner.membershipId, ann.membershipId, bob.membershipId].map(String).sort());
-    expect(staff.every((s) => s.availability === null)).toBe(true);
+    expect(staff.every((s) => s.availability.state === "NOT_SET" && s.workload.open === 0)).toBe(true);
     expect(staff.find((s) => s.membershipId === String(ann.membershipId))?.name).toBe("Ann");
     expect(await listStaff(ann)).toEqual([]);
   });
@@ -178,5 +179,34 @@ describe("follow-up counts", () => {
     expect(await followUpCounts(foreignOwner)).toEqual({ unassigned: 0, unanswered: 0, overdue: 0 });
     expect(await myDueCount(bob)).toBe(1);
     expect(await myDueCount(ann)).toBe(0);
+  });
+
+  it("each person declares their own availability; leaders see it with workload", async () => {
+    expect((await setMyAvailability(ann, { state: "AWAY", until: "2099-01-05", note: "Hajj" })).ok).toBe(true);
+    expect(await getMyAvailability(ann)).toEqual({ state: "AWAY", until: "2099-01-05", note: "Hajj" });
+    const id = await make();
+    await inviteStaff(owner, id, bob.membershipId);
+    const staff = await listStaff(owner);
+    expect(staff.find((s) => s.membershipId === String(ann.membershipId))?.availability.state).toBe("AWAY");
+    expect(staff.find((s) => s.membershipId === String(bob.membershipId))?.workload).toEqual({ open: 0, offers: 1 });
+    await acceptOffer(bob, id);
+    expect((await listStaff(owner)).find((s) => s.membershipId === String(bob.membershipId))?.workload).toEqual({ open: 1, offers: 0 });
+    expect(await AuditEvent.countDocuments({ institutionId: school, action: "STAFF_AVAILABILITY_SET" })).toBe(1);
+  });
+  it("away needs a date, past dates and non-staff are refused, an expired row counts as available", async () => {
+    expect((await setMyAvailability(ann, { state: "AWAY" })).ok).toBe(false);
+    expect((await setMyAvailability(ann, { state: "LIMITED", until: "2020-01-01" })).ok).toBe(false);
+    expect((await setMyAvailability(ann, { state: "LIMITED", until: "2099-02-30" })).ok).toBe(false);
+    expect((await setMyAvailability(guardian, { state: "AVAILABLE" })).ok).toBe(false);
+    expect(await StaffAvailability.countDocuments({ institutionId: school })).toBe(0);
+    await StaffAvailability.collection.insertOne({ institutionId: school, membershipId: bob.membershipId, state: "AWAY", until: "2020-01-01" });
+    expect((await getMyAvailability(bob)).state).toBe("AVAILABLE");
+  });
+  it("saving twice keeps one row, and another school never sees it", async () => {
+    await setMyAvailability(ann, { state: "LIMITED", until: "2099-01-05" });
+    await setMyAvailability(ann, { state: "AVAILABLE" });
+    expect(await StaffAvailability.countDocuments({ institutionId: school, membershipId: ann.membershipId })).toBe(1);
+    expect((await getMyAvailability(ann)).until).toBeNull();
+    expect((await listStaff(foreignOwner)).map((s) => s.membershipId)).toEqual([String(foreignOwner.membershipId)]);
   });
 });

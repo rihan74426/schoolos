@@ -3,20 +3,12 @@ import { AREAS, buildNav, type NavGroup } from "@/lib/admin-nav";
 import { quickActions } from "@/lib/home";
 import type { T } from "@/lib/t";
 
-/** Home tiles by the permission that unlocks them. Mirrors getKpis; sample values only. */
-const TILES: Array<{ permission: string; labelKey: string; sample: string }> = [
-  { permission: "attendance:submit", labelKey: "kpiAttendance", sample: "2" },
-  { permission: "admissions:write", labelKey: "kpiApplications", sample: "3" },
-  { permission: "fees:read", labelKey: "kpiOverdue", sample: "5" },
-  { permission: "exams:approve", labelKey: "kpiApprovals", sample: "1" },
-  { permission: "notices:send", labelKey: "kpiSms", sample: "0" },
-  { permission: "tasks:work", labelKey: "kpiTaskOffers", sample: "1" },
-];
+import { SAMPLE_KPI_DATA, buildKpis, type Kpi } from "@/lib/kpis";
 
-export type PreviewModel = { nav: NavGroup[]; hidden: string[]; actions: Array<{ href: string; label: string }>; tiles: Array<{ label: string; sample: string }> };
+export type PreviewModel = { nav: NavGroup[]; hidden: string[]; actions: Array<{ href: string; label: string }>; kpis: Kpi[] };
 
 /**
- * What a role's workspace looks like, built from the permission matrix alone: no school records are read, so there is
+ * What a role's workspace looks like, built from the permission matrix alone: no school records are read (the home tiles use made-up numbers from `SAMPLE_KPI_DATA`), so there is
  * nothing private to leak and nothing to change. `hidden` lists menu items the viewer has but this role lacks.
  */
 export function previewModel(viewerRole: string, targetRole: string, t: T): PreviewModel {
@@ -30,6 +22,6 @@ export function previewModel(viewerRole: string, targetRole: string, t: T): Prev
     nav,
     hidden,
     actions: quickActions((p) => can(targetRole, p), 4, t),
-    tiles: TILES.filter((x) => can(targetRole, x.permission)).map((x) => ({ label: t(x.labelKey), sample: x.sample })),
+    kpis: buildKpis(targetRole, SAMPLE_KPI_DATA, t),
   };
 }

@@ -1,4 +1,4 @@
-import type { Kpi } from "@/server/dashboard";
+import type { Kpi } from "@/lib/kpis";
 import { tEn, type T } from "@/lib/t";
 
 /** Things to do, ordered by how often a school office needs them. Each shows only if the role may use the page. */

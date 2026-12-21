@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Role preview shows the real dashboard view with sample data (`lib/kpis.ts` `buildKpis`, `components/admin/dashboard-view.tsx`). Branch `feat/preview-dashboard`. The status-table row for role preview (in #146) should then read: renders the real home view with sample data; gaps: only home and menu previewed.
 - `/roles` in Bangla (`roles/access-bn.js`, test that every label has Bangla). Branch `feat/roles-i18n`. Also lands the status-table reconciliation that #145 missed.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.

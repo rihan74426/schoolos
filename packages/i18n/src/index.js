@@ -378,6 +378,7 @@ const en = {
   kpiBoardNone: "Nothing on the board",
   departments: "Departments",
   campuses: "Campuses",
+  previewHome: "Home page as this role sees it",
 };
 
 const bn = {
@@ -761,6 +762,7 @@ const bn = {
   kpiBoardNone: "বোর্ডে কিছু নেই",
   departments: "বিভাগ",
   campuses: "ক্যাম্পাস",
+  previewHome: "এই পদের চোখে হোম পাতা",
 };
 
 const ar = {
@@ -1143,6 +1145,7 @@ const ar = {
   kpiBoardNone: "لا شيء على اللوحة",
   departments: "الأقسام",
   campuses: "الفروع",
+  previewHome: "الصفحة الرئيسية كما يراها هذا الدور",
 };
 
 export const locales = { en, bn, ar };

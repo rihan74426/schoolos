@@ -228,4 +228,8 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - All checks run before any write: each promoted or retained student must still have an ACTIVE new-year enrollment in the recorded section, and no attendance may exist for them in that section from the new year's start. Writes then use guarded filters (status and section), and a changed row aborts with "MOVED".
 - On standalone MongoDB there is no transaction, so a MOVED abort mid-way can leave part of a section restored; the message tells the user to reload and check.
 
+## Role preview and home tiles
+
+- Home tiles are built by the pure `buildKpis(role, data, t)` in `apps/web/lib/kpis.ts`. The real dashboard fetches numbers only for tiles the role may open and passes them in; the preview passes `SAMPLE_KPI_DATA`. A new tile is added in `buildKpis` (and `getKpis` for its query), never in a page.
+- The preview must stay read-only: it reads no school records, has no forms, and its sample home page sits in an `inert` box so no link or button inside can be used. Sample numbers must never be built from real ids or counts.
 - Every English label, area, role summary and limit in `roles/access.js` also needs Bangla in `roles/access-bn.js`; the core test fails otherwise. Bangla wording is machine-assisted until a native speaker reviews it.

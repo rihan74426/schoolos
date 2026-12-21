@@ -66,7 +66,8 @@ describe("student lifecycle through exam documents", () => {
 
   it("a new enrolment is a candidate with no seat until the plan is made again", async () => {
     const r = await createStudent({ studentNumber: "5", firstName: "S5" }, secA, admin);
-    expect(r.ok).toBe(true);
+    if (!r.ok) throw new Error(r.error);
+    id["5"] = r.id;
     expect(await candidates()).toEqual(["1", "2", "3", "5"]);
     expect(await cards()).toBe(4);
     expect(await seated()).toEqual(["1", "2", "3"]);

@@ -6,6 +6,7 @@ const schema = new mongoose.Schema({
   firstName: { type: String, required: true, trim: true },
   lastName: { type: String, trim: true, default: '' },
   dateOfBirth: Date,
+  gender: { type: String, enum: ['MALE', 'FEMALE'] }, // optional; used for separate boys/girls exam rooms
   membershipId: { type: mongoose.Schema.Types.ObjectId, ref: 'Membership' }, // STUDENT-role login, if any
   // Denormalized CURRENT section; Enrollment is the source of truth. Update both in one transaction.
   sectionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Section' },

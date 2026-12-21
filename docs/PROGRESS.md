@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Seating: boys-only / girls-only / open rooms per plan (`Student.gender`, optional, set on the add and edit student forms; not yet in CSV import), and a "new room" form on the seating page (rows x columns = seats, optional smaller limit). Restricted rooms fill first from their own group; students with no gender go to open rooms; the plan is refused with counts if a group does not fit. Bengali only. DB tests unverified locally. Not done: gender in CSV import and admission, drag-and-drop.
 - Exam seating: visual seat grid per room (print-friendly, board at the front) and exam accommodations (`ExamAccommodation`: FRONT_ROW, EXTRA_TIME, SCRIBE, NEAR_DOOR). FRONT_ROW candidates are seated first (row 1 of the first room); a manual move or small room that breaks it is flagged. Audited (`EXAM_ACCOMMODATION_SET/REMOVED`). New text Bengali only. DB tests (`tests/seating.test.ts`) unverified locally, CI verifies. Not done: accommodation on admit cards, extra-time on timetable, drag-and-drop moves.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.

@@ -40,6 +40,7 @@ export async function createStudentAction(_: FormState, fd: FormData) {
           firstName: text(fd, "firstName"),
           lastName: text(fd, "lastName"),
           dateOfBirth: text(fd, "dateOfBirth"),
+          gender: text(fd, "gender"),
           guardian: guardianFrom(fd),
         },
         text(fd, "sectionId") || undefined,
@@ -59,7 +60,7 @@ export async function addGuardianAction(_: FormState, fd: FormData) {
 
 export async function updateStudentAction(_: FormState, fd: FormData) {
   return run(
-    (actor) => updateStudent({ studentId: text(fd, "studentId"), firstName: text(fd, "firstName"), lastName: text(fd, "lastName"), dateOfBirth: text(fd, "dateOfBirth") }, actor),
+    (actor) => updateStudent({ studentId: text(fd, "studentId"), firstName: text(fd, "firstName"), lastName: text(fd, "lastName"), dateOfBirth: text(fd, "dateOfBirth"), gender: text(fd, "gender") }, actor),
     "Student updated",
   );
 }

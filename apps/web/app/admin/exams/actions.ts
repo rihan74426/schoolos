@@ -8,6 +8,7 @@ import {
 } from "@/server/exams";
 import { assignInvigilator, removeInvigilator } from "@/server/invigilation";
 import { clearSeatingPlan, generateSeatingPlan, moveCandidate, removeAccommodation, setAccommodation } from "@/server/seating";
+import { createRoom } from "@/server/rooms";
 import { decideCorrection, publishExam, requestCorrection } from "@/server/results";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -103,7 +104,9 @@ export async function decideCorrectionAction(_: FormState, fd: FormData) {
 
 export async function generateSeatingAction(_: FormState, fd: FormData) {
   return guard("exams:write", async (actor) => {
-    const res = await generateSeatingPlan(actor, text(fd, "examId"), fd.getAll("roomIds").map(String), fd.get("separateSections") === "on");
+    const roomIds = fd.getAll("roomIds").map(String);
+    const audience = Object.fromEntries(roomIds.map((id) => [id, text(fd, `audience_${id}`)]));
+    const res = await generateSeatingPlan(actor, text(fd, "examId"), roomIds, fd.get("separateSections") === "on", audience);
     return res.ok ? { ok: true as const, message: `Seated ${res.seated} candidate(s).` } : res;
   }, "Seating plan saved");
 }
@@ -118,6 +121,15 @@ export async function setAccommodationAction(_: FormState, fd: FormData) {
 
 export async function removeAccommodationAction(_: FormState, fd: FormData) {
   return guard("exams:write", (actor) => removeAccommodation(actor, text(fd, "examId"), text(fd, "accommodationId")), "মুছে ফেলা হয়েছে");
+}
+
+/** Add a room from the seating page. Seats = rows x columns unless a smaller capacity is given. */
+export async function createSeatingRoomAction(_: FormState, fd: FormData) {
+  return guard("rooms:write", (actor) => {
+    const rows = Number(text(fd, "rows")), columns = Number(text(fd, "columns"));
+    const capacity = text(fd, "capacity") || (rows > 0 && columns > 0 ? String(rows * columns) : "");
+    return createRoom(actor, { name: text(fd, "name"), number: "", building: text(fd, "building"), floor: "", capacity, rows: text(fd, "rows"), columns: text(fd, "columns"), facilities: [], caretakerMembershipId: "" });
+  }, "কক্ষ যোগ হয়েছে");
 }
 
 export async function clearSeatingAction(_: FormState, fd: FormData) {

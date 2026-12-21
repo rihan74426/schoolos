@@ -228,6 +228,9 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - All checks run before any write: each promoted or retained student must still have an ACTIVE new-year enrollment in the recorded section, and no attendance may exist for them in that section from the new year's start. Writes then use guarded filters (status and section), and a changed row aborts with "MOVED".
 - On standalone MongoDB there is no transaction, so a MOVED abort mid-way can leave part of a section restored; the message tells the user to reload and check.
 
+## Navigation
+
+- `AREAS` in `lib/admin-nav.ts` is the one menu. `tests/nav-audit.test.ts` fails if an item has no page, if a role sees an item whose page would refuse it (page `requirePermission` stricter than the item's permission), if a page has no guard, if a label is missing in a language, or if any literal `/admin/...` link in code points nowhere. Adding a page: add the menu item, the label in all three languages, and the page's `requirePermission` matching the item.
 ## Staff availability
 
 - Declared by the person, never inferred from being signed in. Each person sets only their own (`tasks:work`); one row per membership, upserted, audited with before and after (`STAFF_AVAILABILITY_SET`).

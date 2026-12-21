@@ -142,6 +142,8 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Navigation audit as tests (`tests/nav-audit.test.ts`, no database needed): every menu item has a page; no role sees a menu item whose page needs a permission that role lacks; every page has a guard; every label exists in en/bn/ar; no duplicate items; all 116 literal `/admin` links in code point at an existing route. Result at the time: all pass, nothing to fix. Branch `feat/nav-audit`.
+- Untranslated admin pages (English only, by count of hard-coded text, biggest first): syllabus, schedule, invoice detail, fees, students list and detail, exam detail, admissions, hifz student, goals, exams list, communications, fee plans, seating, promotion, papers, hifz, plans, mark sheets. Translate in batches by daily use: students, attendance, fees, admissions first.
 - Staff availability and workload on the Task Center (`StaffAvailability`, `setMyAvailability`, `listStaff` workload). Branch `feat/availability` off main. Status-table row for Task Center (in #146) should drop the gap "availability always not set"; remaining gap: no push, SMS or email notice.
 - Role preview shows the real dashboard view with sample data (`lib/kpis.ts` `buildKpis`, `components/admin/dashboard-view.tsx`). Branch `feat/preview-dashboard`. The status-table row for role preview (in #146) should then read: renders the real home view with sample data; gaps: only home and menu previewed.
 - `/roles` in Bangla (`roles/access-bn.js`, test that every label has Bangla). Branch `feat/roles-i18n`. Also lands the status-table reconciliation that #145 missed.

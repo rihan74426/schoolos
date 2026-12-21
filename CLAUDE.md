@@ -31,7 +31,7 @@ Commands: `pnpm install`; `pnpm --filter @schoolos/core test|typecheck`; `pnpm -
 ## Tenancy and auth (critical)
 
 - Every tenant model uses `tenantPlugin`. **Every** read/update/delete filter includes one `institutionId` (ObjectId or string); operator objects (`$in`, `$ne`) as scope are rejected. `Institution` is the root. `Membership` allows only the narrow Clerk lookup (`clerkUserId` + `active:true`).
-- `bulkWrite` bypasses the plugin: put `institutionId` in every filter and test it. Always `findOne({ _id, institutionId })`, never `findById` on tenant data. Mongo has no foreign keys: verify every related id (section, student, subject) belongs to the same institution.
+- `bulkWrite` bypasses the plugin: always call `tenantBulkWrite(Model, institutionId, ops, opts)` from `@schoolos/db` (it rejects any operation without that one institution); a test fails on a raw `.bulkWrite(`. Always `findOne({ _id, institutionId })`, never `findById` on tenant data. Mongo has no foreign keys: verify every related id (section, student, subject) belongs to the same institution.
 - Never trust a client-supplied institution. Resolve memberships from the Clerk identity and validate the HttpOnly `active-school` cookie (`resolveActiveMembership`).
 - Validate ids with `mongoose.isObjectIdOrHexString`, never `isValidObjectId`. Never `populate()` on tenant models; fetch with a scoped query and join in code.
 - Guardians reach a child only through `ownChild` (own-child gate). Unauthorized or out-of-scope records return not-found.

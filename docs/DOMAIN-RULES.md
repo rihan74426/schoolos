@@ -252,3 +252,7 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - Home tiles are built by the pure `buildKpis(role, data, t)` in `apps/web/lib/kpis.ts`. The real dashboard fetches numbers only for tiles the role may open and passes them in; the preview passes `SAMPLE_KPI_DATA`. A new tile is added in `buildKpis` (and `getKpis` for its query), never in a page.
 - The preview must stay read-only: it reads no school records, has no forms, and its sample home page sits in an `inert` box so no link or button inside can be used. Sample numbers must never be built from real ids or counts.
 - Every English label, area, role summary and limit in `roles/access.js` also needs Bangla in `roles/access-bn.js`; the core test fails otherwise. Bangla wording is machine-assisted until a native speaker reviews it.
+
+## Bulk writes
+
+- All multi-row writes use `tenantBulkWrite`. Supported: insertOne, updateOne/Many (operator updates only), replaceOne, deleteOne/Many. Every filter, inserted document and replacement carries the single institution (ObjectId or 24-hex string, never an operator); `$set`/`$setOnInsert`/`$unset` may not change `institutionId`.

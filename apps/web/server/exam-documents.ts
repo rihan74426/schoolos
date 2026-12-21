@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { isObjectIdOrHexString } from "mongoose";
 import { can } from "@schoolos/core";
-import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamSeat, GradeLevel, Institution, Room, Section, Student, Subject } from "@schoolos/db";
+import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamSeat, GradeLevel, Institution, Room, Section, Student, Subject, tenantBulkWrite } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { visibleSectionIds } from "./results";
 import { resolveLogo } from "./logo";
@@ -51,7 +51,7 @@ async function issueDetails(institutionId: unknown, examId: string, studentIds: 
     ExamSeat.find({ institutionId, examId, studentId: { $in: studentIds } }).lean() as unknown as Promise<Array<{ studentId: unknown; roomId: unknown; row: number; column: number }>>,
     Room.find({ institutionId }, "name").lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
   ]);
-  await AdmitCardIssue.bulkWrite(studentIds.map((id) => ({
+  await tenantBulkWrite(AdmitCardIssue, institutionId, studentIds.map((id) => ({
     updateOne: {
       filter: { institutionId, examId, studentId: id },
       update: { $setOnInsert: { serial: admitSerial(institutionId, examId, id), firstIssuedAt: now }, $set: { lastIssuedAt: now }, $inc: { issueCount: 1 } },

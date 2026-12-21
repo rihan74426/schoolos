@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
 import { can, goalInputSchema, monthsOfYear, planAssignable, planGaps, planInputSchema, planProgress, titleKey, yearGoalSchema } from "@schoolos/core";
 import { ROLE_RANK } from "@schoolos/core";
-import { AcademicYear, AuditEvent, Goal, Membership, MonthPlan, Staff, YearGoal, withOptionalTransaction } from "@schoolos/db";
+import { AcademicYear, AuditEvent, Goal, Membership, MonthPlan, Staff, YearGoal, withOptionalTransaction, tenantBulkWrite } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { todayInDhaka } from "./dates";
 
@@ -134,7 +134,7 @@ export async function assignPlanGoal(actor: Actor, planId: unknown, input: unkno
   const key = titleKey(g.title);
   const created = await withOptionalTransaction(async (txn: ClientSession | null) => {
     const opts = txn ? { session: txn } : {};
-    const res = await Goal.bulkWrite(found.map((m) => ({
+    const res = await tenantBulkWrite(Goal, institutionId, found.map((m) => ({
       updateOne: {
         filter: { institutionId, membershipId: m._id, period: "MONTH", periodKey: plan.month, titleKey: key },
         update: { $setOnInsert: { title: g.title, plannedDay: g.plannedDay, source: "ASSIGNED", createdByMembershipId: actor.membershipId, status: "OPEN", note: "", planId: plan._id } },

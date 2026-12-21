@@ -43,6 +43,7 @@ export { undoPromotionSchema } from './promotion/promotion.js';
 export { planRollover, rolloverInputSchema } from './promotion/rollover.js';
 export { PROMOTION_DECISIONS, suggestDecision, promotionInputSchema, checkDecisions } from './promotion/promotion.js';
 export { YEAR_GOAL_STATUSES, PLAN_STATUSES, yearGoalSchema, planInputSchema, monthsOfYear, planProgress, planGaps, planAssignable } from './plans/plans.js';
+export { AREA_BN, ACTION_BN, ROLE_BN } from './roles/access-bn.js';
 export { ACCESS_AREAS, ROLE_INFO, uncoveredPermissions, staleLabels, roleAccess, accessGrid } from './roles/access.js';
 export { campusInputSchema, MILESTONE_KINDS, MILESTONE_STATUSES, milestoneInputSchema, milestoneStatusSchema, sectionCampusSchema, milestoneOverdue, expansionProgress, groupByCampus } from './campuses/campuses.js';
 export { departmentGoalSchema, progressUpdateSchema, goalPercent, goalRemaining, departmentProgress, groupByDepartment } from './departments/departments.js';

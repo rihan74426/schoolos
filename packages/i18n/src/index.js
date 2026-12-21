@@ -390,6 +390,7 @@ const en = {
   taskAvail_AWAY: "Away",
   taskAvailUntil: "until {date}",
   taskWorkload: "{open} open · {offers} offers",
+  previewHome: "Home page as this role sees it",
 };
 
 const bn = {
@@ -785,6 +786,7 @@ const bn = {
   taskAvail_AWAY: "অনুপস্থিত",
   taskAvailUntil: "{date} পর্যন্ত",
   taskWorkload: "{open}টি চলমান · {offers}টি প্রস্তাব",
+  previewHome: "এই পদের চোখে হোম পাতা",
 };
 
 const ar = {
@@ -1179,6 +1181,7 @@ const ar = {
   taskAvail_AWAY: "غائب",
   taskAvailUntil: "حتى {date}",
   taskWorkload: "{open} مفتوحة · {offers} عروض",
+  previewHome: "الصفحة الرئيسية كما يراها هذا الدور",
 };
 
 export const locales = { en, bn, ar };

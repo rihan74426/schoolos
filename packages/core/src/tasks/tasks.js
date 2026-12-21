@@ -25,3 +25,21 @@ export const taskReasonSchema = text(200).optional().default('');
 export function isOverdue(task, today) {
   return Boolean(task.dueDay) && task.dueDay < today && !['COMPLETED', 'CANCELLED'].includes(task.status);
 }
+
+export const AVAILABILITY_STATES = ['AVAILABLE', 'LIMITED', 'AWAY'];
+
+export const availabilityInputSchema = z.object({
+  state: z.enum(AVAILABILITY_STATES),
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date').or(z.literal('')).optional().default(''),
+  note: z.string().trim().max(120).optional().default(''),
+}).refine((v) => v.state !== 'AWAY' || v.until !== '', { message: 'Say until when you are away', path: ['until'] });
+
+/**
+ * What to show for a person. A saved row whose `until` day has passed counts as available again, so a forgotten
+ * "away" cannot block someone for ever. No row means the person has not said: NOT_SET, never "available".
+ */
+export function effectiveAvailability(row, today) {
+  if (!row) return { state: 'NOT_SET', until: null, note: '' };
+  if (row.until && row.until < today) return { state: 'AVAILABLE', until: null, note: '' };
+  return { state: row.state, until: row.until || null, note: row.note || '' };
+}

@@ -1,5 +1,5 @@
 // Pure: finds room problems from plain lists. No database, so every rule is easy to test.
-// A section's home room is used for all of its periods. Joint classes (several sections taught together) may share a room.
+// A period uses its own room when it has one, else its section's home room. Joint classes (several sections taught together) may share a room.
 export function roomChecks({ rooms, sections, slots }) {
   const roomById = new Map(rooms.map((r) => [r.id, r]));
   const sectionById = new Map(sections.map((s) => [s.id, s]));
@@ -12,9 +12,10 @@ export function roomChecks({ rooms, sections, slots }) {
   const cells = new Map();
   for (const slot of slots) {
     const section = sectionById.get(slot.sectionId);
-    if (!section?.homeRoomId || !roomById.has(section.homeRoomId)) continue;
-    const key = `${section.homeRoomId}|${slot.weekday}|${slot.period}`;
-    const cell = cells.get(key) ?? { roomId: section.homeRoomId, weekday: slot.weekday, period: slot.period, sectionIds: new Set(), allJoint: true };
+    const roomId = slot.roomId ?? section?.homeRoomId;
+    if (!section || !roomId || !roomById.has(roomId)) continue;
+    const key = `${roomId}|${slot.weekday}|${slot.period}`;
+    const cell = cells.get(key) ?? { roomId, weekday: slot.weekday, period: slot.period, sectionIds: new Set(), allJoint: true };
     cell.sectionIds.add(section.id);
     if (!slot.joint) cell.allJoint = false;
     cells.set(key, cell);

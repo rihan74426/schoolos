@@ -43,6 +43,7 @@ export { AiDraft } from './AiDraft.js';
 export { AiUsage } from './AiUsage.js';
 export { UserTour } from './UserTour.js';
 export { Task } from './Task.js';
+export { StaffAvailability } from './StaffAvailability.js';
 export { Room } from './Room.js';
 export { RoomInspection } from './RoomInspection.js';
 export { ExamAccommodation } from './ExamAccommodation.js';

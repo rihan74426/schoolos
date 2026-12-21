@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { schoolWeekdays, slotGrid, timetableSlotInputSchema } from './timetable.js';
+import { effectiveRoomId, roomClashes, schoolWeekdays, slotGrid, timetableSlotInputSchema } from './timetable.js';
 
 const hex = 'a'.repeat(24);
 const base = { sectionId: hex, weekday: 1, period: 2, subjectId: hex };
@@ -26,5 +26,25 @@ describe('timetable rules', () => {
   it('accepts a joint flag', () => {
     expect(timetableSlotInputSchema.safeParse({ ...base, teacherMembershipId: hex, joint: true }).success).toBe(true);
     expect(timetableSlotInputSchema.safeParse({ ...base, joint: 'yes' }).success).toBe(false);
+  });
+});
+
+describe('room clashes', () => {
+  const home = new Map([['s1', 'r1'], ['s2', 'r1']]);
+  const slot = (sectionId, over = {}) => ({ sectionId, weekday: 1, period: 2, subjectId: 'm', ...over });
+  it('finds two sections in one room at the same time, own room or home room', () => {
+    expect(roomClashes([slot('s1'), slot('s2')], home)).toEqual([{ roomId: 'r1', weekday: 1, period: 2, sectionIds: ['s1', 's2'] }]);
+    expect(roomClashes([slot('s1'), slot('s2', { roomId: 'r9' })], home)).toEqual([]);
+    expect(roomClashes([slot('s1', { roomId: 'r9' }), slot('s2', { roomId: 'r9' })], home)).toHaveLength(1);
+  });
+  it('allows joint classes and other periods; ignores periods with no room', () => {
+    expect(roomClashes([slot('s1', { joint: true }), slot('s2', { joint: true })], home)).toEqual([]);
+    expect(roomClashes([slot('s1'), slot('s2', { period: 3 })], home)).toEqual([]);
+    expect(roomClashes([slot('s1'), slot('s2')], new Map())).toEqual([]);
+  });
+  it('effective room prefers the period room', () => {
+    expect(effectiveRoomId({ sectionId: 's1', roomId: 'r5' }, home)).toBe('r5');
+    expect(effectiveRoomId({ sectionId: 's1' }, home)).toBe('r1');
+    expect(effectiveRoomId({ sectionId: 'zz' }, home)).toBeNull();
   });
 });

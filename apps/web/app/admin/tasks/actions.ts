@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { locales } from "@schoolos/i18n";
 import { authFailure, requirePermission } from "@/server/auth";
-import { acceptOffer, createTask, declineOffer, inviteStaff, moveTask, releaseTask, withdrawOffer } from "@/server/tasks";
+import { acceptOffer, createTask, declineOffer, inviteStaff, moveTask, releaseTask, setMyAvailability, withdrawOffer } from "@/server/tasks";
 import { makeT } from "@/lib/t";
 import { pickLocale } from "@/lib/locale-pick";
 
@@ -56,4 +56,8 @@ export async function startAction(_: FormState, fd: FormData): Promise<FormState
 }
 export async function completeAction(_: FormState, fd: FormData): Promise<FormState> {
   return run("tasks:work", "taskDone", (a) => moveTask(a, text(fd, "taskId"), "COMPLETE"));
+}
+
+export async function availabilityAction(_: FormState, fd: FormData): Promise<FormState> {
+  return run("tasks:work", "taskAvailSaved", (a) => setMyAvailability(a, { state: text(fd, "state"), until: text(fd, "until"), note: text(fd, "note") }));
 }

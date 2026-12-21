@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { canPreview } from "@schoolos/core";
 import { connectDb } from "@schoolos/db";
 import { locales } from "@schoolos/i18n";
+import { DashboardView } from "@/components/admin/dashboard-view";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { previewModel } from "@/lib/preview";
@@ -47,22 +48,12 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
           ))}
         </div>
       </section>
-      <section aria-labelledby="pv-tiles" className="mb-6">
-        <h2 id="pv-tiles" className="m-0 mb-3 text-lg font-semibold text-fg">{t("previewTiles")}</h2>
-        <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4">
-          {m.tiles.map((x) => (
-            <div key={x.label} className="grid min-h-24 content-between gap-1 rounded-card border border-line bg-surface p-4 shadow-card">
-              <span className="text-xs font-semibold text-fg-muted">{x.label}</span>
-              <span className="text-2xl font-bold text-fg">{x.sample} <Badge tone="muted">{t("previewSample")}</Badge></span>
-            </div>
-          ))}
+      <section aria-labelledby="pv-home" className="mb-6">
+        <h2 id="pv-home" className="m-0 mb-3 text-lg font-semibold text-fg">{t("previewHome")}</h2>
+        {/* inert: nothing inside can be focused, clicked or followed, so the sample home page cannot open a real page. */}
+        <div inert className="rounded-card border border-dashed border-line-strong p-4">
+          <DashboardView t={t} kpis={m.kpis} actions={m.actions} progress={null} />
         </div>
-      </section>
-      <section aria-labelledby="pv-actions" className="mb-6">
-        <h2 id="pv-actions" className="m-0 mb-3 text-lg font-semibold text-fg">{t("previewActions")}</h2>
-        {m.actions.length ? (
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">{m.actions.map((a) => <li key={a.href}><span className="inline-flex min-h-tap items-center rounded-[10px] border border-line-strong bg-surface px-4 text-sm font-semibold text-fg">{a.label}</span></li>)}</ul>
-        ) : <p className="m-0 text-sm text-fg-muted">{t("previewNoActions")}</p>}
       </section>
       {m.hidden.length ? (
         <section aria-labelledby="pv-hidden" className="mb-6">

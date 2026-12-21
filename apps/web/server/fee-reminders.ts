@@ -1,6 +1,6 @@
 import "server-only";
 import { DEFAULT_FEE_REMINDER_TEMPLATES, formatMinor, institutionPolicySchema, invoiceSummary, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
-import { AuditEvent, Guardian, Institution, Invoice, MessagingChannel, NotificationJob, Student } from "@schoolos/db";
+import { AuditEvent, Guardian, Institution, Invoice, MessagingChannel, NotificationJob, Student, tenantBulkWrite } from "@schoolos/db";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
 import { rotate } from "./rotate";
@@ -73,7 +73,7 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
     const last = invoices[invoices.length - 1]._id;
     const more = invoices.length === BATCH;
     if (!ops.length) return { queued: 0, last, more };
-    const res = await NotificationJob.bulkWrite(ops, { ordered: false });
+    const res = await tenantBulkWrite(NotificationJob, institutionId, ops, { ordered: false });
     if (res.upsertedCount) {
       await AuditEvent.create({ institutionId, action: "FEE_REMINDERS_QUEUED", entityType: "Invoice", entityId: today, metadata: { date: today, daysBefore: cfg.daysBefore, queued: res.upsertedCount } });
     }

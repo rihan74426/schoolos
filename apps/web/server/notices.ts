@@ -1,7 +1,7 @@
 import "server-only";
 import type { ClientSession } from "mongoose";
 import { can, institutionPolicySchema, NOTICE_SMS_DEFAULT, NOTICE_SMS_MAX_SEGMENTS, noticeInputSchema, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
-import { AcademicYear, AuditEvent, GradeLevel, Guardian, Institution, MessagingChannel, Notice, NotificationJob, Section, Student, withOptionalTransaction } from "@schoolos/db";
+import { AcademicYear, AuditEvent, GradeLevel, Guardian, Institution, MessagingChannel, Notice, NotificationJob, Section, Student, withOptionalTransaction, tenantBulkWrite } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { getInstitutionPolicy } from "./policy";
 
@@ -123,8 +123,8 @@ export async function sendNotice(input: unknown, actor: Actor): Promise<Fail | {
       );
       createdId = notice._id;
       if (recipients.length) {
-        await NotificationJob.bulkWrite(
-          recipients.map(({ to, guardianId }) => {
+        await tenantBulkWrite(
+          NotificationJob, institutionId, recipients.map(({ to, guardianId }) => {
             const key = `notice:${notice._id}:${guardianId}`;
             return {
               updateOne: {

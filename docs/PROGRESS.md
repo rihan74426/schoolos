@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-20.
 
 ## Verification state (be honest)
 
@@ -47,7 +47,7 @@ Last updated: 2026-12-14.
 | AI question remake | Suggest-only rewrite/variants of one paper item (`ai:remake`), zero-retention provider required, shares the monthly AI guard, fake provider only |
 | Rich text in papers | `**bold**` and `++underline++` in question text and MCQ options, toolbar + Ctrl+B/U in the paper editor, real bold/underline in the PDF (bn/en/ar) |
 | Admit cards from a list | `/admin/exams/<id>/admit-list`: upload an .xlsx/.csv of names (headings English or Bangla; only Name required; Class, Roll, Section, Exam date optional), check the parsed rows, download cards in the madrasa's printed style (blue header, logo ring, address/phone/term lines typed at print time and remembered in the browser, side tab, dotted fields, signature lines), two per A4. List is never stored. Not yet: school-set colours/address in policy, QR or serial, room/seat on the card |
-| Exam seating plan | `/admin/exams/<id>/seating`: choose rooms with a row/column layout, auto-seat active students row by row (optionally mixing sections), move one candidate to a free seat, clear, print room-wise lists. Refused when a room is already used by another exam at an overlapping timed paper. Published exams are locked. Not yet: invigilators, admit-card room/seat, seat map picture |
+| Exam seating plan | `/admin/exams/<id>/seating`: choose rooms with a row/column layout, auto-seat active students row by row (optionally mixing sections), move one candidate to a free seat, clear, print room-wise lists. Refused when a room is already used by another exam at an overlapping timed paper. Published exams are locked. Also: visual seat grid, candidate accommodations (front row, extra time, scribe, near door; front row seats first), invigilator duties, boys-only/girls-only/open rooms per plan with optional `Student.gender` (PR #152), and a new-room form on the page. Not yet: accommodations on admit cards, drag-and-drop moves, gender in CSV import/admission |
 | Exam invigilators | On the seating page: assign staff to a seated room for one of the exam's timed paper slots; one person cannot hold overlapping duties anywhere in the school (any exam); duplicates refused; remove with audit; printable. Not yet: auto-assign, availability, notifying staff |
 | Admit card and routine details | Exam admit cards now show room and seat (from the seating plan), each paper's start-end time, a serial (`AC-` + 10 hex, stable per student and exam) and a "Reissue n" mark on reprints (`AdmitCardIssue`: one row per student per exam, count raised on every print). The exam routine PDF has a Time column. Not yet: a page to verify a serial, QR code, special-needs accommodations |
 | Weekly and monthly goals | `/admin/goals` + dashboard tile. Each staff member keeps their own goals for the week (Saturday to Friday) and the month, with an optional planned day; "Planned for today" list; Saturday asks everyone to set the week's goals (gentle reminder Sunday to Thursday until some exist); "what you finished this week last year" appears once there is history. Owner, admin and principal set goals for people below their rank: everyone of a role, or one person at a time; they see each person's progress. Only the owner ticks a goal. Not yet: push/SMS/email reminders (needs a scheduler), carrying open goals to next week, targets with numbers, completion review notes by the assigner |
@@ -61,13 +61,13 @@ Last updated: 2026-12-14.
 | Offline attendance queue | A new register submitted with no connection is kept in this browser (ids and statuses only), sent when online, for the same person only; refused items stay visible with the reason. Corrections are never queued. The page itself must already be open: nothing is cached for offline opening |
 | Setup blockers | Each setup step lists `requires`; the setup page shows "Do first: …" on a step whose prerequisites are not saved yet (counted from saved data). Steps can still be opened. Room and exam readiness come with those modules. Not browser-tested |
 | Exam paper times (lifecycle phase 6, part 1) | Each paper has a date plus start and end time (`Assessment.startTime/endTime`), set on the exam page until the exam is published (`exams:write`, audited `ASSESSMENT_SCHEDULED` with before/after). A slot is refused if it overlaps another paper of the same section that day, in any exam of the school (touching ends are fine). Pure rules in core (`exam-schedule.js`, tested). Not yet: times on the routine and admit-card PDFs, exam rooms, seating, invigilators. DB test in CI only |
-| Rooms and classroom checklist (lifecycle phase 4, part 1) | `/admin/rooms` (Institution area): room inventory (name, number, building, floor, capacity, rows × columns, facilities, responsible staff), edit with version check and before/after audit, retire/restore, and an append-only 10-item walk-through (READY only if every item is ticked; wording says it is guidance, not a safety certification). Rooms are separate from sections. `rooms:read` (leadership, coordinators, teachers) / `rooms:write` (leadership, coordinators). DB tests in CI only. Not built: linking rooms to sections/timetable, capacity and double-booking checks (part 2), seating plan. Not browser-tested |
-| Rooms part 2: home rooms and room checks | A section gets an optional home room (`Section.homeRoomId`, same-school active room, audited `SECTION_ROOM_SET`). `/admin/rooms` lists current-year sections with student counts and flags: section larger than its room, two sections in one room in the same period (joint classes may share), used room not marked ready, sections without a room. Rules are a pure function (`roomChecks`, tested). Timetable has no per-period room: a section uses its home room for all periods; per-period rooms and exam rooms are later. DB tests CI only |
+| Rooms and classroom checklist (lifecycle phase 4, part 1) | `/admin/rooms` (Institution area): room inventory (name, number, building, floor, capacity, rows × columns, facilities, responsible staff), edit with version check and before/after audit, retire/restore, and an append-only 10-item walk-through (READY only if every item is ticked; wording says it is guidance, not a safety certification). Rooms are separate from sections. `rooms:read` (leadership, coordinators, teachers) / `rooms:write` (leadership, coordinators). DB tests in CI only. Linking rooms to sections/timetable and double-booking checks came later (see part 2 and period rooms); the seating plan is its own row. Not browser-tested |
+| Rooms part 2: home rooms and room checks | A section gets an optional home room (`Section.homeRoomId`, same-school active room, audited `SECTION_ROOM_SET`). `/admin/rooms` lists current-year sections with student counts and flags: section larger than its room, two sections in one room in the same period (joint classes may share), used room not marked ready, sections without a room. Rules are a pure function (`roomChecks`, tested). A period can override the home room (period rooms, PR #150: clash check on save, capacity warning, printable room week). DB tests CI only |
 | Task Center data model and service (UX-7, part 1) | `Task` model, `tasks:manage`/`tasks:work`, `server/tasks.ts`: create, list, staff list, invite/replace, withdraw, atomic accept, decline, release, start/complete/cancel, all audited. No UI or notifications yet. DB tests written (`tests/tasks.test.ts`) but not run here: CI is the verifier |
-| Task Center UI (UX-7, part 2) | `/admin/tasks`: leadership creates tasks (short form, details expandable), filters (Today, Upcoming, Overdue, Unassigned, Awaiting, In progress, Completed), invites/withdraws/takes back/cancels, sees the staff list with "Availability not set". Every staff role sees offers to accept or decline and My tasks to start/complete. Home tile "Task offers". Translated en/bn/ar. Not browser-tested; no notification beyond the tile; no availability data yet |
+| Task Center UI (UX-7, part 2) | `/admin/tasks`: leadership creates tasks (short form, details expandable), filters (Today, Upcoming, Overdue, Unassigned, Awaiting, In progress, Completed), invites/withdraws/takes back/cancels, sees the staff list with availability (own status set on the page; workload shown in the picker). Every staff role sees offers to accept or decline and My tasks to start/complete. Home tile "Task offers". Translated en/bn/ar. Not browser-tested; no notification beyond the tile |
 | Task follow-up tiles | Home tile "Tasks to chase" for leadership (unassigned, invitations unanswered for 2+ days or expired, overdue; links to the matching filter) and "My tasks due" for staff (accepted work due today or late). Counts only, tenant-scoped; DB test added (CI). Still no push/SMS/email notification: staff see offers when they open the app |
 | Anchored spotlight tour (UX-6) | The tour dims the page around the stop's target (sidebar group or phone tab), scrolls it into view and shows the explanation next to it, above when there is room, else below or beside, clamped to the screen with an arrow. No visible target on this screen: centred card. Does not block clicks; Escape pauses. Placement maths is `lib/tour-place.ts` (unit-tested). Not browser-tested: check sidebar and phone tab bar, RTL, 360px |
-| Role preview ("View as") | Header control for OWNER/ADMIN/PRINCIPAL opens `/admin/preview?role=X` for a strictly lower, supported role (`ROLE_RANK` in core, separate from the permission matrix; TEACHER/ACCOUNTS are equal rank). The page is built from the permission matrix only: menu, quick actions, sample tiles, what is hidden. Reads no school records, has no forms, actor stays the real person, entry logged as `ROLE_PREVIEW_VIEWED` (role only). Not a live preview of real pages: navigating the real app as a role is not offered. Not browser-tested |
+| Role preview ("View as") | Header control for OWNER/ADMIN/PRINCIPAL opens `/admin/preview?role=X` for a strictly lower, supported role (`ROLE_RANK` in core, separate from the permission matrix; TEACHER/ACCOUNTS are equal rank). The page renders the same home view the role sees (shared `DashboardView`, `buildKpis`) with synthetic numbers in an inert frame, plus the menu and what is hidden. Reads no school records, has no forms, actor stays the real person, entry logged as `ROLE_PREVIEW_VIEWED` (role only). Only the home view and menu are previewed; other pages are not. Not browser-tested |
 | Shell audit and header fix | `docs/audits/shell-audit.md` lists findings, the nav permission map and a breakpoint checklist. Translucent surfaces (`bg-surface/85`, `/90`) now emit CSS, so the sticky header and action bars are no longer transparent; sidebar labels no longer use letter-spacing (breaks Bangla/Arabic). Not tested signed in |
 | Shell and dashboard in 3 languages, light-mode fix | Shell (workspace label, aria labels, role names, theme button), dashboard (greeting, sections, quick actions, KPI tiles, setup steps) read from `@schoolos/i18n` through `lib/t.ts`; `tests/i18n-parity.test.ts` fails on missing keys, empty values or changed placeholders. `color-scheme` follows the chosen theme; muted text raised to 5.2:1. Dashboard setup and KPI reads now run together. Bangla/Arabic wording needs a native read; settings, setup pages and other admin pages still have English (see audit) |
 | Language switch | EN / বাং / عر buttons in the admin header and the guardian header; the choice is a per-browser cookie (`schoolos-locale-pref`, 1 year) that beats the school default; Arabic flips the page to RTL. Not tied to the account, so a new browser starts at the school default |
@@ -78,7 +78,7 @@ Last updated: 2026-12-14.
 ## Branches
 
 Delete merged remote branches on GitHub and require CI on `main` (owner task). Check the remote `main` before branching (`git ls-remote origin main`).
-All feature branches through #99 are merged into `main`. Always target `main` with a PR; a PR stacked on another branch is lost when its base merges first.
+All feature branches through #143 are merged into `main` (#144 open). Always target `main` with a PR; a PR stacked on another branch is lost when its base merges first.
 
 ## Known gaps
 
@@ -86,7 +86,7 @@ All feature branches through #99 are merged into `main`. Always target `main` wi
 - SMS with an unknown outcome (worker died mid-send, request timed out or reset, unreadable 200) is `UNCERTAIN`: never retried automatically, so no double SMS. Staff resend or dismiss it in the delivery log; they cannot yet check whether it arrived (sms.net.bd has no lookup without the request id). Not tried against the real provider.
 - Fee reminders restart from the first invoice after an incomplete run (safe, idempotent; the tail of a very large school can wait). School rotation follows the clock, not saved progress.
 - Admission convert needs a replica set to roll back; standalone dev can still leave an orphan. CI runs standalone, so rollback is untested (add a replica-set CI job).
-- `bulkWrite` has no shared tenant-safe helper; each call site carries `institutionId` itself.
+- `bulkWrite` goes through `tenantBulkWrite` (`packages/db/src/tenant-bulk.js`): every filter, inserted document and replacement must carry the one institution and no update may move a row. Unit tests in `packages/db`; `tests/bulk-write-audit.test.ts` fails on any raw `.bulkWrite(` in app code.
 - Approved papers made before the content hash existed are not hash-checked.
 - Upload size is also bounded by the host body limit; set one at the proxy. Public form IP comes from `x-forwarded-for` (trust only behind your proxy).
 
@@ -138,13 +138,20 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 1. Requested, in order: pick a real AI provider (user, decide later) and add its adapter in `server/ai/provider.ts`, then the Word-like paper editor with AI re-make of a question, then lifecycle and workflow polish.
 2. Pilot gate in parallel (user). Pilot Release 0.1 comes before new modules.
-3. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, cashbook, offline reading, OCR, hostel and Campus scope.
+3. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, cashbook, offline reading, OCR, hostel and per-campus staff, fees and attendance.
 
 ## Changelog
 
 - One exam candidate list: `server/candidates.ts` (`examCandidates`: ACTIVE students in a section with a paper in the exam) now feeds seating, admit cards and accommodations. The seating page drops seats of students who left the exam and warns (Bengali) about candidates without a seat or seats to remove (`seatingGaps`). New `tests/lifecycle.test.ts` runs enrol, exam, seat, admit cards, withdraw, new enrolment, section move and a second school through the real services. DB tests unverified locally, CI verifies. Not covered yet: admission conversion, fees, attendance, results, promotion in the same chain; the Excel admit-card list is still a separate, import-only path.
+- Quality baseline (audit follow-up): `tenantBulkWrite` helper used at all six call sites with unit tests and a source scan; status table rows for seating, rooms, task center and role preview reconciled with merged PRs #147-#151. No new feature.
 - Seating: boys-only / girls-only / open rooms per plan (`Student.gender`, optional, set on the add and edit student forms; not yet in CSV import), and a "new room" form on the seating page (rows x columns = seats, optional smaller limit). Restricted rooms fill first from their own group; students with no gender go to open rooms; the plan is refused with counts if a group does not fit. Bengali only. DB tests unverified locally. Not done: gender in CSV import and admission, drag-and-drop.
 - Exam seating: visual seat grid per room (print-friendly, board at the front) and exam accommodations (`ExamAccommodation`: FRONT_ROW, EXTRA_TIME, SCRIBE, NEAR_DOOR). FRONT_ROW candidates are seated first (row 1 of the first room); a manual move or small room that breaks it is flagged. Audited (`EXAM_ACCOMMODATION_SET/REMOVED`). New text Bengali only. DB tests (`tests/seating.test.ts`) unverified locally, CI verifies. Not done: accommodation on admit cards, extra-time on timetable, drag-and-drop moves.
+- Period-specific rooms: `TimetableSlot.roomId` (empty = section's home room), room-clash check on save (own or home room, joint classes may share), capacity warning, partial unique index per room/time, room shown in timetable grids, printable room week at `/admin/rooms/[roomId]/schedule`, rollover keeps active rooms. New text is Bengali only (user decision 2026-12-20). Branch `feat/period-rooms` off main. Status-table Rooms row (in #146): drop the gaps "no period-specific rooms" and "no double-booking detection"; remaining: room change history, unavailable-room dates.
+- Navigation audit as tests (`tests/nav-audit.test.ts`, no database needed): every menu item has a page; no role sees a menu item whose page needs a permission that role lacks; every page has a guard; every label exists in en/bn/ar; no duplicate items; all 116 literal `/admin` links in code point at an existing route. Result at the time: all pass, nothing to fix. Branch `feat/nav-audit`.
+- Untranslated admin pages (English only, by count of hard-coded text, biggest first): syllabus, schedule, invoice detail, fees, students list and detail, exam detail, admissions, hifz student, goals, exams list, communications, fee plans, seating, promotion, papers, hifz, plans, mark sheets. Translate in batches by daily use: students, attendance, fees, admissions first.
+- Staff availability and workload on the Task Center (`StaffAvailability`, `setMyAvailability`, `listStaff` workload). Branch `feat/availability` off main. Status-table row for Task Center (in #146) should drop the gap "availability always not set"; remaining gap: no push, SMS or email notice.
+- Role preview shows the real dashboard view with sample data (`lib/kpis.ts` `buildKpis`, `components/admin/dashboard-view.tsx`). Branch `feat/preview-dashboard`. The status-table row for role preview (in #146) should then read: renders the real home view with sample data; gaps: only home and menu previewed.
+- `/roles` in Bangla (`roles/access-bn.js`, test that every label has Bangla). Branch `feat/roles-i18n`. Also lands the status-table reconciliation that #145 missed.
 - Promotion undo (`server/promotion-undo.ts`, `undoPromotionSchema`). Branch `feat/promotion-undo` off main.
 - Year rollover can also copy the weekly timetable (`copyTimetable`). Branch `feat/rollover-timetable` off main.
 - Year rollover (copy sections and teacher assignments into the new year; `server/rollover.ts`, core `rollover.js`). Branch `feat/rollover`; includes #140 and #141 (merge them first).
@@ -192,37 +199,23 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 - Offline attendance: cannot open the register with no signal (pages and rosters are deliberately not cached, a shared phone must not keep child names). Queued items stay in localStorage until sent, dismissed or 3 days old, including after sign-out (ids and statuses only). Not tested on a real phone with a flaky network; `OfflineSync` has no automated browser test.
 
 
-## Lifecycle roadmap update — 2026-12-17
+## Lifecycle status (replaces the 2026-12-17 plan, which was stale)
 
-Planned scope, not a claim that the new capabilities are implemented.
+State as of 2026-12-20. "Merged" = on `main`. CI on `main` was red from #137 on (five test-only bugs, fixed in #145); verify the latest `main` run before trusting any row. Nothing below has real-browser or real-service evidence.
 
-| Capability | Current source status | Next work |
+| Capability | State | Gaps |
 |---|---|---|
-| Lower-role view preview | Not found in current source tree | Build safe, read-only role preview with explicit hierarchy, persistent banner, no impersonation and no permission elevation. |
-| Rooms/classroom readiness | No room inventory or classroom readiness model found | Define room profile, capacity, facilities checklist, section linkage and timetable conflict rules. |
-| Exam seating plan | No room/seat allocation workflow found | Build session-based seat assignments, capacity/uniqueness/conflict checks, invigilators, accommodation controls and printable room plans. |
-| Admit cards | Existing PDF generator | Enhance from approved exam session data; add start time, venue/room/seat, unique identifier and controlled reissue. Current notes flag missing exam start times and PDF locale/visual review. |
-| Academic-year rollover | Partial foundations in academic year, enrollment and results | Add reviewed promotion/retention/transfer/graduation and safe next-year rollover. |
+| Role preview | Merged: real home view with synthetic data (inert), menu, hidden features; actor stays the real user | Only home and menu are previewed |
+| Task Center | Merged: model, service, `/admin/tasks`, offers, My Tasks, Home tile | Availability is set by each person (AVAILABLE/BUSY/AWAY with date); no push, SMS or email notice |
+| Anchored tour | Merged: spotlight, scroll, placement, reduced motion | Only navigation and Help; no workflow tours; no 360px, tablet, RTL or zoom evidence |
+| Rooms | Merged: inventory, checklist, home room per section | Period rooms and clash detection merged; no room change history or unavailable-room dates |
+| Exams logistics | Merged: paper times, seating, invigilators, admit cards (room, seat, time, serial, reissue), Excel/CSV admit list | No visual seat map, no accommodations, no schedule version history; two candidate sources (enrolled roster and uploaded list) can disagree: pick one authority |
+| Academic-year lifecycle | Merged: promotion with review (#136), rollover of sections, teachers and timetable (#142, #143). Open: undo (#144) | Fees rollover, exception report, transfer as its own status |
+| Goals, yearly plans, departments, campuses, expansion plan | Merged (#137 to #140) | No notifications; campus-wise staff, fees and attendance not built |
+| Public roles page | Merged (#141); Bangla added (`?lang=bn` or the locale cookie, switch link on the page) | Bangla is machine-assisted, needs native review; no Arabic |
+| UX, localization | Shell and dashboard in en/bn/ar; newer pages (exams, goals, plans, departments, campuses, promotion) English only | Settings and many admin pages untranslated; full link and button audit; light, dark and RTL browser checks; native Bangla review |
+| Release gates | Not started | See "Pilot gate" |
 
-### Current implementation status clarification
+Process note: the release checklist says no new modules before the pilot gate. Several modules landed first. From here, prefer stability, documentation, UX finishing and the pilot gate over new modules.
 
-- **Task Center:** model, permissions, server service, /admin/tasks UI, leadership filters, staff offers and My Tasks exist. Remaining gaps: no delivery notification beyond the Home tile; staff availability is not collected, so the UI shows "Availability not set"; browser verification remains outstanding.
-- **Anchored tour:** target measurement, scrolling, dimmed spotlight and nearby popover placement exist in source. Remaining work: real-browser verification at 360px, desktop/tablet, RTL, zoom and missing/hidden targets; native Bangla/Arabic review.
-- **Shell/dashboard:** three-language shell/dashboard keys and parity tests, theme-aware color-scheme, improved muted-text contrast and parallel dashboard setup/KPI reads are recorded as implemented. Remaining localization gaps include settings, setup and other admin routes; native-language and browser verification remain open.
-- **Exam documents:** admit-card and exam-routine PDFs already exist. They do not allocate candidates to physical seats. Seating allocation and room inventory are new work; enhance the existing admit-card route rather than duplicating it.
-- **Role preview:** no view-as/role-preview route, component or server context was found in the reviewed main tree. New work; presentation-only, not impersonation.
-
-### Recommended sequence
-
-1. Finish pilot gate and current UX browser verification.
-2. Design/test role hierarchy and read-only role preview.
-3. Build room inventory and classroom readiness.
-4. Connect rooms to sections and timetable.
-5. Extend exam sessions with explicit start/end times and room allocation.
-6. Build seating plan and printable room/invigilator sheets.
-7. Enhance existing admit cards from approved schedule and seat-plan data.
-8. Complete marks/results and academic-year rollover.
-9. Close guardian communication and leadership exception dashboards.
-10. Measure performance and complete role/device/locale/accessibility matrix.
-
-Update this section after each feature with merged commit, CI result, browser evidence and known limitations.
+Update this table after each feature with the merged PR, the CI result and what browser evidence exists.

@@ -24,7 +24,7 @@ export { NOTICE_STARTERS } from './notices/starters.js';
 export { toCsv, csvCell } from './export/csv.js';
 export { APPLICATION_STATUSES, applicationInputSchema, publicApplicationSchema, applicationStatusSchema, applicationConvertSchema, nextStatuses, canTransition, reasonRequired, applicantKey } from './admissions/admissions.js';
 export { HIFZ_KINDS, HIFZ_PARAS, HIFZ_RATINGS, HIFZ_POLICY_DEFAULTS, hifzPolicySchema, hifzEntryInputSchema, hifzProgress, sabqiPlan, manzilPlan, compressPages, addDays, pageKey } from './hifz/hifz.js';
-export { TASK_STATUSES, TASK_PRIORITIES, TASK_EVENT_TYPES, TASK_OFFER_DAYS, TASK_FILTERS, taskInputSchema, taskReasonSchema, isOverdue } from './tasks/tasks.js';
+export { TASK_STATUSES, TASK_PRIORITIES, TASK_EVENT_TYPES, TASK_OFFER_DAYS, TASK_FILTERS, taskInputSchema, taskReasonSchema, isOverdue, AVAILABILITY_STATES, availabilityInputSchema, effectiveAvailability } from './tasks/tasks.js';
 export { ROLE_RANK, PREVIEW_SUPPORTED, previewableRoles, canPreview } from './roles/preview.js';
 export { paperScheduleSchema, scheduleConflicts, overlaps, minutesOf } from './exams/exam-schedule.js';
 export { ROOM_FACILITIES, ROOM_CHECKLIST, ROOM_STATUSES, roomInputSchema, inspectionInputSchema, inspectionResult } from './rooms/rooms.js';

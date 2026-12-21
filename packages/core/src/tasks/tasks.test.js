@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { can } from '../permissions/permissions.js';
-import { isOverdue, taskInputSchema } from './tasks.js';
+import { isOverdue, taskInputSchema, availabilityInputSchema, effectiveAvailability } from './tasks.js';
 
 describe('task input', () => {
   it('needs a title and a real date; a time needs a date', () => {
@@ -30,5 +30,20 @@ describe('overdue', () => {
     expect(isOverdue({ dueDay: '2026-12-01', status: 'COMPLETED' }, '2026-12-16')).toBe(false);
     expect(isOverdue({ dueDay: '2026-12-16', status: 'UNASSIGNED' }, '2026-12-16')).toBe(false);
     expect(isOverdue({ status: 'UNASSIGNED' }, '2026-12-16')).toBe(false);
+  });
+});
+
+describe('availability', () => {
+  it('away needs a date; the note is trimmed and capped', () => {
+    expect(availabilityInputSchema.safeParse({ state: 'AWAY' }).success).toBe(false);
+    expect(availabilityInputSchema.safeParse({ state: 'AWAY', until: '2026-12-25' }).success).toBe(true);
+    expect(availabilityInputSchema.safeParse({ state: 'AVAILABLE', note: 'x'.repeat(121) }).success).toBe(false);
+    expect(availabilityInputSchema.parse({ state: 'LIMITED', note: ' busy ' }).note).toBe('busy');
+  });
+  it('no row is not set, an expired row is available, a live row is kept', () => {
+    expect(effectiveAvailability(null, '2026-12-20').state).toBe('NOT_SET');
+    expect(effectiveAvailability({ state: 'AWAY', until: '2026-12-19' }, '2026-12-20').state).toBe('AVAILABLE');
+    expect(effectiveAvailability({ state: 'AWAY', until: '2026-12-20' }, '2026-12-20')).toEqual({ state: 'AWAY', until: '2026-12-20', note: '' });
+    expect(effectiveAvailability({ state: 'LIMITED' }, '2026-12-20').until).toBeNull();
   });
 });

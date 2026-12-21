@@ -5,7 +5,6 @@ import { ROOM_CHECKLIST, can, inspectionInputSchema, inspectionResult, roomCheck
 import { AcademicYear, AuditEvent, Enrollment, GradeLevel, Membership, Room, RoomInspection, Section, TimetableSlot, withOptionalTransaction } from "@schoolos/db";
 import { Staff } from "@schoolos/db";
 import type { Actor } from "./auth";
-import type { StaffView } from "./tasks";
 
 type Fail = { ok: false; error: string };
 type Ok<T = object> = { ok: true } & T;
@@ -137,12 +136,13 @@ export async function recentInspections(actor: Actor, roomId: unknown): Promise<
 }
 
 /** Caretaker choices: active staff of this school with their profile name. For room editors, so it does not reuse the task manager's staff list. */
-export async function listCaretakers(actor: Actor): Promise<StaffView[]> {
+export type Caretaker = { membershipId: string; role: string; name: string | null; designation: string | null };
+export async function listCaretakers(actor: Actor): Promise<Caretaker[]> {
   if (!canWrite(actor)) return [];
   const members = (await Membership.find({ institutionId: actor.institutionId, active: true, role: { $nin: ["GUARDIAN", "STUDENT"] } }).lean()) as unknown as Array<{ _id: unknown; role: string }>;
   const profiles = (await Staff.find({ institutionId: actor.institutionId, membershipId: { $in: members.map((m) => m._id) } }).lean()) as unknown as Array<{ membershipId: unknown; fullName: string; designation?: string }>;
   const byId = new Map(profiles.map((p) => [String(p.membershipId), p]));
-  return members.map((m) => ({ membershipId: String(m._id), role: m.role, name: byId.get(String(m._id))?.fullName ?? null, designation: byId.get(String(m._id))?.designation ?? null, availability: null }));
+  return members.map((m) => ({ membershipId: String(m._id), role: m.role, name: byId.get(String(m._id))?.fullName ?? null, designation: byId.get(String(m._id))?.designation ?? null }));
 }
 
 export type SectionRoomRow = { id: string; name: string; gradeName: string; homeRoomId: string | null; students: number };

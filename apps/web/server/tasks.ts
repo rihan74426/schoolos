@@ -1,10 +1,10 @@
 import "server-only";
 import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
-import { TASK_FILTERS, TASK_OFFER_DAYS, can, isOverdue, taskInputSchema, taskReasonSchema } from "@schoolos/core";
-import { AuditEvent, Membership, Staff, Task, withOptionalTransaction } from "@schoolos/db";
+import { TASK_FILTERS, TASK_OFFER_DAYS, availabilityInputSchema, can, effectiveAvailability, isOverdue, taskInputSchema, taskReasonSchema } from "@schoolos/core";
+import { AuditEvent, Membership, Staff, StaffAvailability, Task, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
-import { todayInDhaka } from "./dates";
+import { isRealSchoolDate, todayInDhaka } from "./dates";
 
 type Fail = { ok: false; error: string };
 type Ok<T = object> = { ok: true } & T;
@@ -118,15 +118,66 @@ export async function myDueCount(actor: Actor): Promise<number> {
   return Task.countDocuments({ institutionId: actor.institutionId, assigneeMembershipId: actor.membershipId, status: { $in: ["ACCEPTED", "IN_PROGRESS"] }, dueDay: { $lte: todayInDhaka() } });
 }
 
-export type StaffView = { membershipId: string; role: string; name: string | null; designation: string | null; availability: null };
+export type Availability = { state: "NOT_SET" | "AVAILABLE" | "LIMITED" | "AWAY"; until: string | null; note: string };
+export type StaffView = { membershipId: string; role: string; name: string | null; designation: string | null; availability: Availability; workload: { open: number; offers: number } };
 
-/** Staff directory for assigning. Reuses Membership + Staff; availability is not collected yet, so it is always null ("not set"). */
+type AvailRow = { membershipId: unknown; state: string; until?: string; note?: string };
+
+/**
+ * Staff directory for assigning, with what each person declared and how much they already carry: accepted open tasks and
+ * offers waiting for an answer. Being signed in is never used as a sign of being free.
+ */
 export async function listStaff(actor: Actor): Promise<StaffView[]> {
   if (!canManage(actor)) return [];
-  const members = (await Membership.find({ institutionId: actor.institutionId, active: true, role: { $in: ["OWNER", "ADMIN", "PRINCIPAL", "VICE_PRINCIPAL", "ACADEMIC_COORDINATOR", "TEACHER", "ACCOUNTS"] } }).lean()) as unknown as Array<{ _id: unknown; role: string }>;
-  const profiles = (await Staff.find({ institutionId: actor.institutionId, membershipId: { $in: members.map((m) => m._id) } }).lean()) as unknown as Array<{ membershipId: unknown; fullName: string; designation?: string }>;
+  const { institutionId } = actor;
+  const today = todayInDhaka();
+  const members = (await Membership.find({ institutionId, active: true, role: { $in: ["OWNER", "ADMIN", "PRINCIPAL", "VICE_PRINCIPAL", "ACADEMIC_COORDINATOR", "TEACHER", "ACCOUNTS"] } }).lean()) as unknown as Array<{ _id: unknown; role: string }>;
+  const ids = members.map((m) => m._id);
+  const scope = new mongoose.Types.ObjectId(String(institutionId));
+  const [profiles, avail, open, offers] = await Promise.all([
+    Staff.find({ institutionId, membershipId: { $in: ids } }).lean() as unknown as Promise<Array<{ membershipId: unknown; fullName: string; designation?: string }>>,
+    StaffAvailability.find({ institutionId, membershipId: { $in: ids } }).lean() as unknown as Promise<AvailRow[]>,
+    Task.aggregate([{ $match: { institutionId: scope, status: { $in: ["ACCEPTED", "IN_PROGRESS"] }, assigneeMembershipId: { $in: ids } } }, { $group: { _id: "$assigneeMembershipId", n: { $sum: 1 } } }]) as Promise<Array<{ _id: unknown; n: number }>>,
+    Task.aggregate([{ $match: { institutionId: scope, status: "AWAITING", "offer.membershipId": { $in: ids }, "offer.expiresAt": { $gt: new Date() } } }, { $group: { _id: "$offer.membershipId", n: { $sum: 1 } } }]) as Promise<Array<{ _id: unknown; n: number }>>,
+  ]);
   const byId = new Map(profiles.map((p) => [String(p.membershipId), p]));
-  return members.map((m) => ({ membershipId: String(m._id), role: m.role, name: byId.get(String(m._id))?.fullName ?? null, designation: byId.get(String(m._id))?.designation ?? null, availability: null }));
+  const av = new Map(avail.map((r) => [String(r.membershipId), r]));
+  const openN = new Map(open.map((r) => [String(r._id), r.n]));
+  const offerN = new Map(offers.map((r) => [String(r._id), r.n]));
+  return members.map((m) => {
+    const k = String(m._id);
+    return {
+      membershipId: k, role: m.role, name: byId.get(k)?.fullName ?? null, designation: byId.get(k)?.designation ?? null,
+      availability: effectiveAvailability(av.get(k) ?? null, today) as Availability,
+      workload: { open: openN.get(k) ?? 0, offers: offerN.get(k) ?? 0 },
+    };
+  });
+}
+
+/** The signed-in person's own declaration (what they see in the form). */
+export async function getMyAvailability(actor: Actor): Promise<Availability> {
+  if (!canWork(actor)) return { state: "NOT_SET", until: null, note: "" };
+  const row = (await StaffAvailability.findOne({ institutionId: actor.institutionId, membershipId: actor.membershipId }).lean()) as unknown as AvailRow | null;
+  return effectiveAvailability(row, todayInDhaka()) as Availability;
+}
+
+/** Each person sets only their own. Upsert on the membership, so repeating or racing is harmless; audited with before and after. */
+export async function setMyAvailability(actor: Actor, input: unknown): Promise<Fail | Ok> {
+  if (!canWork(actor)) return fail("You cannot set availability.");
+  const p = availabilityInputSchema.safeParse(input);
+  if (!p.success) return fail(p.error.issues[0]?.message ?? "Check the form.");
+  const { institutionId, membershipId } = actor;
+  if (p.data.until && (!isRealSchoolDate(p.data.until) || p.data.until < todayInDhaka())) return fail("Choose today or a later date.");
+  await withOptionalTransaction(async (txn: ClientSession | null) => {
+    const opts = txn ? { session: txn } : {};
+    const before = (await StaffAvailability.findOneAndUpdate(
+      { institutionId, membershipId },
+      { $set: { state: p.data.state, note: p.data.note, ...(p.data.until ? { until: p.data.until } : {}) }, ...(p.data.until ? {} : { $unset: { until: 1 } }), $inc: { version: 1 } },
+      { upsert: true, new: false, setDefaultsOnInsert: true, ...opts },
+    ).lean()) as unknown as AvailRow | null;
+    await AuditEvent.create([{ institutionId, actorMembershipId: membershipId, action: "STAFF_AVAILABILITY_SET", entityType: "Membership", entityId: String(membershipId), metadata: { before: before ? { state: before.state, until: before.until ?? null } : null, after: { state: p.data.state, until: p.data.until || null } } }], opts);
+  });
+  return { ok: true };
 }
 
 /** Send or replace an invitation. Never sets the accepted assignee. Replacing a pending offer withdraws the old one in the same write. */

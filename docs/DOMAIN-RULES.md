@@ -228,6 +228,11 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - All checks run before any write: each promoted or retained student must still have an ACTIVE new-year enrollment in the recorded section, and no attendance may exist for them in that section from the new year's start. Writes then use guarded filters (status and section), and a changed row aborts with "MOVED".
 - On standalone MongoDB there is no transaction, so a MOVED abort mid-way can leave part of a section restored; the message tells the user to reload and check.
 
+## Staff availability
+
+- Declared by the person, never inferred from being signed in. Each person sets only their own (`tasks:work`); one row per membership, upserted, audited with before and after (`STAFF_AVAILABILITY_SET`).
+- States: AVAILABLE, LIMITED, AWAY. AWAY needs an `until` school day; `until` must be a real date, today or later. A row whose `until` has passed counts as AVAILABLE again. No row shows "not set", never "available".
+- Leaders (`tasks:manage`) see availability and workload (accepted open tasks, offers awaiting an answer) in the staff list and the invite picker. It is information only: an invitation to someone who is away is not blocked.
 ## Role preview and home tiles
 
 - Home tiles are built by the pure `buildKpis(role, data, t)` in `apps/web/lib/kpis.ts`. The real dashboard fetches numbers only for tiles the role may open and passes them in; the preview passes `SAMPLE_KPI_DATA`. A new tile is added in `buildKpis` (and `getKpis` for its query), never in a page.

@@ -233,6 +233,10 @@ Detailed invariants per domain. Read only the section for the area you are touch
 - One row per (exam, candidate, kind), unique index, upserted. Candidate must be ACTIVE and in a section of the exam; only `exams:write`, never on a PUBLISHED exam. Only FRONT_ROW changes seating (`autoSeat` places those candidates first); other kinds are records for the room sheet. Every set/remove writes an audit event.
 
 - Seating audience: each chosen room is ALL, MALE or FEMALE for one plan (unknown values count as ALL). Students without `gender` only sit in ALL rooms. Gender is never required and never guessed from names.
+
+## Exam candidates
+
+- The candidate list of an exam is computed, never stored: ACTIVE students whose current section has a paper in the exam (`examCandidates`). Seating, admit cards and accommodations use only this. A seat row of a student who is no longer a candidate is ignored (not shown, no card detail) and reported as a gap until the plan is generated again; a candidate without a seat is also reported. Imported admit-card lists are an exception path and never change this list.
 ## Period rooms
 
 - A timetable period uses its own `roomId` when set, else its section's home room. Two periods may use one room at the same weekday and period only if all of them are joint classes (same rule as the rooms page check; `roomClashes` and `roomChecks` agree).

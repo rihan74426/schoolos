@@ -5,6 +5,7 @@ import { can } from "@schoolos/core";
 import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamSeat, GradeLevel, Institution, Room, Section, Student, Subject, tenantBulkWrite } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { visibleSectionIds } from "./results";
+import { examCandidates } from "./candidates";
 import { resolveLogo } from "./logo";
 import { renderAdmitCards, renderRoutine, type Paper } from "./pdf/exam-docs";
 
@@ -85,7 +86,7 @@ export async function exportAdmitCardsPdf(actor: Actor, examId: string, section?
   const { institutionId } = actor;
   const bySection = new Map<string, Paper[]>();
   for (const p of d.papers) bySection.set(p.sectionId, [...(bySection.get(p.sectionId) ?? []), p]);
-  const kids = (await Student.find({ institutionId, status: "ACTIVE", sectionId: { $in: [...bySection.keys()] } }, "studentNumber firstName lastName sectionId").limit(MAX_CARDS + 1).lean()) as unknown as Array<{ _id: unknown; studentNumber: string; firstName: string; lastName?: string; sectionId: unknown }>;
+  const kids = (await examCandidates(institutionId, examId, { onlySections: [...bySection.keys()], limit: MAX_CARDS + 1 })).students;
   if (!kids.length) return { ok: false, error: "No active students in these sections" };
   if (kids.length > MAX_CARDS) return { ok: false, error: `Too many students at once (limit ${MAX_CARDS}). Print one section at a time.` };
   const secName = new Map(d.papers.map((p) => [p.sectionId, p.section]));

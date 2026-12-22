@@ -30,7 +30,11 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
   return (
     <>
       <PageHeading title={`Invoice ${inv.number}`} description={`${d.student.name} (${d.student.number}) · ${inv.period} · due ${inv.dueDate}`} />
-      <p><Link className="font-semibold text-brand" href="/admin/finance/fees/invoices">← All invoices</Link></p>
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        <Link className="font-semibold text-brand" href="/admin/finance/fees/invoices">← All invoices</Link>
+        {d.student.id ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${d.student.id}`}>শিক্ষার্থীর হিসাব</Link> : null}
+        {d.student.id && can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${d.student.id}`}>শিক্ষার্থীর প্রোফাইল</Link> : null}
+      </p>
       <Card className="mb-4 grid gap-4">
         <div className="flex items-center justify-between gap-2">
           <CardTitle>Summary</CardTitle>

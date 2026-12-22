@@ -22,7 +22,10 @@ export default async function StudentStatementPage(props: { params: Promise<{ st
   return (
     <>
       <PageHeading title={`Fee statement: ${st.student.name}`} description={`${st.student.number} · as of ${st.asOf}`} />
-      <p><Link className="font-semibold text-brand" href="/admin/finance/fees/invoices">← All invoices</Link></p>
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        <Link className="font-semibold text-brand" href="/admin/finance/fees/invoices">← All invoices</Link>
+        {can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${params.studentId}`}>শিক্ষার্থীর প্রোফাইল</Link> : null}
+      </p>
       <Card className="mb-4 grid gap-4">
         <CardTitle>Summary</CardTitle>
         <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">

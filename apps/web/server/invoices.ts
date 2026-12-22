@@ -382,7 +382,7 @@ export async function getInvoiceDetail(actor: Actor, invoiceId: string) {
     summary: invoiceSummary(inv, rules.lateFee, today),
     currency: rules.currency,
     scholarshipCapPercent: rules.scholarshipCapPercent,
-    student: student ? { number: student.studentNumber, name: [student.firstName, student.lastName].filter(Boolean).join(" ") } : { number: "?", name: "—" },
+    student: student ? { id: String(inv.studentId), number: student.studentNumber, name: [student.firstName, student.lastName].filter(Boolean).join(" ") } : { id: "", number: "?", name: "—" },
     payments: payments.map((p) => ({ id: String(p._id), receiptNumber: p.receiptNumber, amountMinor: p.amountMinor, method: p.method, reference: p.reference, paidOn: p.paidOn, kind: p.kind ?? "PAYMENT", reason: p.reason, reversed: reversed.has(String(p._id)) })),
   };
 }

@@ -25,6 +25,7 @@ export function ActionForm({
   className = formGrid,
   pendingLabel = "Saving…",
   variant,
+  confirm,
 }: {
   action: (state: State, formData: FormData) => Promise<State>;
   submitLabel: string;
@@ -32,10 +33,12 @@ export function ActionForm({
   className?: string;
   pendingLabel?: string;
   variant?: "primary" | "secondary" | "ghost" | "danger";
+  /** Ask before submitting (hard-to-undo changes). Cancel leaves the form untouched. */
+  confirm?: string;
 }) {
   const [state, formAction] = useActionState(action, null);
   return (
-    <form action={formAction} className={className}>
+    <form action={formAction} className={className} onSubmit={confirm ? (e) => { if (!window.confirm(confirm)) e.preventDefault(); } : undefined}>
       {children}
       <Submit label={submitLabel} pendingLabel={pendingLabel} variant={variant} />
       {state ? (

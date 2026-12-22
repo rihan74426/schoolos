@@ -39,15 +39,15 @@ Owner: **AI** = Claude can do it in the repo; **You** = needs your accounts, bro
 | # | Step | Roles to try | Level now | Evidence |
 |---|---|---|---|---|
 | C1 | Onboard: school profile, policy, grading scheme, logo | Owner | L2 | |
-| C2 | Invite staff; each completes the staff profile | Owner, Admin | L2 | |
-| C3 | Admit and enrol students with guardians; SMS consent recorded | Admin | L2 | |
-| C4 | Take attendance; correct one with a reason; absence SMS only to consenting guardians | Teacher | L2 | |
-| C5 | Create invoices, take a payment, print a receipt; late-fee rule follows policy | Accounts | L2 | |
-| C6 | Fee reminder SMS queued and sent once | Accounts | L2 | |
-| C7 | Create exam, enter marks, approve, publish results, print marksheet | Teacher, Principal | L2 | |
-| C8 | Compose, review, approve and print a question paper | Teacher, Principal | L2 | |
-| C9 | Guardian signs in and sees only their own child | Guardian | L2 | |
-| C10 | Audit log shows each sensitive change above with before and after | Admin | L2 | |
+| C2 | Invite staff; each completes the staff profile | Owner, Admin | L2 | `invitations.test.ts` |
+| C3 | Admit and enrol students with guardians; SMS consent recorded | Admin | L2 | `admissions.test.ts`, `transactions.test.ts` (rollback) |
+| C4 | Take attendance; correct one with a reason; absence SMS only to consenting guardians | Teacher | L2 | `lifecycle.test.ts`, `attendance-report.test.ts`, `notifications.test.ts` |
+| C5 | Create invoices, take a payment, print a receipt; late-fee rule follows policy | Accounts | L2 | `fees.test.ts`, `lifecycle.test.ts`, `invoices.test.ts` |
+| C6 | Fee reminder SMS queued and sent once | Accounts | L2 | `fee-reminders.test.ts` |
+| C7 | Create exam, enter marks, approve, publish results, print marksheet | Teacher, Principal | L2 | `exams.test.ts`; full chain `lifecycle-results.test.ts` (PR #158) |
+| C8 | Compose, review, approve and print a question paper | Teacher, Principal | L2 | `papers.test.ts`, `pdf-paper.test.ts` |
+| C9 | Guardian signs in and sees only their own child | Guardian | L2 | `guardian.test.ts`; full chain `lifecycle-guardian.test.ts` (PR #159) |
+| C10 | Audit log shows each sensitive change above with before and after | Admin | L2 | audit asserts inside each service test |
 
 ## D. Negative checks (try to break it)
 
@@ -57,6 +57,10 @@ Owner: **AI** = Claude can do it in the repo; **You** = needs your accounts, bro
 - A coordinator runs a principal-only action: refused.
 - The same payment submitted twice at once: one payment.
 - A paper edited in the database after approval will not print.
+
+## D2. Measured at pilot size
+
+CI test `perf-baseline.test.ts` (PR #160): 600 students, 24 sections, 3,600 invoices. Every hot read took under 20 ms and 16 or fewer database calls; all hot filters use an index. Re-run before a school with 10x the data.
 
 ## E. Known limits (accepted for the pilot)
 

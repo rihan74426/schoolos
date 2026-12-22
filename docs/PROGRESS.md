@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- `RELEASE-CHECKLIST.md`: Evidence column for C2-C10 now names the CI tests that cover each step; added measured-at-pilot-size section. Levels unchanged (still L2; L3/L4 need your preview and a real school).
 - Contextual links (Bengali): student profile → fee statement and hifz; invoice and fee statement → student profile and statement; hifz → student profile. Each link shows only if the role has the permission (`fees:read`, `hifz:read`, `student:read`). `getInvoiceDetail` student now carries `id`. Not done: links from attendance, results and exams to the student; browser check.
 - Confirm before hard-to-undo actions: `ActionForm` takes `confirm` (Bengali prompt, cancel leaves the form alone). Applied to void invoice, reverse payment, delete draft paper, delete hifz entry, remove goal, revoke invite, remove logo, remove accommodation, remove invigilator. `tests/confirm-audit.test.ts` fails if a void/reverse/delete/remove/revoke action form has none. Browser check not done (needs sign-in).
 - Baseline numbers (CI, 600 students, median of 5, time / db calls): dashboard 14 ms/16; student list 2/2; search 9/2; attendance register 6/4; missing attendance 4/5; invoice list 17/4; fee summary 1/1; exam candidates 10/2; seating 17/5; results 5/3. All 7 hot filters use an index. Nothing to optimise at pilot size; re-run when data grows 10x.

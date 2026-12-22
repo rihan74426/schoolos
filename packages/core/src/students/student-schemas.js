@@ -72,8 +72,16 @@ export function parseCsv(text) {
   return rows;
 }
 
-export const IMPORT_COLUMNS = ['studentNumber', 'firstName', 'lastName', 'dateOfBirth', 'guardianName', 'guardianPhone', 'guardianRelationship', 'guardianEmail'];
-export const IMPORT_TEMPLATE = `${IMPORT_COLUMNS.join(',')}\n1001,Abdullah,Rahman,2014-03-15,Karim Rahman,01712345678,Father,\n1002,Fatima,Akter,2014-07-02,Rahima Akter,01812345678,Mother,rahima@example.com\n`;
+export const IMPORT_COLUMNS = ['studentNumber', 'firstName', 'lastName', 'dateOfBirth', 'guardianName', 'guardianPhone', 'guardianRelationship', 'guardianEmail', 'gender'];
+export const IMPORT_TEMPLATE = `${IMPORT_COLUMNS.join(',')}\n1001,Abdullah,Rahman,2014-03-15,Karim Rahman,01712345678,Father,,MALE\n1002,Fatima,Akter,2014-07-02,Rahima Akter,01812345678,Mother,rahima@example.com,FEMALE\n`;
+
+// Accepts the words schools actually type; anything else is an error, never a guess.
+const GENDER_WORDS = { male: 'MALE', m: 'MALE', boy: 'MALE', 'ছেলে': 'MALE', 'পুরুষ': 'MALE', female: 'FEMALE', f: 'FEMALE', girl: 'FEMALE', 'মেয়ে': 'FEMALE', 'নারী': 'FEMALE' };
+export const parseGenderCell = (raw) => {
+  const v = String(raw ?? '').trim().toLowerCase();
+  if (!v) return { value: '' };
+  return GENDER_WORDS[v] ? { value: GENDER_WORDS[v] } : { error: 'gender: use MALE or FEMALE (or leave empty)' };
+};
 export const MAX_IMPORT_ROWS = 500;
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -97,11 +105,14 @@ export function validateStudentImport(csvRows, { maxRows = MAX_IMPORT_ROWS } = {
     const problems = [];
     const guardianFields = [get(cells, 'guardianName'), get(cells, 'guardianPhone'), get(cells, 'guardianRelationship'), get(cells, 'guardianEmail')];
     const hasGuardian = guardianFields.some(Boolean);
+    const g = parseGenderCell(get(cells, 'gender'));
+    if (g.error) problems.push(g.error);
     const candidate = {
       studentNumber: get(cells, 'studentNumber'),
       firstName: get(cells, 'firstName'),
       lastName: get(cells, 'lastName'),
       dateOfBirth: get(cells, 'dateOfBirth'),
+      gender: g.value ?? '',
       ...(hasGuardian ? {
         guardian: {
           fullName: guardianFields[0],

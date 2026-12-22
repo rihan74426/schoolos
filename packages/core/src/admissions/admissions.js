@@ -24,6 +24,7 @@ export const applicationInputSchema = z.object({
   firstName: z.string().trim().min(1).max(60),
   lastName: z.string().trim().max(60).default(''),
   dateOfBirth: isoDate.optional().or(z.literal('').transform(() => undefined)),
+  gender: z.enum(['MALE', 'FEMALE']).optional().or(z.literal('').transform(() => undefined)),
   gradeLevelId: objectId, // the class applied for
   guardian: guardianInputSchema,
   note: z.string().trim().max(500).optional(),

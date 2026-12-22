@@ -52,7 +52,7 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
           ) : null}
           {can(actor.role, "papers:write") ? <ActionForm action={clonePaperAction} submitLabel="Copy as new draft" className="flex">{idField}</ActionForm> : null}
           {paper.status === "APPROVED" && can(actor.role, "papers:write") ? <ActionForm action={bankPaperAction} submitLabel="Add questions to bank" className="flex">{idField}</ActionForm> : null}
-          {paper.status === "DRAFT" && writable ? <ActionForm action={deletePaperAction} submitLabel="Delete draft" className="flex">{idField}</ActionForm> : null}
+          {paper.status === "DRAFT" && writable ? <ActionForm action={deletePaperAction} submitLabel="Delete draft" confirm="এই খসড়া প্রশ্নপত্র মুছে ফেলবেন?" className="flex">{idField}</ActionForm> : null}
         </div>
       </Card>
     </>

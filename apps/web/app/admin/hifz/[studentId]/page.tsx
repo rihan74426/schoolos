@@ -74,7 +74,7 @@ export default async function HifzStudentPage(props: { params: Promise<{ student
                     <td>{r.date}</td><td>{KIND_LABEL[r.kind] ?? r.kind}</td>
                     <td>Para {r.para}, {r.fromPage === r.toPage ? `p. ${r.fromPage}` : `pp. ${r.fromPage}–${r.toPage}`}</td>
                     <td>{r.mistakes ?? "—"}</td><td>{r.rating ? r.rating[0] + r.rating.slice(1).toLowerCase() : "—"}</td><td>{r.note || "—"}</td>
-                    {canWrite ? <td><ActionForm action={deleteEntryAction} submitLabel="Delete" className="m-0"><input type="hidden" name="entryId" value={r.id} /></ActionForm></td> : null}
+                    {canWrite ? <td><ActionForm action={deleteEntryAction} submitLabel="Delete" confirm="এই হিফজ এন্ট্রি মুছে ফেলবেন?" className="m-0"><input type="hidden" name="entryId" value={r.id} /></ActionForm></td> : null}
                   </tr>
                 ))}
               </tbody>

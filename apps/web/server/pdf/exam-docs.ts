@@ -51,7 +51,7 @@ export async function renderRoutine(h: Head & { papers: Paper[]; sectionCount: n
   return finish(doc);
 }
 
-export type AdmitStudent = { name: string; roll: string; section: string; serial?: string; reissue?: number; room?: string; seat?: string; papers: Array<{ subject: string; date: string | null; time?: string }> };
+export type AdmitStudent = { name: string; roll: string; section: string; serial?: string; reissue?: number; room?: string; seat?: string; arrangements?: string[]; papers: Array<{ subject: string; date: string | null; time?: string }> };
 
 /** Admit cards, two per A4 page with a cut line. Each card lists the papers of the student's own section. */
 export async function renderAdmitCards(h: Head & { students: AdmitStudent[] }): Promise<Buffer> {
@@ -77,6 +77,7 @@ export async function renderAdmitCards(h: Head & { students: AdmitStudent[] }): 
       cell(doc, s.room ? `${L.room}: ${s.room}${s.seat ? ` · ${L.seat}: ${s.seat}` : ""}` : "", x, y, iw * 0.62, { size: 9, weight: "bold" });
       if (s.serial) cell(doc, `${L.serial}: ${s.serial}${s.reissue && s.reissue > 1 ? ` · ${L.reissue} ${s.reissue - 1}` : ""}`, x + iw * 0.45, y, iw * 0.55, { size: 8, align: "right" });
     }
+    if (s.arrangements?.length) { y += 13; cell(doc, `${L.arrangements}: ${s.arrangements.map((k) => L.kinds[k] ?? k).join(", ")}`, x, y, iw, { size: 8.5, weight: "bold" }); }
     y += 16;
     const cols = [[L.subject, iw - 260], [L.date, 90], [L.day, 80], [L.time, 90]] as const;
     doc.save().rect(x, y - 2, iw, 15).fill("#e8e8e8").restore(); doc.fillColor("black");

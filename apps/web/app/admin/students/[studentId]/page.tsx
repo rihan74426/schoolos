@@ -36,6 +36,10 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
   return (
     <>
       <PageHeading title={`${student.firstName} ${student.lastName}`.trim()} description={`Student ID ${student.studentNumber} · ${student.status.toLowerCase()}`} />
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        {can(actor.role, "fees:read") ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${String(student._id)}`}>ফি ও বকেয়া</Link> : null}
+        {can(actor.role, "hifz:read") ? <Link className="font-semibold text-brand" href={`/admin/hifz/${String(student._id)}`}>হিফজ অগ্রগতি</Link> : null}
+      </p>
       <Card className="mb-4">
         <h2 className="m-0 text-base font-semibold">Details</h2>
         <p className="text-xs">Date of birth: {student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : "—"}</p>

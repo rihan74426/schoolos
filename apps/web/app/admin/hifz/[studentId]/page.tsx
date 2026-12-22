@@ -30,7 +30,10 @@ export default async function HifzStudentPage(props: { params: Promise<{ student
   return (
     <>
       <PageHeading title={h.student.name} description={`Roll ${h.student.number} · ${h.progress.pagesMemorized} pages memorized · ${h.progress.completedParas.length} of ${HIFZ_PARAS} paras complete`} />
-      <p><Link href="/admin/hifz">← Hifz</Link></p>
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        <Link href="/admin/hifz">← Hifz</Link>
+        {can(actor.role, "student:read") ? <Link href={`/admin/students/${studentId}`}>শিক্ষার্থীর প্রোফাইল</Link> : null}
+      </p>
 
       <Card className="mb-4">
         <h2 className="m-0 text-base font-semibold">Due today</h2>

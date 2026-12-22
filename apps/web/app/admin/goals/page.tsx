@@ -23,7 +23,7 @@ function GoalList({ goals, empty }: { goals: GoalView[]; empty: string }) {
           <span className={g.done ? "line-through opacity-60" : ""}>{g.title}</span>
           {g.plannedDay ? <span className="text-xs text-fg-muted">on {g.plannedDay}</span> : null}
           {g.assigned ? <span className="rounded border px-1.5 text-xs">Set for you</span> : null}
-          {!g.done ? <ActionForm action={removeGoalAction} submitLabel="Remove" className="inline"><input type="hidden" name="goalId" value={g.id} /></ActionForm> : null}
+          {!g.done ? <ActionForm action={removeGoalAction} submitLabel="Remove" confirm="এই লক্ষ্যটি সরাবেন?" className="inline"><input type="hidden" name="goalId" value={g.id} /></ActionForm> : null}
         </li>
       ))}
     </ul>

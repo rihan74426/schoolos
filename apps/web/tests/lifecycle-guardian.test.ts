@@ -43,7 +43,8 @@ beforeAll(async () => {
     if (!res.ok) throw new Error(res.error);
     kid[who] = res.studentId;
     // Joining the invitation links the login to the guardian record; do the same here.
-    await Guardian.updateOne({ institutionId: school, phone }, { $set: { membershipId: parent[who].membershipId } });
+    const linked = await Guardian.updateOne({ institutionId: school, "studentLinks.studentId": res.studentId }, { $set: { membershipId: parent[who].membershipId } });
+    if (linked.modifiedCount !== 1) throw new Error("guardian record was not created by the conversion");
   }
   Object.assign(kid, { year: String(year._id), level: String(level._id), sec: String(sec._id), subject: subject.id });
 });

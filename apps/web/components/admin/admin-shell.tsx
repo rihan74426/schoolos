@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
@@ -14,6 +14,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { PwaRegister } from "@/components/pwa-register";
 import { OfflineSync } from "./offline-sync";
 import { NavLink } from "./nav-link";
+import { NoticeBell } from "./notice-bell";
 import { buildNav } from "@/lib/admin-nav";
 import { quickActions } from "@/lib/home";
 import { getActiveMemberships } from "@/server/auth";
@@ -140,6 +141,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
             </form>
           ) : null}
           {tour ? <TourHelp className={linkClass} label={messages.tourHelp} /> : null}
+          {activeMembership && role && can(role, "tasks:work") ? <Suspense fallback={null}><NoticeBell actor={{ institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as never} /></Suspense> : null}
           <LanguageSwitch current={locale} label={messages.language} />
           <PwaRegister />
           <form action={setThemeAction}>

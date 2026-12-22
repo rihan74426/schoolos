@@ -61,7 +61,7 @@ beforeAll(async () => {
     }))));
     const recorder = oid();
     await AttendanceSession.collection.insertMany(sections.flatMap((s, si) => Array.from({ length: DAYS }, (_, d) => ({
-      _id: oid(), institutionId: inst, sectionId: s._id, date: dayN(d), status: "ACTIVE", recordedByMembershipId: recorder,
+      _id: oid(), institutionId: inst, sectionId: s._id, date: dayN(d), status: "ACTIVE", recordedByMembershipId: recorder, submittedAt: new Date(), createdAt: new Date(), updatedAt: new Date(),
       entries: students.slice(si * PER, si * PER + PER).map((st, k) => ({ studentId: st._id, status: k % 9 === 0 ? "ABSENT" : "PRESENT" })),
     }))));
     if (inst === school) {

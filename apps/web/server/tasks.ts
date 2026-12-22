@@ -5,6 +5,7 @@ import { TASK_FILTERS, TASK_OFFER_DAYS, availabilityInputSchema, can, effectiveA
 import { AuditEvent, Membership, Staff, StaffAvailability, Task, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { isRealSchoolDate, todayInDhaka } from "./dates";
+import { addNotice } from "./inapp";
 
 type Fail = { ok: false; error: string };
 type Ok<T = object> = { ok: true } & T;
@@ -203,6 +204,8 @@ export async function inviteStaff(actor: Actor, taskId: unknown, membershipId: u
     );
     if (!hit) return fail("This task just changed. Reload and try again.");
     await audit(txn, actor, "TASK_INVITED", taskId, { to: String(target._id), replaced: task.offer?.membershipId ? String(task.offer.membershipId) : null });
+    if (task.offer?.membershipId && String(task.offer.membershipId) !== String(target._id)) await addNotice(txn, actor, task.offer.membershipId, "TASK_WITHDRAWN", taskId, task.title);
+    await addNotice(txn, actor, target._id, "TASK_INVITED", taskId, task.title);
     return { ok: true };
   });
 }
@@ -219,6 +222,7 @@ export async function withdrawOffer(actor: Actor, taskId: unknown): Promise<Fail
     ).lean()) as unknown as Lean | null;
     if (!before) return fail("There is no pending invitation to withdraw.");
     await audit(txn, actor, "TASK_OFFER_WITHDRAWN", taskId, { from: before.offer?.membershipId ? String(before.offer.membershipId) : null });
+    await addNotice(txn, actor, before.offer?.membershipId, "TASK_WITHDRAWN", taskId, before.title);
     return { ok: true };
   });
 }
@@ -234,7 +238,11 @@ export async function acceptOffer(actor: Actor, taskId: unknown): Promise<Fail |
       { $set: { status: "ACCEPTED", assigneeMembershipId: actor.membershipId, acceptedAt: now }, $unset: { offer: 1 }, $inc: { version: 1 }, $push: { events: { type: "ACCEPTED", byMembershipId: actor.membershipId, at: now } } },
       { new: true, ...opts },
     );
-    if (hit) { await audit(txn, actor, "TASK_ACCEPTED", taskId); return { ok: true }; }
+    if (hit) {
+      await audit(txn, actor, "TASK_ACCEPTED", taskId);
+      await addNotice(txn, actor, hit.createdByMembershipId, "TASK_ACCEPTED", taskId, hit.title);
+      return { ok: true };
+    }
     // Say why, without revealing tasks addressed to other people.
     const t = (await Task.findOne({ _id: taskId, institutionId: actor.institutionId }).lean()) as unknown as Lean | null;
     if (t?.assigneeMembershipId && String(t.assigneeMembershipId) !== String(actor.membershipId)) return fail("Someone else already accepted this task.");
@@ -257,6 +265,7 @@ export async function declineOffer(actor: Actor, taskId: unknown, reasonInput?: 
     );
     if (!hit) return NOT_FOUND;
     await audit(txn, actor, "TASK_DECLINED", taskId, { hasReason: Boolean(reason.data) });
+    await addNotice(txn, actor, hit.createdByMembershipId, "TASK_DECLINED", taskId, hit.title);
     return { ok: true };
   });
 }
@@ -276,6 +285,7 @@ export async function releaseTask(actor: Actor, taskId: unknown, reasonInput?: u
     ).lean()) as unknown as Lean | null;
     if (!before) return fail("Only an accepted task can be released.");
     await audit(txn, actor, "TASK_RELEASED", taskId, { from: before.assigneeMembershipId ? String(before.assigneeMembershipId) : null, reason: reason.data });
+    await addNotice(txn, actor, before.assigneeMembershipId, "TASK_RELEASED", taskId, before.title);
     return { ok: true };
   });
 }

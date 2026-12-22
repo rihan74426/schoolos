@@ -80,7 +80,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
         <Card className="mb-4">
           <h2 className="m-0 text-base font-semibold">Void invoice</h2>
           <p className="m-0 text-sm text-fg-muted">For an invoice issued by mistake. Nothing has been paid. A reason is required and recorded.</p>
-          <ActionForm action={voidInvoiceAction} submitLabel="Void invoice">
+          <ActionForm action={voidInvoiceAction} submitLabel="Void invoice" confirm="এই ইনভয়েস বাতিল করবেন? এটি আর ফেরানো যাবে না।">
             <input type="hidden" name="invoiceId" value={inv.id} />
             <label>Reason (10+ characters)<Textarea name="reason" rows={2} required minLength={10} maxLength={300} /></label>
           </ActionForm>
@@ -92,7 +92,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
           <li key={p.id}>
             <Link href={`/admin/finance/fees/receipts/${p.id}`}>{p.receiptNumber}</Link> · {p.kind === "REVERSAL" ? `Reversal −${money(-p.amountMinor)}: ${p.reason ?? ""}` : money(p.amountMinor)} · {p.method} · {p.paidOn}{p.reference ? ` · ${p.reference}` : ""}{p.reversed ? " · reversed" : ""}
             {p.kind === "PAYMENT" && !p.reversed && inv.status !== "VOID" && can(actor.role, "fees:reverse") ? (
-              <ActionForm action={reversePaymentAction} submitLabel="Reverse payment">
+              <ActionForm action={reversePaymentAction} submitLabel="Reverse payment" confirm="এই পেমেন্ট রিভার্স করবেন? হিসাবে এর রেকর্ড থেকে যাবে।">
                 <input type="hidden" name="paymentId" value={p.id} />
                 <label>Reason (10+ characters)<Textarea name="reason" rows={2} required minLength={10} maxLength={300} /></label>
               </ActionForm>

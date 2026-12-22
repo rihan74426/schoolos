@@ -101,7 +101,7 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
           <div className="overflow-x-auto"><table><thead><tr><th>নম্বর</th><th>নাম</th><th>প্রয়োজন</th><th>টীকা</th><th className="print:hidden" /></tr></thead><tbody>
             {acc.map((a) => (
               <tr key={a.id}><td>{a.studentNumber}</td><td>{a.name}</td><td>{KIND_BN[a.kind] ?? a.kind}</td><td>{a.note}</td>
-                <td className="print:hidden">{locked ? null : <ActionForm action={removeAccommodationAction} submitLabel="মুছুন"><input type="hidden" name="examId" value={examId} /><input type="hidden" name="accommodationId" value={a.id} /></ActionForm>}</td></tr>
+                <td className="print:hidden">{locked ? null : <ActionForm action={removeAccommodationAction} submitLabel="মুছুন" confirm="এই সুবিধাটি মুছবেন?"><input type="hidden" name="examId" value={examId} /><input type="hidden" name="accommodationId" value={a.id} /></ActionForm>}</td></tr>
             ))}
           </tbody></table></div>
         ) : <p className="m-0 text-sm text-fg-muted">কোনো বিশেষ প্রয়োজন নেই।</p>}
@@ -123,7 +123,7 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
             <div className="overflow-x-auto"><table><thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Invigilator</th><th className="print:hidden" /></tr></thead><tbody>
               {duty.duties.map((x) => (
                 <tr key={x.id}><td>{x.date}</td><td>{x.startTime}-{x.endTime}</td><td>{roomName.get(x.roomId) ?? "Room"}</td><td>{x.name}</td>
-                  <td className="print:hidden">{locked ? null : <ActionForm action={removeInvigilatorAction} submitLabel="Remove"><input type="hidden" name="examId" value={examId} /><input type="hidden" name="dutyId" value={x.id} /></ActionForm>}</td></tr>
+                  <td className="print:hidden">{locked ? null : <ActionForm action={removeInvigilatorAction} submitLabel="Remove" confirm="এই দায়িত্বটি সরাবেন?"><input type="hidden" name="examId" value={examId} /><input type="hidden" name="dutyId" value={x.id} /></ActionForm>}</td></tr>
               ))}
             </tbody></table></div>
           ) : <p className="m-0 text-sm text-fg-muted">No invigilators assigned yet.</p>}

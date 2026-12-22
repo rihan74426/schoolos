@@ -373,6 +373,7 @@ export async function importStudents(
           firstName: data.firstName,
           lastName: data.lastName,
           ...(data.dateOfBirth ? { dateOfBirth: new Date(`${data.dateOfBirth}T00:00:00Z`) } : {}),
+          ...(data.gender ? { gender: data.gender } : {}),
           ...(target ? { sectionId: target._id } : {}),
         })),
         o,

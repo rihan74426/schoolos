@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Gender in CSV import (`gender` column: MALE/FEMALE or male/female/m/f/ছেলে/মেয়ে; empty = unset; other words are a row error), student export, and staff admission form (`Application.gender`, carried to the student on conversion). Public admission form not changed. Needs CI for the two new DB tests.
 - `RELEASE-CHECKLIST.md`: Evidence column for C2-C10 now names the CI tests that cover each step; added measured-at-pilot-size section. Levels unchanged (still L2; L3/L4 need your preview and a real school).
 - Contextual links (Bengali): student profile → fee statement and hifz; invoice and fee statement → student profile and statement; hifz → student profile. Each link shows only if the role has the permission (`fees:read`, `hifz:read`, `student:read`). `getInvoiceDetail` student now carries `id`. Not done: links from attendance, results and exams to the student; browser check.
 - Confirm before hard-to-undo actions: `ActionForm` takes `confirm` (Bengali prompt, cancel leaves the form alone). Applied to void invoice, reverse payment, delete draft paper, delete hifz entry, remove goal, revoke invite, remove logo, remove accommodation, remove invigilator. `tests/confirm-audit.test.ts` fails if a void/reverse/delete/remove/revoke action form has none. Browser check not done (needs sign-in).

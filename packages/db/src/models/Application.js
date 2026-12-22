@@ -17,6 +17,7 @@ const schema = new mongoose.Schema({
   lastName: { type: String, trim: true, default: '' },
   nameKey: { type: String, required: true }, // normalised name, for the duplicate guard
   dateOfBirth: Date,
+  gender: { type: String, enum: ['MALE', 'FEMALE'] },
   guardian: { type: guardianSchema, required: true },
   note: { type: String, trim: true, maxlength: 500 },
   status: { type: String, enum: ['APPLIED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'ENROLLED'], default: 'APPLIED' },

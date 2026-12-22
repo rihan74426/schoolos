@@ -95,13 +95,14 @@ export async function convertApplication(input: unknown, actor: Actor): Promise<
     { _id: applicationId, institutionId, status: "ACCEPTED", $or: [{ convertLock: { $exists: false } }, { convertLock: { $lt: new Date(now.getTime() - LOCK_MS) } }] },
     { $set: { convertLock: now } },
     { new: true },
-  ).lean()) as unknown as { firstName: string; lastName?: string; dateOfBirth?: Date; guardian: { fullName: string; phone: string; relationship?: string; email?: string } } | null;
+  ).lean()) as unknown as { firstName: string; lastName?: string; dateOfBirth?: Date; gender?: string; guardian: { fullName: string; phone: string; relationship?: string; email?: string } } | null;
   if (!claimed) return { ok: false, error: "Only an accepted application can be converted, and only once" };
   const release = () => Application.updateOne({ _id: applicationId, institutionId, convertLock: now }, { $unset: { convertLock: "" } });
   try {
     const created = await createStudent({
       studentNumber, firstName: claimed.firstName, lastName: claimed.lastName ?? "",
       ...(claimed.dateOfBirth ? { dateOfBirth: claimed.dateOfBirth.toISOString().slice(0, 10) } : {}),
+      ...(claimed.gender ? { gender: claimed.gender } : {}),
       guardian: { fullName: claimed.guardian.fullName, phone: claimed.guardian.phone, relationship: claimed.guardian.relationship ?? "Guardian", ...(claimed.guardian.email ? { email: claimed.guardian.email } : {}), isPrimary: true },
     }, sectionId, actor, async (studentId, txn) => {
       // Same transaction as the student, guardian, enrollment and audit: all commit or none.

@@ -13,7 +13,7 @@ export async function createApplicationAction(_: FormState, fd: FormData): Promi
     const email = text(fd, "email").trim();
     const note = text(fd, "note").trim();
     const r = await createApplication({
-      firstName: text(fd, "firstName"), lastName: text(fd, "lastName"), dateOfBirth: text(fd, "dateOfBirth"), gradeLevelId: text(fd, "gradeLevelId"),
+      firstName: text(fd, "firstName"), lastName: text(fd, "lastName"), dateOfBirth: text(fd, "dateOfBirth"), gender: text(fd, "gender"), gradeLevelId: text(fd, "gradeLevelId"),
       guardian: { fullName: text(fd, "guardianName"), phone: text(fd, "phone"), relationship: text(fd, "relationship") || "Guardian", ...(email ? { email } : {}) },
       ...(note ? { note } : {}),
     }, actor);

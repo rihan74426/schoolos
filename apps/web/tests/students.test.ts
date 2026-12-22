@@ -193,16 +193,6 @@ describe("student lifecycle", () => {
   });
 });
 
-describe("CSV import gender", () => {
-  it("saves gender from the file and leaves it unset when empty", async () => {
-    const rows = ["G1,Girl,One,,,,,,female", "G2,Boy,Two,,,,,,MALE", "G3,No,Gender,,,,,,"];
-    const text = "studentNumber,firstName,lastName,dateOfBirth,guardianName,guardianPhone,guardianRelationship,guardianEmail,gender\n" + rows.join("\n");
-    expect(await importStudents(text, { sectionId: sectionA, commit: true }, actor())).toMatchObject({ ok: true, validCount: 3 });
-    const got = (await Student.find({ institutionId: schoolA, studentNumber: /^G\d$/ }).sort({ studentNumber: 1 }).lean()) as unknown as Array<{ gender?: string }>;
-    expect(got.map((s) => s.gender)).toEqual(["FEMALE", "MALE", undefined]);
-  });
-});
-
 describe("CSV import", () => {
   const thirty = Array.from({ length: 30 }, (_, i) => `S${100 + i},Student${i},Test,2014-01-${String((i % 28) + 1).padStart(2, "0")},Parent${i % 15},0171${String(1000000 + (i % 15))},Father`);
   const bad = ["S200,,Missing,,,,", "S100,Dup,InFile,,,,", "A1,Exists,InDb,,,,", "S201,BadPhone,X,,Karim,123,Father"];
@@ -247,5 +237,15 @@ describe("CSV import", () => {
     expect(await Guardian.countDocuments({ institutionId: schoolA, phone: { $in: ["+8801933333331", "+8801933333332"] } })).toBe(0);
     // and the same file imports cleanly afterwards
     expect((await importStudents(rows, { sectionId: sectionA, commit: true }, actor())).ok).toBe(true);
+  });
+});
+
+describe("CSV import gender", () => {
+  it("saves gender from the file and leaves it unset when empty", async () => {
+    const rows = ["GX1,Girl,One,,,,,,female", "GX2,Boy,Two,,,,,,MALE", "GX3,No,Gender,,,,,,"];
+    const text = "studentNumber,firstName,lastName,dateOfBirth,guardianName,guardianPhone,guardianRelationship,guardianEmail,gender\n" + rows.join("\n");
+    expect(await importStudents(text, { sectionId: sectionA, commit: true }, actor())).toMatchObject({ ok: true, validCount: 3 });
+    const got = (await Student.find({ institutionId: schoolA, studentNumber: /^GX\d$/ }).sort({ studentNumber: 1 }).lean()) as unknown as Array<{ gender?: string }>;
+    expect(got.map((s) => s.gender)).toEqual(["FEMALE", "MALE", undefined]);
   });
 });

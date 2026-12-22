@@ -95,6 +95,15 @@ describe("convertApplication", () => {
   });
 });
 
+describe("listApplications", () => {
+  it("counts by status and stays inside the school", async () => {
+    const r = await listApplications(clerk, {});
+    expect(r.counts.ENROLLED).toBe(2);
+    expect((await listApplications({ ...clerk, institutionId: other }, {})).applications).toEqual([]);
+    expect((await listApplications(clerk, { status: "REJECTED" })).applications.every((a) => a.status === "REJECTED")).toBe(true);
+  });
+});
+
 describe("gender on admission", () => {
   it("is kept on the application and carried to the student on conversion", async () => {
     await createApplication(app({ firstName: "Dilara", gender: "FEMALE", guardian: { fullName: "Nasir", phone: "01933333333" } }), clerk);
@@ -105,14 +114,5 @@ describe("gender on admission", () => {
     expect(res.ok).toBe(true);
     expect(((await Student.findOne({ institutionId: school, studentNumber: "S-G1" }).lean()) as unknown as { gender?: string }).gender).toBe("FEMALE");
     expect(await createApplication(app({ firstName: "Eman", gender: "OTHER" }), clerk)).toMatchObject({ ok: false });
-  });
-});
-
-describe("listApplications", () => {
-  it("counts by status and stays inside the school", async () => {
-    const r = await listApplications(clerk, {});
-    expect(r.counts.ENROLLED).toBe(2);
-    expect((await listApplications({ ...clerk, institutionId: other }, {})).applications).toEqual([]);
-    expect((await listApplications(clerk, { status: "REJECTED" })).applications.every((a) => a.status === "REJECTED")).toBe(true);
   });
 });

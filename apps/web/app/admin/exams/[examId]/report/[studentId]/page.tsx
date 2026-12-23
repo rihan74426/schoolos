@@ -24,7 +24,7 @@ export default async function ReportCardPage(props: { params: Promise<{ examId: 
   const rows = r.subjects as unknown as SubjectRow[];
   return (
     <>
-      <p className="flex flex-wrap items-center gap-3 print:hidden"><Link className="font-semibold text-brand" href={`/admin/exams/${c.exam.id}/results`}>← Results</Link> <PrintButton label="Print report card" /></p>
+      <p className="flex flex-wrap items-center gap-3 print:hidden"><Link className="font-semibold text-brand" href={`/admin/exams/${c.exam.id}/results`}>← Results</Link> {can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${params.studentId}`}>শিক্ষার্থীর প্রোফাইল</Link> : null} <PrintButton label="Print report card" /></p>
       <article className={`report-card locale-${c.locale}`} dir={reportDir(c.locale)} lang={c.locale}>
         <h1 className="m-0 text-xl font-bold">{c.school}</h1>
         <h2 className="m-0 text-base font-semibold">{t.card} · {c.exam.name}{c.exam.term ? ` · ${c.exam.term}` : ""}</h2>

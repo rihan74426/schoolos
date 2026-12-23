@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Links to the student profile from the published results table (name) and the report card page, only when the role has `student:read`. Attendance register not linked (client component, left as is).
 - Gender in CSV import (`gender` column: MALE/FEMALE or male/female/m/f/ছেলে/মেয়ে; empty = unset; other words are a row error), student export, and staff admission form (`Application.gender`, carried to the student on conversion). Public admission form not changed. Needs CI for the two new DB tests.
 - `RELEASE-CHECKLIST.md`: Evidence column for C2-C10 now names the CI tests that cover each step; added measured-at-pilot-size section. Levels unchanged (still L2; L3/L4 need your preview and a real school).
 - Contextual links (Bengali): student profile → fee statement and hifz; invoice and fee statement → student profile and statement; hifz → student profile. Each link shows only if the role has the permission (`fees:read`, `hifz:read`, `student:read`). `getInvoiceDetail` student now carries `id`. Not done: links from attendance, results and exams to the student; browser check.

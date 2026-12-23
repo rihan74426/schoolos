@@ -24,7 +24,7 @@ export default async function ResultsPage(props: { params: Promise<{ examId: str
       <Card className="mb-4">
         <div className="overflow-x-auto"><table className="table-cards"><thead><tr><th>Section</th><th>ID</th><th>Student</th><th>Total</th><th>%</th><th>Grade</th><th>GPA</th><th>Result</th><th /></tr></thead><tbody>
           {r.results.map((x) => (
-            <tr key={x.studentId}><td data-label="Section">{x.section}</td><td data-label="ID">{x.studentNumber}</td><td data-label="Student"><strong>{x.name}</strong></td><td data-label="Total">{x.totalMarks}/{x.totalMax}</td><td data-label="%">{x.percent}</td><td data-label="Grade">{x.grade}</td><td data-label="GPA">{x.gpa ?? "—"}</td>
+            <tr key={x.studentId}><td data-label="Section">{x.section}</td><td data-label="ID">{x.studentNumber}</td><td data-label="Student"><strong>{can(actor.role, "student:read") ? <Link className="text-brand" href={`/admin/students/${x.studentId}`}>{x.name}</Link> : x.name}</strong></td><td data-label="Total">{x.totalMarks}/{x.totalMax}</td><td data-label="%">{x.percent}</td><td data-label="Grade">{x.grade}</td><td data-label="GPA">{x.gpa ?? "—"}</td>
               <td data-label="Result"><StatusBadge status={x.passed ? "PASS" : "FAIL"}>{x.passed ? "Pass" : "Fail"}</StatusBadge>{x.overridden ? " (decision)" : ""}{!x.passed && Array.isArray(x.failedSubjects) && x.failedSubjects.length ? `: ${(x.failedSubjects as string[]).join(", ")}` : ""}</td>
               <td data-label=""><Link className="font-semibold text-brand" href={`/admin/exams/${r.exam.id}/report/${x.studentId}`}>Report card</Link></td></tr>
           ))}

@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Dashboard: while fewer than half the setup steps are done the "Getting started" card comes first (new school sees what to build); after that the daily numbers lead and setup stays below. Test `dashboard-order.test.ts`. The dashboard already had needs-attention, do-next and running-smoothly sections; a separate "today's work" block is not built.
 - Browser QA fixes: admissions gender label/options and the inbox bell now come from the shared translations (EN/BN/AR keys `genderOptional`, `genderMale`, `genderFemale`, `inboxTitle`, `inboxUnread`). Sidebar areas fold and unfold (`NavGroupSection`; Home and the area holding the current page start open). New ratchet test `bengali-literals.test.ts` lists the 18 pages that still hold hard-coded Bengali; the list may only shrink. Still open from the audit: dashboard next-step guidance, moving those 18 pages into the translations, 360px/RTL/keyboard checks.
 - Links to the student profile from the published results table (name) and the report card page, only when the role has `student:read`. Attendance register not linked (client component, left as is).
 - Admit cards print the student's exam arrangements (front row, extra time, scribe, near the door) on a bold line under the room; kinds only, the private note is never printed. EN and BN labels. Bangla wording still needs a school's review.

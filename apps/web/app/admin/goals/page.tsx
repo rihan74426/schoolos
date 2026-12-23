@@ -7,11 +7,13 @@ import { Notice } from "@/components/ui/notice";
 import { requirePermission } from "@/server/auth";
 import { getGoalsPage, type GoalView } from "@/server/goals";
 import { addGoalAction, removeGoalAction, toggleGoalAction } from "./actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 const ROLE_NAME: Record<string, string> = { ADMIN: "Admins", PRINCIPAL: "Principals", VICE_PRINCIPAL: "Vice principals", ACADEMIC_COORDINATOR: "Coordinators", TEACHER: "Teachers", ACCOUNTS: "Accounts staff" };
 
-function GoalList({ goals, empty }: { goals: GoalView[]; empty: string }) {
+function GoalList({ goals, empty, confirmRemove }: { goals: GoalView[]; empty: string; confirmRemove: string }) {
   if (!goals.length) return <p className="m-0 text-sm text-fg-muted">{empty}</p>;
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -23,7 +25,7 @@ function GoalList({ goals, empty }: { goals: GoalView[]; empty: string }) {
           <span className={g.done ? "line-through opacity-60" : ""}>{g.title}</span>
           {g.plannedDay ? <span className="text-xs text-fg-muted">on {g.plannedDay}</span> : null}
           {g.assigned ? <span className="rounded border px-1.5 text-xs">Set for you</span> : null}
-          {!g.done ? <ActionForm action={removeGoalAction} submitLabel="Remove" confirm="এই লক্ষ্যটি সরাবেন?" className="inline"><input type="hidden" name="goalId" value={g.id} /></ActionForm> : null}
+          {!g.done ? <ActionForm action={removeGoalAction} submitLabel="Remove" confirm={confirmRemove} className="inline"><input type="hidden" name="goalId" value={g.id} /></ActionForm> : null}
         </li>
       ))}
     </ul>
@@ -32,6 +34,7 @@ function GoalList({ goals, empty }: { goals: GoalView[]; empty: string }) {
 
 export default async function GoalsPage() {
   const actor = await requirePermission("goals:own");
+  const t = makeT(await getMessages());
   await connectDb();
   const p = await getGoalsPage(actor);
   if (!p) return null;
@@ -59,17 +62,17 @@ export default async function GoalsPage() {
       <PageHeading title="Goals" description="Your plan for the week (Saturday to Friday) and the month." />
       {p.prompt === "ASK" ? <Notice tone="error">It is Saturday, a new week. Set your goals for this week below.</Notice> : null}
       {p.prompt === "REMIND" ? <Notice tone="error">You have not set goals for this week yet.</Notice> : null}
-      {p.dueToday.length ? <Card className="mb-4"><h2 className="m-0 mb-2 text-base font-semibold">Planned for today</h2><GoalList goals={p.dueToday} empty="" /></Card> : null}
+      {p.dueToday.length ? <Card className="mb-4"><h2 className="m-0 mb-2 text-base font-semibold">Planned for today</h2><GoalList confirmRemove={t("confirmRemoveGoal")} goals={p.dueToday} empty="" /></Card> : null}
       <Card className="mb-4">
         <h2 className="m-0 mb-2 text-base font-semibold">This week (Saturday {p.weekKey} to Friday)</h2>
-        <GoalList goals={p.week} empty="No goals yet for this week." />
-        {p.nextWeek.length ? <><h3 className="mb-1 mt-3 text-sm font-semibold">Next week</h3><GoalList goals={p.nextWeek} empty="" /></> : null}
+        <GoalList confirmRemove={t("confirmRemoveGoal")} goals={p.week} empty="No goals yet for this week." />
+        {p.nextWeek.length ? <><h3 className="mb-1 mt-3 text-sm font-semibold">Next week</h3><GoalList confirmRemove={t("confirmRemoveGoal")} goals={p.nextWeek} empty="" /></> : null}
         <div className="mt-3">{form("WEEK")}</div>
       </Card>
       <Card className="mb-4">
         <h2 className="m-0 mb-2 text-base font-semibold">This month ({p.monthKey})</h2>
-        <GoalList goals={p.month} empty="No tasks yet for this month." />
-        {p.nextMonth.length ? <><h3 className="mb-1 mt-3 text-sm font-semibold">Next month</h3><GoalList goals={p.nextMonth} empty="" /></> : null}
+        <GoalList confirmRemove={t("confirmRemoveGoal")} goals={p.month} empty="No tasks yet for this month." />
+        {p.nextMonth.length ? <><h3 className="mb-1 mt-3 text-sm font-semibold">Next month</h3><GoalList confirmRemove={t("confirmRemoveGoal")} goals={p.nextMonth} empty="" /></> : null}
         <div className="mt-3">{form("MONTH")}</div>
       </Card>
       {p.lastYear.done.length ? (

@@ -8,18 +8,15 @@ import { describe, expect, it } from "vitest";
 const LEGACY = new Set([
   "app/admin/academics/schedule/page.tsx",
   "app/admin/academics/syllabus/page.tsx",
-  "app/admin/communications/page.tsx",
   "app/admin/exams/[examId]/admit-list/page.tsx",
   "app/admin/exams/[examId]/seating/page.tsx",
-  "app/admin/goals/page.tsx",
-  "app/admin/inbox/page.tsx",
   "app/admin/papers/[paperId]/page.tsx",
   "app/admin/rooms/[roomId]/schedule/page.tsx",
   "app/admin/settings/settings-category.tsx",
-  "components/admin/notice-composer.tsx",
   "components/admin/room-card.tsx",
 ]);
-const EXEMPT = new Set(["components/language-switch.tsx", "app/page.tsx", "app/roles/page.tsx", "app/offline/page.tsx", "app/onboarding/onboarding-form.tsx"]);
+// The communications page and notice composer only name the language "বাংলা" (a language choice for SMS), which is correct in every locale.
+const EXEMPT = new Set(["app/admin/communications/page.tsx", "components/admin/notice-composer.tsx", "components/language-switch.tsx", "app/page.tsx", "app/roles/page.tsx", "app/offline/page.tsx", "app/onboarding/onboarding-form.tsx"]);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

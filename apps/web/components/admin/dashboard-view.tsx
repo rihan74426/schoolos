@@ -15,8 +15,22 @@ export type SetupView = { completed: number; total: number; next: { key: string;
 export function DashboardView({ t, kpis, actions, progress }: { t: T; kpis: Kpi[]; actions: Array<{ href: string; label: string }>; progress: SetupView | null }) {
   const { attention, calm } = splitKpis(kpis);
   const setupDone = !progress?.next;
+  // A new school sees what to build first; once half the steps are done the daily numbers come first.
+  const setupFirst = !!progress?.next && progress.completed * 2 < progress.total;
+  const setupCard = progress?.next ? (
+        <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line border-s-4 border-s-brand bg-surface p-4 shadow-card sm:p-5">
+          <div className="min-w-0">
+            <p className="m-0 mb-1 text-xs font-bold text-fg-muted">{t("gettingStarted")}</p>
+            <h2 className="m-0 mb-1 text-base font-semibold text-fg">{t("setupInstitution")}</h2>
+            <p className="m-0 text-sm text-fg-muted">{t("setupNext", { step: t(`setup_${progress?.next.key}_title`) })}</p>
+          </div>
+          <Link className={buttonVariants({ className: "w-full sm:w-auto" })} href={progress?.next.href}>{t("continueSetup")}</Link>
+          <Link className="text-sm font-semibold text-brand" href="/admin/setup">{t("seeAllSteps")}</Link>
+        </section>
+  ) : null;
   return (
     <>
+      {setupFirst ? setupCard : null}
       {attention.length ? (
         <section aria-labelledby="attention-h" className="mb-6">
           <h2 id="attention-h" className="m-0 mb-3 text-lg font-semibold text-fg">{t("needsAttention")}</h2>
@@ -39,17 +53,7 @@ export function DashboardView({ t, kpis, actions, progress }: { t: T; kpis: Kpi[
           </ul>
         </section>
       ) : null}
-      {progress?.next ? (
-        <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line border-s-4 border-s-brand bg-surface p-4 shadow-card sm:p-5">
-          <div className="min-w-0">
-            <p className="m-0 mb-1 text-xs font-bold text-fg-muted">{t("gettingStarted")}</p>
-            <h2 className="m-0 mb-1 text-base font-semibold text-fg">{t("setupInstitution")}</h2>
-            <p className="m-0 text-sm text-fg-muted">{t("setupNext", { step: t(`setup_${progress?.next.key}_title`) })}</p>
-          </div>
-          <Link className={buttonVariants({ className: "w-full sm:w-auto" })} href={progress?.next.href}>{t("continueSetup")}</Link>
-          <Link className="text-sm font-semibold text-brand" href="/admin/setup">{t("seeAllSteps")}</Link>
-        </section>
-      ) : null}
+      {!setupFirst ? setupCard : null}
       {!setupDone ? (
         <details className="mb-6 rounded-card border border-line bg-surface p-4 shadow-card">
           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-semibold text-fg">

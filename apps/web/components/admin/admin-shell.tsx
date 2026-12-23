@@ -13,8 +13,8 @@ import { SchoolLogo } from "@/components/school-logo";
 import { BrandMark } from "@/components/brand-mark";
 import { PwaRegister } from "@/components/pwa-register";
 import { OfflineSync } from "./offline-sync";
-import { NavLink } from "./nav-link";
 import { NoticeBell } from "./notice-bell";
+import { NavGroupSection } from "./nav-group";
 import { buildNav } from "@/lib/admin-nav";
 import { quickActions } from "@/lib/home";
 import { getActiveMemberships } from "@/server/auth";
@@ -90,12 +90,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
         <nav aria-label={t("mainNav")} className="flex flex-1 flex-col gap-1 overflow-y-auto">
-          {groups.map((g) => (
-            <div key={g.id} role="group" aria-label={g.label} data-tour={g.id} className="grid gap-1 rounded-lg data-[tour-on=true]:ring-2 data-[tour-on=true]:ring-brand data-[tour-on=true]:ring-offset-2">
-              <p className="m-0 px-3 pb-1 pt-4 text-xs font-bold text-side-muted">{g.label}</p>
-              {g.items.map((item) => <NavLink key={item.href} {...item} />)}
-            </div>
-          ))}
+          {groups.map((g) => <NavGroupSection key={g.id} id={g.id} label={g.label} items={g.items} />)}
         </nav>
         <div className="mt-auto flex items-center gap-2.5 border-t border-side-line px-2 pt-3.5 text-xs">
           <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-full bg-side-hover font-semibold">

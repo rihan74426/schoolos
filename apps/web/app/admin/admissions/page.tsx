@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { listApplications } from "@/server/admissions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 import { changeStatusAction, convertApplicationAction, createApplicationAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ export default async function AdmissionsPage(props: { searchParams: Promise<{ st
   const actor = await resolveActiveMembership();
   await connectDb();
   if (!can(actor.role, "admissions:write")) return <Card><p className="m-0 text-sm text-fg-muted">Your role cannot view admissions.</p></Card>;
+  const t = makeT(await getMessages());
   const canDecide = can(actor.role, "admissions:decide");
   const data = await listApplications(actor, { status: sp.status, page: Number(sp.page) || 1 });
   const active = APPLICATION_STATUSES.includes(sp.status as never) ? sp.status : "";
@@ -32,7 +35,7 @@ export default async function AdmissionsPage(props: { searchParams: Promise<{ st
           <label>Child&apos;s first name<Input name="firstName" maxLength={60} required /></label>
           <label>Family name (optional)<Input name="lastName" maxLength={60} /></label>
           <label>Date of birth (optional)<Input name="dateOfBirth" type="date" /></label>
-          <label>লিঙ্গ (ঐচ্ছিক)<Select name="gender" defaultValue=""><option value="">—</option><option value="MALE">ছেলে</option><option value="FEMALE">মেয়ে</option></Select></label>
+          <label>{t("genderOptional")}<Select name="gender" defaultValue=""><option value="">—</option><option value="MALE">{t("genderMale")}</option><option value="FEMALE">{t("genderFemale")}</option></Select></label>
           <label>Class applied for
             <Select name="gradeLevelId" required defaultValue=""><option value="" disabled>Choose…</option>{data.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
           </label>

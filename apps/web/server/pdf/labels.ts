@@ -7,7 +7,8 @@ const EN = {
   shortDays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   subject: "Subject", date: "Date", day: "Day", fullMarks: "Full marks", tba: "To be announced", allSections: "All",
   studentName: "Student's Name", rollNo: "Roll no", examDate: "Exam date", time: "Time", room: "Room", seat: "Seat", serial: "Serial", reissue: "Reissue",
-  classTeacher: "Class teacher", principal: "Principal", notes: "Bring this card to every paper.",
+  classTeacher: "Class teacher", principal: "Principal", arrangements: "Arrangements", kinds: { FRONT_ROW: "Front row", EXTRA_TIME: "Extra time", SCRIBE: "Scribe", NEAR_DOOR: "Near the door" } as Record<string, string>,
+  notes: "Bring this card to every paper.",
   days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
 };
 const BN: Labels = {
@@ -17,7 +18,8 @@ const BN: Labels = {
   shortDays: ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"],
   subject: "বিষয়", date: "তারিখ", day: "বার", fullMarks: "পূর্ণমান", tba: "পরে জানানো হবে", allSections: "সকল",
   studentName: "শিক্ষার্থীর নাম", rollNo: "রোল নং", examDate: "পরীক্ষার তারিখ", time: "সময়", room: "কক্ষ", seat: "আসন", serial: "ক্রমিক", reissue: "পুনঃমুদ্রণ",
-  classTeacher: "শ্রেণি শিক্ষক", principal: "প্রধান শিক্ষক", notes: "প্রতিটি পরীক্ষায় এই কার্ড সঙ্গে আনতে হবে।",
+  classTeacher: "শ্রেণি শিক্ষক", principal: "প্রধান শিক্ষক", arrangements: "বিশেষ ব্যবস্থা", kinds: { FRONT_ROW: "সামনের সারি", EXTRA_TIME: "অতিরিক্ত সময়", SCRIBE: "লেখক সহায়তা", NEAR_DOOR: "দরজার কাছে" },
+  notes: "প্রতিটি পরীক্ষায় এই কার্ড সঙ্গে আনতে হবে।",
   days: ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"],
 };
 export const labelsFor = (locale?: string): Labels => (locale === "bn" ? BN : EN);

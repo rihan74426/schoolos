@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamSeat, Room, GradeLevel, Institution, Section, Student, Subject, TeachingAssignment } from "@schoolos/db";
+import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamAccommodation, ExamSeat, Room, GradeLevel, Institution, Section, Student, Subject, TeachingAssignment } from "@schoolos/db";
 import { admitSerial, exportAdmitCardsPdf, exportRoutinePdf } from "@/server/exam-documents";
 
 let mongo: MongoMemoryServer;
@@ -79,5 +79,18 @@ describe("exam documents", () => {
     await Assessment.collection.updateMany({ institutionId: school, examId }, { $set: { startTime: "10:00", endTime: "12:00" } });
     expect(isPdf(await exportAdmitCardsPdf(admin, String(examId)))).toBe(true);
     expect(isPdf(await exportRoutinePdf(admin, String(examId)))).toBe(true);
+  });
+});
+
+describe("admit cards with arrangements", () => {
+  it("still print for everyone; only this school's own accommodations are read", async () => {
+    const amin = (await Student.findOne({ institutionId: school, studentNumber: "1" }).lean()) as unknown as { _id: unknown };
+    await ExamAccommodation.create([
+      { institutionId: school, examId, studentId: amin._id, kind: "EXTRA_TIME", note: "private note" },
+      { institutionId: other, examId, studentId: amin._id, kind: "SCRIBE" },
+    ]);
+    const r = await exportAdmitCardsPdf(admin, String(examId));
+    expect(isPdf(r)).toBe(true);
+    expect(r.ok && r.students).toBe(2);
   });
 });

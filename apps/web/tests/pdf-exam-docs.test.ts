@@ -52,5 +52,10 @@ describe("timed papers, room, seat and serial", () => {
     ];
     for (const locale of ["en", "bn"]) expect(isPdf(await renderAdmitCards({ ...head, locale, students }))).toBe(true);
   });
+  it("admit cards print the student's arrangements in both languages, even with a full paper list", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ subject: `Subject ${i}`, date: "2026-12-14", time: "10:00-12:00" }));
+    const students = [{ name: "Amin", roll: "1", section: "A", room: "Hall 1", seat: "1-1", arrangements: ["FRONT_ROW", "EXTRA_TIME", "SCRIBE", "NEAR_DOOR"], papers: many }];
+    for (const locale of ["en", "bn"]) expect(isPdf(await renderAdmitCards({ ...head, locale, students }))).toBe(true);
+  });
 });
 

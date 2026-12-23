@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { isObjectIdOrHexString } from "mongoose";
 import { can } from "@schoolos/core";
-import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamSeat, GradeLevel, Institution, Room, Section, Student, Subject, tenantBulkWrite } from "@schoolos/db";
+import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamAccommodation, ExamSeat, GradeLevel, Institution, Room, Section, Student, Subject, tenantBulkWrite } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { visibleSectionIds } from "./results";
 import { examCandidates } from "./candidates";
@@ -94,7 +94,11 @@ export async function exportAdmitCardsPdf(actor: Actor, examId: string, section?
     .map((k) => ({ id: String(k._id), name: fullName(k), roll: k.studentNumber, section: secName.get(String(k.sectionId)) as string, papers: [...(bySection.get(String(k.sectionId)) ?? [])].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.subject.localeCompare(b.subject)).map((p) => ({ subject: p.subject, date: p.date, time: p.startTime && p.endTime ? `${p.startTime}-${p.endTime}` : "" })) }))
     .sort((a, b) => a.section.localeCompare(b.section) || a.roll.localeCompare(b.roll, undefined, { numeric: true }));
   const extras = await issueDetails(institutionId, examId, students.map((st) => st.id));
-  const withExtras = students.map((st) => ({ ...st, ...extras.get(st.id) }));
+  // Arrangements the student needs (kinds only; the private note is never printed).
+  const accs = (await ExamAccommodation.find({ institutionId, examId, studentId: { $in: students.map((st) => st.id) } }, "studentId kind").lean()) as unknown as Array<{ studentId: unknown; kind: string }>;
+  const kindsOf = new Map<string, string[]>();
+  for (const a of accs) kindsOf.set(String(a.studentId), [...(kindsOf.get(String(a.studentId)) ?? []), a.kind]);
+  const withExtras = students.map((st) => ({ ...st, ...extras.get(st.id), ...(kindsOf.has(st.id) ? { arrangements: kindsOf.get(st.id) } : {}) }));
   const pdf = await renderAdmitCards({ ...d.head, logo: await resolveLogo(actor.institutionId, logo), students: withExtras });
   await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "ADMIT_CARDS_EXPORTED", entityType: "Exam", entityId: examId, metadata: { section: section ?? null, students: students.length } });
   return { ok: true, pdf, students: students.length };

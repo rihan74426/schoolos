@@ -239,3 +239,13 @@ describe("CSV import", () => {
     expect((await importStudents(rows, { sectionId: sectionA, commit: true }, actor())).ok).toBe(true);
   });
 });
+
+describe("CSV import gender", () => {
+  it("saves gender from the file and leaves it unset when empty", async () => {
+    const rows = ["GX1,Girl,One,,,,,,female", "GX2,Boy,Two,,,,,,MALE", "GX3,No,Gender,,,,,,"];
+    const text = "studentNumber,firstName,lastName,dateOfBirth,guardianName,guardianPhone,guardianRelationship,guardianEmail,gender\n" + rows.join("\n");
+    expect(await importStudents(text, { sectionId: sectionA, commit: true }, actor())).toMatchObject({ ok: true, validCount: 3 });
+    const got = (await Student.find({ institutionId: schoolA, studentNumber: /^GX\d$/ }).sort({ studentNumber: 1 }).lean()) as unknown as Array<{ gender?: string }>;
+    expect(got.map((s) => s.gender)).toEqual(["FEMALE", "MALE", undefined]);
+  });
+});

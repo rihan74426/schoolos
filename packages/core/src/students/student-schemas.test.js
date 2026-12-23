@@ -33,6 +33,15 @@ describe('student import validation', () => {
     expect(lines).toEqual(expect.arrayContaining([3, 4, 5, 6]));
     expect(r.errors.find((e) => e.line === 4).message).toMatch(/duplicate of line 2/);
   });
+  it('reads the gender column (English or Bengali words), rejects unknown words, leaves empty as unset', () => {
+    const csv = 'studentNumber,firstName,gender\n1,A,MALE\n2,B,female\n3,C,মেয়ে\n4,D,\n5,E,other';
+    const r = validateStudentImport(parseCsv(csv));
+    expect(r.rows.map((x) => [x.data.studentNumber, x.data.gender])).toEqual([['1', 'MALE'], ['2', 'FEMALE'], ['3', 'FEMALE'], ['4', undefined]]);
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toMatchObject({ line: 6 });
+    expect(r.errors[0].message).toMatch(/gender/);
+    expect(validateStudentImport(parseCsv('studentNumber,firstName\n1,A')).errors).toEqual([]);
+  });
   it('fails fast on missing columns and oversized files', () => {
     expect(validateStudentImport(parseCsv('foo,bar\n1,2')).fatal).toMatch(/Missing column/);
     expect(validateStudentImport([]).fatal).toMatch(/empty/);

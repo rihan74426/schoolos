@@ -7,7 +7,7 @@ import { AuthError } from "./auth";
 import { todayInDhaka } from "./dates";
 
 const MAX_ROWS = 5000;
-type StudentRow = { _id: unknown; studentNumber: string; firstName: string; lastName?: string; dateOfBirth?: Date; sectionId?: unknown; status: string };
+type StudentRow = { _id: unknown; studentNumber: string; firstName: string; lastName?: string; dateOfBirth?: Date; gender?: string; sectionId?: unknown; status: string };
 type GuardianRow = { fullName: string; phone?: string; consent?: { sms?: boolean }; studentLinks: Array<{ studentId: unknown; relationship: string; isPrimary: boolean }> };
 
 /** Student list as CSV: number, name, class, status, birth date and primary guardian with SMS consent. Audited; school scoped. */
@@ -45,10 +45,10 @@ export async function exportStudentsCsv(actor: Actor, opts: { sectionId?: string
     const p = primary.get(String(s._id));
     return [
       s.studentNumber, [s.firstName, s.lastName].filter(Boolean).join(" "), s.sectionId ? label.get(String(s.sectionId)) ?? "" : "", s.status,
-      s.dateOfBirth ? s.dateOfBirth.toISOString().slice(0, 10) : "", p?.g.fullName ?? "", p?.rel ?? "", p?.g.phone ?? "", p ? (p.g.consent?.sms ? "yes" : "no") : "",
+      s.dateOfBirth ? s.dateOfBirth.toISOString().slice(0, 10) : "", s.gender ?? "", p?.g.fullName ?? "", p?.rel ?? "", p?.g.phone ?? "", p ? (p.g.consent?.sms ? "yes" : "no") : "",
     ];
   });
   await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "STUDENTS_EXPORTED", entityType: "Student", entityId: today, metadata: { rows: rows.length, truncated, status: opts.status ?? "ACTIVE", sectionScoped: Boolean(filter.sectionId) } });
-  const csv = toCsv(["Student no.", "Student", "Class", "Status", "Date of birth", "Guardian", "Relationship", "Guardian phone", "SMS consent"], rows);
+  const csv = toCsv(["Student no.", "Student", "Class", "Status", "Date of birth", "Gender", "Guardian", "Relationship", "Guardian phone", "SMS consent"], rows);
   return { csv, rows: rows.length, truncated, today };
 }

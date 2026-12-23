@@ -32,6 +32,7 @@ export default async function AdmissionsPage(props: { searchParams: Promise<{ st
           <label>Child&apos;s first name<Input name="firstName" maxLength={60} required /></label>
           <label>Family name (optional)<Input name="lastName" maxLength={60} /></label>
           <label>Date of birth (optional)<Input name="dateOfBirth" type="date" /></label>
+          <label>লিঙ্গ (ঐচ্ছিক)<Select name="gender" defaultValue=""><option value="">—</option><option value="MALE">ছেলে</option><option value="FEMALE">মেয়ে</option></Select></label>
           <label>Class applied for
             <Select name="gradeLevelId" required defaultValue=""><option value="" disabled>Choose…</option>{data.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
           </label>

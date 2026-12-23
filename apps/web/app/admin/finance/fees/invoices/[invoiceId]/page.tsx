@@ -14,12 +14,15 @@ import { resolveActiveMembership } from "@/server/auth";
 import { todayInDhaka } from "@/server/dates";
 import { getInvoiceDetail } from "@/server/invoices";
 import { applyAdjustmentAction, recordPaymentAction, reversePaymentAction, voidInvoiceAction } from "../../actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
 export default async function InvoicePage(props: { params: Promise<{ invoiceId: string }> }) {
   const params = await props.params;
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   await connectDb();
   if (!can(actor.role, "fees:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view fees.</p></Card>;
   const d = await getInvoiceDetail(actor, params.invoiceId);
@@ -32,8 +35,8 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
       <PageHeading title={`Invoice ${inv.number}`} description={`${d.student.name} (${d.student.number}) · ${inv.period} · due ${inv.dueDate}`} />
       <p className="flex flex-wrap gap-x-4 gap-y-1">
         <Link className="font-semibold text-brand" href="/admin/finance/fees/invoices">← All invoices</Link>
-        {d.student.id ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${d.student.id}`}>শিক্ষার্থীর হিসাব</Link> : null}
-        {d.student.id && can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${d.student.id}`}>শিক্ষার্থীর প্রোফাইল</Link> : null}
+        {d.student.id ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${d.student.id}`}>{t("linkFeeStatement")}</Link> : null}
+        {d.student.id && can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${d.student.id}`}>{t("linkStudentProfile")}</Link> : null}
       </p>
       <Card className="mb-4 grid gap-4">
         <div className="flex items-center justify-between gap-2">
@@ -84,7 +87,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
         <Card className="mb-4">
           <h2 className="m-0 text-base font-semibold">Void invoice</h2>
           <p className="m-0 text-sm text-fg-muted">For an invoice issued by mistake. Nothing has been paid. A reason is required and recorded.</p>
-          <ActionForm action={voidInvoiceAction} submitLabel="Void invoice" confirm="এই ইনভয়েস বাতিল করবেন? এটি আর ফেরানো যাবে না।">
+          <ActionForm action={voidInvoiceAction} submitLabel="Void invoice" confirm={t("confirmVoidInvoice")}>
             <input type="hidden" name="invoiceId" value={inv.id} />
             <label>Reason (10+ characters)<Textarea name="reason" rows={2} required minLength={10} maxLength={300} /></label>
           </ActionForm>
@@ -96,7 +99,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
           <li key={p.id}>
             <Link href={`/admin/finance/fees/receipts/${p.id}`}>{p.receiptNumber}</Link> · {p.kind === "REVERSAL" ? `Reversal −${money(-p.amountMinor)}: ${p.reason ?? ""}` : money(p.amountMinor)} · {p.method} · {p.paidOn}{p.reference ? ` · ${p.reference}` : ""}{p.reversed ? " · reversed" : ""}
             {p.kind === "PAYMENT" && !p.reversed && inv.status !== "VOID" && can(actor.role, "fees:reverse") ? (
-              <ActionForm action={reversePaymentAction} submitLabel="Reverse payment" confirm="এই পেমেন্ট রিভার্স করবেন? হিসাবে এর রেকর্ড থেকে যাবে।">
+              <ActionForm action={reversePaymentAction} submitLabel="Reverse payment" confirm={t("confirmReversePayment")}>
                 <input type="hidden" name="paymentId" value={p.id} />
                 <label>Reason (10+ characters)<Textarea name="reason" rows={2} required minLength={10} maxLength={300} /></label>
               </ActionForm>

@@ -8,12 +8,15 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { resolveActiveMembership } from "@/server/auth";
 import { studentStatement } from "@/server/invoices";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudentStatementPage(props: { params: Promise<{ studentId: string }> }) {
   const params = await props.params;
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   await connectDb();
   if (!can(actor.role, "fees:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view fees.</p></Card>;
   const st = await studentStatement(actor, params.studentId);
@@ -24,7 +27,7 @@ export default async function StudentStatementPage(props: { params: Promise<{ st
       <PageHeading title={`Fee statement: ${st.student.name}`} description={`${st.student.number} · as of ${st.asOf}`} />
       <p className="flex flex-wrap gap-x-4 gap-y-1">
         <Link className="font-semibold text-brand" href="/admin/finance/fees/invoices">← All invoices</Link>
-        {can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${params.studentId}`}>শিক্ষার্থীর প্রোফাইল</Link> : null}
+        {can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${params.studentId}`}>{t("linkStudentProfile")}</Link> : null}
       </p>
       <Card className="mb-4 grid gap-4">
         <CardTitle>Summary</CardTitle>

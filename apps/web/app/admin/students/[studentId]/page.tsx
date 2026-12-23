@@ -14,12 +14,15 @@ import { resolveActiveMembership } from "@/server/auth";
 import { getStudentProfile, listCurrentSections } from "@/server/students";
 import { InviteForm } from "@/components/admin/invite-form";
 import { addGuardianAction, createGuardianInviteAction, setGuardianConsentAction, enrollStudentAction, setStudentStatusAction, updateStudentAction } from "../actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudentDetailPage(props: { params: Promise<{ studentId: string }> }) {
   const params = await props.params;
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   if (!can(actor.role, "student:read")) {
     return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view students.</p></Card>;
   }
@@ -37,8 +40,8 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
     <>
       <PageHeading title={`${student.firstName} ${student.lastName}`.trim()} description={`Student ID ${student.studentNumber} · ${student.status.toLowerCase()}`} />
       <p className="flex flex-wrap gap-x-4 gap-y-1">
-        {can(actor.role, "fees:read") ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${String(student._id)}`}>ফি ও বকেয়া</Link> : null}
-        {can(actor.role, "hifz:read") ? <Link className="font-semibold text-brand" href={`/admin/hifz/${String(student._id)}`}>হিফজ অগ্রগতি</Link> : null}
+        {can(actor.role, "fees:read") ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${String(student._id)}`}>{t("linkFees")}</Link> : null}
+        {can(actor.role, "hifz:read") ? <Link className="font-semibold text-brand" href={`/admin/hifz/${String(student._id)}`}>{t("linkHifz")}</Link> : null}
       </p>
       <Card className="mb-4">
         <h2 className="m-0 text-base font-semibold">Details</h2>
@@ -63,7 +66,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
             <label>First name<Input name="firstName" required maxLength={60} defaultValue={student.firstName} /></label>
             <label>Family name (optional)<Input name="lastName" maxLength={60} defaultValue={student.lastName} /></label>
             <label>Date of birth<Input type="date" name="dateOfBirth" defaultValue={student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : ""} /></label>
-            <label>লিঙ্গ (ঐচ্ছিক)<Select name="gender" defaultValue={student.gender ?? ""}><option value="">—</option><option value="MALE">ছেলে</option><option value="FEMALE">মেয়ে</option></Select></label>
+            <label>{t("genderOptional")}<Select name="gender" defaultValue={student.gender ?? ""}><option value="">—</option><option value="MALE">{t("genderMale")}</option><option value="FEMALE">{t("genderFemale")}</option></Select></label>
           </ActionForm>
           <ActionForm action={setStudentStatusAction} submitLabel={student.status === "ACTIVE" ? "Withdraw student" : "Reactivate student"} className={inlineForm}>
             <input type="hidden" name="studentId" value={String(student._id)} />

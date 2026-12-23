@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Translation migration, part 2: inbox (title, notes, buttons, dates in the reader's locale), in-app note wording and the goals remove prompt use the shared EN/BN/AR text. Communications and notice composer only name the language "বাংলা" so they are exempt. Hard-coded-Bengali list: 12 -> 8 pages. Arabic still needs a native review.
 - Translation migration, part 1: student list and profile, invoice, fee statement, hifz entry and report card pages now use the shared EN/BN/AR translations (links, gender field, confirm prompts). Hard-coded-Bengali list is down from 18 to 12 pages (`bengali-literals.test.ts`). Arabic wording is machine-quality, needs a native review.
 - Browser QA fixes: admissions gender label/options and the inbox bell now come from the shared translations (EN/BN/AR keys `genderOptional`, `genderMale`, `genderFemale`, `inboxTitle`, `inboxUnread`). Sidebar areas fold and unfold (`NavGroupSection`; Home and the area holding the current page start open). New ratchet test `bengali-literals.test.ts` lists the 18 pages that still hold hard-coded Bengali; the list may only shrink. Still open from the audit: dashboard next-step guidance, moving those 18 pages into the translations, 360px/RTL/keyboard checks.
 - Links to the student profile from the published results table (name) and the report card page, only when the role has `student:read`. Attendance register not linked (client component, left as is).

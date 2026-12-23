@@ -14,12 +14,15 @@ import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { listCurrentSections, listStudents } from "@/server/students";
 import { createStudentAction } from "./actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudentsPage(props: { searchParams: Promise<{ q?: string; section?: string; status?: string; page?: string }> }) {
   const searchParams = await props.searchParams;
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   if (!can(actor.role, "student:read")) {
     return <Card><p className="m-0 text-sm text-fg-muted">Your role cannot view students.</p></Card>;
   }
@@ -86,7 +89,7 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
             <label>First name<Input name="firstName" required maxLength={60} /></label>
             <label>Family name (optional)<Input name="lastName" maxLength={60} /></label>
             <label>Date of birth<Input type="date" name="dateOfBirth" /></label>
-            <label>লিঙ্গ (ঐচ্ছিক)<Select name="gender" defaultValue=""><option value="">—</option><option value="MALE">ছেলে</option><option value="FEMALE">মেয়ে</option></Select></label>
+            <label>{t("genderOptional")}<Select name="gender" defaultValue=""><option value="">—</option><option value="MALE">{t("genderMale")}</option><option value="FEMALE">{t("genderFemale")}</option></Select></label>
             <label>Guardian name (optional)<Input name="guardianName" maxLength={100} /></label>
             <label>Guardian mobile<Input name="guardianPhone" inputMode="tel" placeholder="01XXXXXXXXX" /></label>
             <label>Relationship<Input name="guardianRelationship" maxLength={30} placeholder="Father" /></label>

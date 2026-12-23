@@ -11,6 +11,8 @@ import { dataTable, tableWrap } from "@/lib/form-classes";
 import { resolveActiveMembership } from "@/server/auth";
 import { getStudentHifz } from "@/server/hifz";
 import { deleteEntryAction, recordEntryAction } from "../actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 const KIND_LABEL: Record<string, string> = { SABAQ: "Sabaq", SABQI: "Sabqi", MANZIL: "Manzil" };
@@ -20,6 +22,7 @@ const ranges = (r: Array<{ para: number; from: number; to: number }>) =>
 export default async function HifzStudentPage(props: { params: Promise<{ studentId: string }> }) {
   const { studentId } = await props.params;
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   await connectDb();
   if (!can(actor.role, "hifz:read")) notFound();
   const h = await getStudentHifz(actor, studentId);
@@ -32,7 +35,7 @@ export default async function HifzStudentPage(props: { params: Promise<{ student
       <PageHeading title={h.student.name} description={`Roll ${h.student.number} · ${h.progress.pagesMemorized} pages memorized · ${h.progress.completedParas.length} of ${HIFZ_PARAS} paras complete`} />
       <p className="flex flex-wrap gap-x-4 gap-y-1">
         <Link href="/admin/hifz">← Hifz</Link>
-        {can(actor.role, "student:read") ? <Link href={`/admin/students/${studentId}`}>শিক্ষার্থীর প্রোফাইল</Link> : null}
+        {can(actor.role, "student:read") ? <Link href={`/admin/students/${studentId}`}>{t("linkStudentProfile")}</Link> : null}
       </p>
 
       <Card className="mb-4">
@@ -74,7 +77,7 @@ export default async function HifzStudentPage(props: { params: Promise<{ student
                     <td>{r.date}</td><td>{KIND_LABEL[r.kind] ?? r.kind}</td>
                     <td>Para {r.para}, {r.fromPage === r.toPage ? `p. ${r.fromPage}` : `pp. ${r.fromPage}–${r.toPage}`}</td>
                     <td>{r.mistakes ?? "—"}</td><td>{r.rating ? r.rating[0] + r.rating.slice(1).toLowerCase() : "—"}</td><td>{r.note || "—"}</td>
-                    {canWrite ? <td><ActionForm action={deleteEntryAction} submitLabel="Delete" confirm="এই হিফজ এন্ট্রি মুছে ফেলবেন?" className="m-0"><input type="hidden" name="entryId" value={r.id} /></ActionForm></td> : null}
+                    {canWrite ? <td><ActionForm action={deleteEntryAction} submitLabel="Delete" confirm={t("confirmDeleteHifz")} className="m-0"><input type="hidden" name="entryId" value={r.id} /></ActionForm></td> : null}
                   </tr>
                 ))}
               </tbody>

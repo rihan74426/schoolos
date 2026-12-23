@@ -49,7 +49,7 @@ export function RoomCard({ room, staff, t, write, lang }: { room: RoomView; staf
           <strong className="text-base text-fg">{room.name}</strong>
           <Badge tone={tone[room.status as keyof typeof tone] ?? "muted"}>{t(`roomStatus_${room.status}`)}</Badge>
           {!room.active ? <Badge tone="muted">{t("roomRetired")}</Badge> : null}
-          <Link href={`/admin/rooms/${room.id}/schedule`} className="ms-auto text-sm font-semibold text-brand">সাপ্তাহিক রুটিন</Link>
+          <Link href={`/admin/rooms/${room.id}/schedule`} className="ms-auto text-sm font-semibold text-brand">{t("weeklyTimetable")}</Link>
         </div>
         <p className="m-0 text-xs text-fg-muted">
           {[t("roomSeats", { n: room.capacity }), [room.building, room.floor, room.number].filter(Boolean).join(" · "), room.rows && room.columns ? `${room.rows}×${room.columns}` : "",

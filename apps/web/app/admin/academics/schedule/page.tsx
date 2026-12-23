@@ -14,12 +14,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { getInstitutionPolicy } from "@/server/policy";
 import { routineDepartments } from "@/server/routine-documents";
 import { clearSlotAction, saveCalendarAction, setSlotAction } from "./actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
 export default async function SchedulePage(props: { searchParams: Promise<{ section?: string }> }) {
   const { section } = await props.searchParams;
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   await connectDb();
   const canEdit = can(actor.role, "timetable:write");
   const heading = <PageHeading title="Timetable" description="Weekly class periods. Teachers are limited to their own assignments." />;
@@ -99,8 +102,8 @@ export default async function SchedulePage(props: { searchParams: Promise<{ sect
                     <label className="wide">Subject and teacher
                       <Select name="choice" required>{choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</Select>
                     </label>
-                    <label className="wide">কক্ষ (ফাঁকা রাখলে শাখার নিজস্ব কক্ষ)
-                      <Select name="roomId"><option value="">শাখার নিজস্ব কক্ষ</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</Select>
+                    <label className="wide">{t("schedRoomLabel")}
+                      <Select name="roomId"><option value="">{t("schedRoomOwn")}</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</Select>
                     </label>
                     <label className="wide flex items-center gap-2"><input type="checkbox" name="joint" /> Joint class: this teacher takes this subject with another section at the same time</label>
                   </ActionForm>

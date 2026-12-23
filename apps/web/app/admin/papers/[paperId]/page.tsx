@@ -11,12 +11,15 @@ import { resolveActiveMembership } from "@/server/auth";
 import { getPaper } from "@/server/papers";
 import { listBank } from "@/server/question-bank";
 import { approvePaperAction, bankPaperAction, clonePaperAction, deletePaperAction, returnPaperAction, saveTemplateAction, savePaperAction, submitPaperAction } from "../actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
 export default async function PaperPage(props: { params: Promise<{ paperId: string }> }) {
   const { paperId } = await props.params;
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   await connectDb();
   const r = await getPaper(actor, paperId);
   if (!r) notFound();
@@ -52,7 +55,7 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
           ) : null}
           {can(actor.role, "papers:write") ? <ActionForm action={clonePaperAction} submitLabel="Copy as new draft" className="flex">{idField}</ActionForm> : null}
           {paper.status === "APPROVED" && can(actor.role, "papers:write") ? <ActionForm action={bankPaperAction} submitLabel="Add questions to bank" className="flex">{idField}</ActionForm> : null}
-          {paper.status === "DRAFT" && writable ? <ActionForm action={deletePaperAction} submitLabel="Delete draft" confirm="এই খসড়া প্রশ্নপত্র মুছে ফেলবেন?" className="flex">{idField}</ActionForm> : null}
+          {paper.status === "DRAFT" && writable ? <ActionForm action={deletePaperAction} submitLabel="Delete draft" confirm={t("confirmDeletePaper")} className="flex">{idField}</ActionForm> : null}
         </div>
       </Card>
     </>

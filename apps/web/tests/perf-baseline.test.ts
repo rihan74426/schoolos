@@ -28,25 +28,47 @@ const dayN = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86_4
 let calls = 0;
 mongoose.set("debug", () => { calls += 1; });
 
-async function measure<T>(name: string, fn: () => Promise<T>, limitMs: number, limitCalls: number) {
+// Latency is about (sequential waves) x (round trip), not the number of queries: parallel queries cost one round trip.
+// A wave is a group of commands that overlap in time; the next wave starts only after the previous one answered.
+const DATA = new Set(["find", "aggregate", "count", "distinct", "insert", "update", "delete", "findAndModify", "getMore"]);
+let spans: Array<[number, number]> = [];
+const open = new Map<number, number>();
+function watchCommands() {
+  const client = mongoose.connection.getClient();
+  client.on("commandStarted", (e) => { if (DATA.has(e.commandName)) open.set(e.requestId, performance.now()); });
+  const done = (e: { requestId: number }) => { const s = open.get(e.requestId); if (s !== undefined) { spans.push([s, performance.now()]); open.delete(e.requestId); } };
+  client.on("commandSucceeded", done);
+  client.on("commandFailed", done);
+}
+function waveCount(list: Array<[number, number]>) {
+  const sorted = [...list].sort((a, b) => a[0] - b[0]);
+  let waves = 0, end = -1;
+  for (const [s, e] of sorted) { if (s >= end) { waves += 1; end = e; } else end = Math.max(end, e); }
+  return waves;
+}
+
+async function measure<T>(name: string, fn: () => Promise<T>, limitMs: number, limitCalls: number, limitWaves = 12) {
   await fn(); // warm up the connection and plans
-  const runs: Array<{ ms: number; calls: number }> = [];
+  const runs: Array<{ ms: number; calls: number; waves: number }> = [];
   for (let i = 0; i < 5; i++) {
     calls = 0;
+    spans = [];
     const t0 = performance.now();
     await fn();
-    runs.push({ ms: performance.now() - t0, calls });
+    runs.push({ ms: performance.now() - t0, calls, waves: waveCount(spans) });
   }
   runs.sort((a, b) => a.ms - b.ms);
   const mid = runs[2];
-  console.log(`PERF ${name.padEnd(34)} ${mid.ms.toFixed(0).padStart(5)} ms  ${String(mid.calls).padStart(3)} db calls`);
+  console.log(`PERF ${name.padEnd(34)} ${mid.ms.toFixed(0).padStart(5)} ms  ${String(mid.calls).padStart(3)} db calls  ${String(mid.waves).padStart(2)} waves`);
   expect(mid.ms, `${name} took ${mid.ms.toFixed(0)} ms`).toBeLessThan(limitMs);
   expect(mid.calls, `${name} made ${mid.calls} db calls`).toBeLessThanOrEqual(limitCalls);
+  expect(mid.waves, `${name} needs ${mid.waves} sequential round trips`).toBeLessThanOrEqual(limitWaves);
 }
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  await mongoose.connect(mongo.getUri(), { monitorCommands: true });
+  watchCommands();
   await Promise.all([Student, Invoice, AttendanceSession, Section, ExamSeat, Assessment, ResultSnapshot].map((m) => m.syncIndexes()));
   for (const inst of schools) {
     // Without a policy, collectionSummary exits before it reads any invoices.

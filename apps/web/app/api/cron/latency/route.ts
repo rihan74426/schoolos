@@ -18,19 +18,25 @@ export async function GET(req: Request) {
   await connectDb();
   const connectMs = Math.round(performance.now() - t0);
   warm = true;
+  const timeOne = async (run: () => Promise<unknown>) => { const s = performance.now(); await run(); return performance.now() - s; };
+  const ping = () => mongoose.connection.db?.admin().ping();
+  // A fresh function opens its pool connections on first use (each costs several round trips), so measure a few
+  // pings to settle first and report the first one separately.
+  const firstPingMs = Math.round(await timeOne(async () => ping()));
+  for (let i = 0; i < 4; i++) await ping();
   const samples: number[] = [];
-  for (let i = 0; i < 7; i++) {
-    const s = performance.now();
-    await mongoose.connection.db?.admin().ping();
-    samples.push(performance.now() - s);
-  }
+  for (let i = 0; i < 7; i++) samples.push(await timeOne(async () => ping()));
+  // One real indexed read (no data returned): the cost of an actual query, not just a ping.
+  const readMs = Math.round(await timeOne(async () => mongoose.connection.db?.collection("institutions").findOne({}, { projection: { _id: 1 } })));
   samples.sort((a, b) => a - b);
   const median = Math.round(samples[3] ?? 0);
   return Response.json({
     functionRegion: process.env.VERCEL_REGION ?? "unknown",
     coldStart: !wasWarm,
     connectMs,
+    firstPingMs,
     pingMedianMs: median,
+    readMs,
     pingMaxMs: Math.round(samples[samples.length - 1] ?? 0),
     verdict: median <= 15 ? "close: same region or nearby" : median <= 30 ? "acceptable" : "far: move the function region next to the Atlas primary (or the reverse)",
   });

@@ -2,16 +2,21 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// New visible text goes through the shared translations (`@schoolos/i18n`, en/bn/ar), so every language shows it.
-// These files still hold Bengali written straight into the page (debt from the Bengali-only slices). The list may only
-// shrink: move a page's text into the translations, then delete it here. Language names and the PDF/SMS text are exempt.
-const LEGACY = new Set([
-  "app/admin/exams/[examId]/seating/page.tsx",
-  "app/admin/settings/settings-category.tsx",
+// Visible text goes through the shared translations (`@schoolos/i18n`, en/bn/ar) so every language shows it.
+// No page may hold Bengali written straight into it. The taka sign ৳ (U+09F3) is a currency symbol, not text, and is allowed.
+// Exempt: pages that only name the language "বাংলা" or quote Bangla CSV headings, which is correct in every locale.
+const EXEMPT = new Set([
+  "app/admin/academics/syllabus/page.tsx",
+  "app/admin/communications/page.tsx",
+  "app/admin/exams/[examId]/admit-list/page.tsx",
+  "app/offline/page.tsx",
+  "app/onboarding/onboarding-form.tsx",
+  "app/page.tsx",
+  "app/roles/page.tsx",
+  "components/admin/notice-composer.tsx",
+  "components/language-switch.tsx",
 ]);
-// The communications page and notice composer only name the language "বাংলা" (a language choice for SMS), which is correct in every locale.
-// Syllabus names the language "বাংলা"; the admit-list help text quotes Bangla CSV headings. Both are correct in every locale.
-const EXEMPT = new Set(["app/admin/academics/syllabus/page.tsx", "app/admin/exams/[examId]/admit-list/page.tsx", "app/admin/communications/page.tsx", "components/admin/notice-composer.tsx", "components/language-switch.tsx", "app/page.tsx", "app/roles/page.tsx", "app/offline/page.tsx", "app/onboarding/onboarding-form.tsx"]);
+const BENGALI_TEXT = /[\u0980-\u09F2\u09F4-\u09FF]/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -22,11 +27,11 @@ function files(dir: string): string[] {
 
 describe("Bengali written straight into pages", () => {
   const root = join(__dirname, "..");
-  const withBengali = ["app", "components"].flatMap((d) => files(join(root, d))).map((f) => relative(root, f).replaceAll("\\", "/")).filter((f) => /[\u0980-\u09FF]/.test(readFileSync(join(root, f), "utf8")));
-  it("no new page gets hard-coded Bengali", () => {
-    expect(withBengali.filter((f) => !LEGACY.has(f) && !EXEMPT.has(f))).toEqual([]);
+  const withBengali = ["app", "components"].flatMap((d) => files(join(root, d))).map((f) => relative(root, f).replaceAll("\\", "/")).filter((f) => BENGALI_TEXT.test(readFileSync(join(root, f), "utf8")));
+  it("no page has hard-coded Bengali text", () => {
+    expect(withBengali.filter((f) => !EXEMPT.has(f))).toEqual([]);
   });
-  it("the legacy list has no stale entries", () => {
-    expect([...LEGACY].filter((f) => !withBengali.includes(f))).toEqual([]);
+  it("the exempt list has no stale entries", () => {
+    expect([...EXEMPT].filter((f) => !withBengali.includes(f))).toEqual([]);
   });
 });

@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Translation migration done: seating page (new room form, gender rooms, arrangements, notices, grid) and settings prompts use the shared EN/BN/AR text. `bengali-literals.test.ts` is now strict: no page may hold Bengali text (taka sign allowed; language-name pages exempt). Remaining English-only strings on seating/invigilator blocks are older debt. Arabic needs native review.
 - Translation migration, part 3: timetable room field, draft-paper delete prompt, room weekly schedule page and the room card link use the shared EN/BN/AR text. Syllabus and admit-list only name the language "বাংলা" so they are exempt. Hard-coded-Bengali list: 8 -> 2 pages (seating, settings).
 - Translation migration, part 2: inbox (title, notes, buttons, dates in the reader's locale), in-app note wording and the goals remove prompt use the shared EN/BN/AR text. Communications and notice composer only name the language "বাংলা" so they are exempt. Hard-coded-Bengali list: 12 -> 8 pages. Arabic still needs a native review.
 - Translation migration, part 1: student list and profile, invoice, fee statement, hifz entry and report card pages now use the shared EN/BN/AR translations (links, gender field, confirm prompts). Hard-coded-Bengali list is down from 18 to 12 pages (`bengali-literals.test.ts`). Arabic wording is machine-quality, needs a native review.

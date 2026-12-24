@@ -18,6 +18,8 @@ import { PageHeading } from "@/components/admin/page-heading";
 import { ActionForm } from "@/components/admin/action-form";
 import { resolveActiveMembership } from "@/server/auth";
 import { getInstitutionPolicy } from "@/server/policy";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 import { logoStatus } from "@/server/logo";
 import { listStructure } from "@/server/structure";
 import { listSubjects } from "@/server/subjects";
@@ -66,6 +68,7 @@ async function teacherNames(ids: string[], allowEmail: boolean) {
 }
 
 export async function SettingsCategory({ category: categorySlug }: { category: string }) {
+  const t = makeT(await getMessages());
   const category = findCategory(categorySlug);
   if (!category) notFound();
   const show = (id: string) => (category.sections as readonly string[]).includes(id);
@@ -168,7 +171,7 @@ export async function SettingsCategory({ category: categorySlug }: { category: s
             <div className={tableWrap}><table className={dataTable}><thead><tr><th>Role</th><th>Note</th><th>Expires</th><th /></tr></thead><tbody>
               {invites.map((i) => (
                 <tr key={String(i._id)}><td>{i.role.replace(/_/g, " ").toLowerCase()}</td><td>{i.inviteeNote ?? "—"}</td><td>{new Date(i.expiresAt).toISOString().slice(0, 10)}</td>
-                  <td><ActionForm action={revokeInviteAction} submitLabel="Revoke" confirm="এই আমন্ত্রণ বাতিল করবেন? লিংকটি আর কাজ করবে না।" className={inlineForm}><input type="hidden" name="invitationId" value={String(i._id)} /></ActionForm></td></tr>
+                  <td><ActionForm action={revokeInviteAction} submitLabel="Revoke" confirm={t("confirmRevokeInvite")} className={inlineForm}><input type="hidden" name="invitationId" value={String(i._id)} /></ActionForm></td></tr>
               ))}</tbody></table></div>
           ) : null}
         </Card>
@@ -251,7 +254,7 @@ export async function SettingsCategory({ category: categorySlug }: { category: s
             <ActionForm action={uploadLogoAction} submitLabel={logo ? "Replace logo" : "Upload logo"}>
               <label>PNG or JPEG, up to 400 KB, 48–2000 px<Input type="file" name="logo" accept="image/png,image/jpeg" required /></label>
             </ActionForm>
-            {logo ? <ActionForm action={removeLogoAction} submitLabel="Remove logo" confirm="স্কুলের লোগো সরাবেন? ছাপা কাগজে শুধু লেখা থাকবে।"><span className="text-sm text-fg-muted">Printed documents go back to text only.</span></ActionForm> : null}
+            {logo ? <ActionForm action={removeLogoAction} submitLabel="Remove logo" confirm={t("confirmRemoveLogo")}><span className="text-sm text-fg-muted">Printed documents go back to text only.</span></ActionForm> : null}
             <ActionForm action={saveBrandingAction} submitLabel="Save placement">
               <input type="hidden" name="version" value={policyDoc.version} />
               <label>Default on printed documents

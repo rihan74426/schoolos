@@ -28,6 +28,12 @@ export default async function DashboardPage() {
   const t = makeT(locales[pickLocale((name) => cookieStore.get(name)?.value)] as Record<string, string>);
   const actor = await timedRead("dashboard.membership", () => resolveActiveMembership());
   await timedRead("dashboard.connection", () => connectDb());
+  // Start the dashboard reads now so they overlap the staff-profile check (one wait, not two).
+  const data = Promise.all([
+    timedRead("dashboard.setup", () => getSetupProgress(actor.institutionId)),
+    timedRead("dashboard.kpis", () => getKpis(actor, t)),
+  ]);
+  data.catch(() => {}); // a redirect below must not leave an unhandled rejection; the body still sees the error
   // Invited staff finish their profile before using the dashboard.
   if (STAFF_PROFILE_ROLES.includes(actor.role) && !(await timedRead("dashboard.staffProfile", () => getStaffProfile(actor.institutionId, actor.membershipId)))) {
     redirect("/admin/welcome");
@@ -36,17 +42,14 @@ export default async function DashboardPage() {
     <>
       <PageHeading title={greeting(t)} description={t("dashSub")} />
       <Suspense fallback={<DashboardSkeleton />}>
-        <DashboardBody actor={actor} t={t} />
+        <DashboardBody actor={actor} t={t} data={data} />
       </Suspense>
     </>
   );
 }
 
-async function DashboardBody({ actor, t }: { actor: Actor; t: T }) {
-  const [progress, kpis] = await Promise.all([
-    timedRead("dashboard.setup", () => getSetupProgress(actor.institutionId)),
-    timedRead("dashboard.kpis", () => getKpis(actor, t)),
-  ]);
+async function DashboardBody({ actor, t, data }: { actor: Actor; t: T; data: Promise<[Awaited<ReturnType<typeof getSetupProgress>>, Awaited<ReturnType<typeof getKpis>>]> }) {
+  const [progress, kpis] = await data;
   const actions = quickActions((permission) => can(actor.role, permission), 4, t);
   return <DashboardView t={t} kpis={kpis} actions={actions} progress={progress} />;
 }

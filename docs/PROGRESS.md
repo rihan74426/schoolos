@@ -145,6 +145,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-24 perf/dashboard-overlap: dashboard page starts setup-progress and KPI reads before the staff-profile check, so the check no longer adds a wave. Stacked on perf/fewer-waves.
 - 2026-12-24 perf/fewer-waves: fee summary runs the aggregate and the late-fee pass together; seating plan reads seats and candidates together; wave budgets tightened (fee 4, seating 6). Verify the new counts in CI `PERF` lines.
 - Perf root cause found with the latency probe: functions ran in Virginia (iad1), Atlas is in Mumbai, 200 ms per database round trip, 1.8 s cold connect. `vercel.json` (repo root and `apps/web`) now pins `regions: ["bom1"]`. Re-run `/api/cron/latency` after deploy; target median under 15 ms. Needs your check that Vercel's Root Directory reads one of the two files.
 - Perf review of #175: claims checked against the code (existence checks, per-render logo cache, overdue-only aggregate on the `{institutionId,status,dueDate}` index, Suspense body, opt-in timing without ids). Added `/api/cron/latency` (function region vs database round trip, answers the region question without console access) and an index check for the overdue filter in `perf-baseline.test.ts`; flagged the earlier invalid fee-summary baseline number.

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { decryptSecret, encryptSecret } from "@/server/messaging/crypto";
-import { createFakeProvider, createProvider, createSmsNetBdProvider } from "@/server/messaging/providers";
+import { createBulkSmsBdProvider, createFakeProvider, createProvider, createSmsNetBdProvider } from "@/server/messaging/providers";
 
 beforeAll(() => {
   process.env.MESSAGING_ENCRYPTION_KEY = randomBytes(32).toString("base64");
@@ -84,5 +84,51 @@ describe("provider factory and fake", () => {
     expect(await fake.send({ to: "+8801711111000", text: "x" })).toMatchObject({ ok: false, retryable: false });
     expect(await fake.send({ to: "+8801711111999", text: "x" })).toMatchObject({ ok: false, retryable: true });
     expect((await fake.send({ to: "+8801711111111", text: "x" })).ok).toBe(true);
+  });
+});
+
+describe("BulkSMSBD adapter", () => {
+  const creds = { apiKey: "bulk-key-12345678", senderId: "NurSchool" };
+  const send = (f: typeof fetch, c: { apiKey: string; senderId?: string } = creds) => createBulkSmsBdProvider(c, f).send({ to: "+8801711111111", text: "hi" });
+
+  it("posts the key in the body (never the URL), digits-only number, and reads the id", async () => {
+    const f = reply(200, { response_code: 202, success_message: "SMS Submitted Successfully", message_id: 777 });
+    expect(await send(f)).toEqual({ ok: true, providerId: "777" });
+    const [url, init] = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://bulksmsbd.net/api/smsapi");
+    expect(url).not.toContain("bulk-key-12345678");
+    expect(JSON.parse(String(init.body))).toMatchObject({ api_key: "bulk-key-12345678", senderid: "NurSchool", number: "8801711111111", message: "hi" });
+  });
+  it("needs a sender ID and never calls the provider without one", async () => {
+    const f = reply(200, { response_code: 202 });
+    expect(await send(f, { apiKey: "bulk-key-12345678" })).toMatchObject({ ok: false, retryable: false });
+    expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
+  });
+  it("explains provider codes; only an internal error is retried", async () => {
+    const insufficient = await send(reply(200, { response_code: 1007 }));
+    expect(insufficient).toMatchObject({ ok: false, retryable: false });
+    expect((insufficient as { error: string }).error).toContain("Insufficient balance");
+    expect(await send(reply(200, { response_code: 1032 }))).toMatchObject({ ok: false, retryable: false });
+    expect(await send(reply(200, { response_code: 1005 }))).toMatchObject({ ok: false, retryable: true });
+    expect(await send(reply(503, { response_code: 1005 }))).toMatchObject({ ok: false, retryable: true });
+  });
+  it("an unreadable 200 is uncertain, a connect failure is retryable, a reset is uncertain", async () => {
+    const garbled = vi.fn(async () => new Response("<html>", { status: 200 })) as unknown as typeof fetch;
+    expect(await send(garbled)).toMatchObject({ ok: false, retryable: false, uncertain: true });
+    const refused = vi.fn(async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }); }) as unknown as typeof fetch;
+    expect(await send(refused)).toMatchObject({ ok: false, retryable: true });
+    const reset = vi.fn(async () => { throw new Error("ECONNRESET"); }) as unknown as typeof fetch;
+    expect(await send(reset)).toMatchObject({ ok: false, uncertain: true });
+  });
+  it("checks balance with the key in the body, and the factory builds it only with a key", async () => {
+    const f = reply(200, { response_code: 202, balance: "120.50" });
+    expect(await createBulkSmsBdProvider(creds, f).balance()).toEqual({ ok: true, balance: "120.50" });
+    const [url, init] = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://bulksmsbd.net/api/getBalanceApi");
+    expect(JSON.parse(String(init.body))).toMatchObject({ api_key: "bulk-key-12345678" });
+    expect(await createBulkSmsBdProvider(creds, reply(200, { response_code: 1011 })).balance()).toMatchObject({ ok: false });
+    expect(createProvider("BULKSMSBD", { senderId: "X" })).toBeNull();
+    expect(createProvider("BULKSMSBD", creds)).not.toBeNull();
+    expect(await createBulkSmsBdProvider(creds).status("1")).toMatchObject({ ok: false });
   });
 });

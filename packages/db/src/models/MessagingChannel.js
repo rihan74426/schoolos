@@ -5,7 +5,7 @@ import { tenantPlugin } from '../tenant-plugin.js';
 // excluded from every default query (select: false); load them with .select('+credentialsEnc').
 const schema = new mongoose.Schema({
   kind: { type: String, enum: ['SMS', 'WHATSAPP'], required: true },
-  provider: { type: String, enum: ['FAKE', 'SMS_NET_BD'], required: true },
+  provider: { type: String, enum: ['FAKE', 'SMS_NET_BD', 'BULKSMSBD'], required: true },
   senderId: { type: String, trim: true, default: '' },
   credentialsEnc: { type: String, select: false },
   keyHint: { type: String, default: '' }, // last 4 chars of the key, for display only

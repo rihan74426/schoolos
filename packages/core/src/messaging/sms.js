@@ -51,7 +51,7 @@ export function renderTemplate(template, vars) {
     .trim();
 }
 
-export const MESSAGING_PROVIDERS = ['FAKE', 'SMS_NET_BD'];
+export const MESSAGING_PROVIDERS = ['FAKE', 'SMS_NET_BD', 'BULKSMSBD'];
 
 // Only SMS is wired today; WhatsApp joins this enum when its adapter ships.
 export const messagingChannelInputSchema = z.object({

@@ -36,6 +36,7 @@ describe('messagingChannelInputSchema', () => {
   it('accepts a provider with optional key and sender id', () => {
     expect(messagingChannelInputSchema.safeParse({ kind: 'SMS', provider: 'SMS_NET_BD', senderId: 'NurSchool', apiKey: 'abcdefgh1234' }).success).toBe(true);
     expect(messagingChannelInputSchema.safeParse({ kind: 'SMS', provider: 'FAKE' }).success).toBe(true);
+    expect(messagingChannelInputSchema.safeParse({ kind: 'SMS', provider: 'BULKSMSBD', senderId: 'NurSchool', apiKey: 'abcdefgh1234' }).success).toBe(true);
   });
   it('rejects unknown providers, short keys, odd sender ids and WhatsApp for now', () => {
     expect(messagingChannelInputSchema.safeParse({ kind: 'SMS', provider: 'TWILIO' }).success).toBe(false);

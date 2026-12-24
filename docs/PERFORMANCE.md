@@ -11,6 +11,12 @@ Baseline commit: eb8acab. Verify the preview against main in the same region, ne
 - The prior pilot benchmark had no InstitutionPolicy, so the collection summary exited early. Seed a policy and assert real invoice and overdue counts.
 - `SCHOOLOS_PERF_LOG=1` on preview only: Vercel function logs show named timings for membership/auth, tour, profile, setup and aggregate KPIs. No ids, inputs, personal information, or error text are logged. Disable after diagnosis. Timings may overlap, so do not add them as if sequential.
 
+## Region check without console access
+
+`GET /api/cron/latency` with `Authorization: Bearer $CRON_SECRET` (same secret as the other cron routes) returns the function region, cold-start flag, connect time and the median/max database round trip over 7 pings. No hostnames or data. A page makes 5 to 20 round trips, so a median above ~30 ms means the function and the Atlas primary are far apart; above ~15 ms is worth a look. Run it 3 times (first is cold). Vercel region: Project Settings > Functions; Atlas: cluster region in the Atlas console.
+
+Note: the earlier "fee summary 1 ms / 1 call" in the pilot baseline was this same missing-policy early return, so that number is not valid; the fixed benchmark in `perf-baseline.test.ts` seeds a fee policy.
+
 ## Measurement protocol (before merging)
 
 1. Check the deployed **function region** and Atlas **primary region** in their consoles. Keep application functions close to the database; also test from Bangladesh. Do not change Atlas region/hosting plan without approval. Check cold/warm function latency, connection startup, database index and pool wait; no assumption about region from source code.

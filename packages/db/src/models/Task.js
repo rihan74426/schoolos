@@ -19,6 +19,7 @@ const schema = new mongoose.Schema({
   category: { type: String, trim: true, maxlength: 40, default: '' },
   priority: { type: String, enum: ['LOW', 'NORMAL', 'HIGH'], default: 'NORMAL' },
   dueDay: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ }, // school day, Asia/Dhaka
+  dueRemindedOn: { type: String }, // last school day the assignee got a due/overdue note (one per day)
   dueTime: { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
   status: { type: String, required: true, enum: ['UNASSIGNED', 'AWAITING', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'], default: 'UNASSIGNED' },
   createdByMembershipId: { type: ObjectId, required: true },

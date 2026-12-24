@@ -98,3 +98,27 @@ describe("testChannel", () => {
     expect(await testChannel("01711111111", as(oid()))).toMatchObject({ ok: false, error: "Save an SMS channel first" });
   });
 });
+
+describe("setup problems answer, they do not crash", () => {
+  it("a missing server encryption key is a plain error and nothing is saved", async () => {
+    const kept = process.env.MESSAGING_ENCRYPTION_KEY;
+    const school = oid();
+    delete process.env.MESSAGING_ENCRYPTION_KEY;
+    try {
+      const res = await saveChannel({ kind: "SMS", provider: "BULKSMSBD", senderId: "NurSchool", apiKey: "bulk-key-12345678" }, as(school));
+      expect(res).toMatchObject({ ok: false });
+      expect((res as { error: string }).error).toContain("MESSAGING_ENCRYPTION_KEY");
+      expect((res as { error: string }).error).not.toContain("bulk-key-12345678");
+      expect(await getChannelSummary(school)).toBeNull();
+    } finally {
+      process.env.MESSAGING_ENCRYPTION_KEY = kept;
+    }
+  });
+  it("BulkSMSBD needs a sender ID, and saves with one", async () => {
+    const school = oid();
+    expect(await saveChannel({ kind: "SMS", provider: "BULKSMSBD", apiKey: "bulk-key-12345678" }, as(school))).toMatchObject({ ok: false, error: expect.stringContaining("sender ID") });
+    expect(await saveChannel({ kind: "SMS", provider: "BULKSMSBD", senderId: "NurSchool", apiKey: "bulk-key-12345678" }, as(school))).toEqual({ ok: true });
+    expect(await getChannelSummary(school)).toMatchObject({ provider: "BULKSMSBD", senderId: "NurSchool", keyHint: "5678" });
+  });
+});
+

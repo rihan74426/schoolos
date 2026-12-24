@@ -16,6 +16,8 @@ import { saveChannelAction, saveMessagingPolicyAction, setAlertLocaleAction, tes
 
 export const dynamic = "force-dynamic";
 
+const PROVIDER_NAMES: Record<string, string> = { SMS_NET_BD: "sms.net.bd", BULKSMSBD: "BulkSMSBD" };
+
 export default async function CommunicationsPage() {
   const actor = await resolveActiveMembership();
   await connectDb();
@@ -35,7 +37,7 @@ export default async function CommunicationsPage() {
           <h2 className="m-0 text-base font-semibold">SMS provider</h2>
           <p className="m-0 text-sm text-fg-muted">
             {channel
-              ? `Connected: ${channel.provider === "SMS_NET_BD" ? "sms.net.bd" : "Test provider"}${channel.keyHint ? ` · key ending ${channel.keyHint}` : ""}${channel.senderId ? ` · sender ${channel.senderId}` : ""}.`
+              ? `Connected: ${PROVIDER_NAMES[channel.provider] ?? "Test provider"}${channel.keyHint ? ` · key ending ${channel.keyHint}` : ""}${channel.senderId ? ` · sender ${channel.senderId}` : ""}.`
               : "No provider yet. Create an account with a BTRC-listed provider, then paste its API key here."}
           </p>
           {channel?.lastTest ? (
@@ -45,6 +47,7 @@ export default async function CommunicationsPage() {
             <label>Provider
               <Select name="provider" defaultValue={channel?.provider ?? "SMS_NET_BD"}>
                 <option value="SMS_NET_BD">sms.net.bd</option>
+                <option value="BULKSMSBD">BulkSMSBD (sender ID required)</option>
                 {showFake ? <option value="FAKE">Test provider (sends nothing)</option> : null}
               </Select>
             </label>

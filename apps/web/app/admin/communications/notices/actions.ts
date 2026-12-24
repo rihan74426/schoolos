@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { connectDb } from "@schoolos/db";
 import { parseAudienceValue } from "@schoolos/core";
-import { authFailure, requirePermission } from "@/server/auth";
+import { requirePermission } from "@/server/auth";
+import { actionFailure } from "@/server/action-error";
 import { previewNotice, sendNotice } from "@/server/notices";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -34,7 +35,7 @@ export async function previewNoticeAction(_: FormState, fd: FormData): Promise<F
     }
     return { ok: true, message: lines.join(" ") };
   } catch (error) {
-    return { ok: false, message: authFailure(error).error };
+    return actionFailure(error, "notices action");
   }
 }
 
@@ -47,6 +48,6 @@ export async function sendNoticeAction(_: FormState, fd: FormData): Promise<Form
     revalidatePath("/admin/communications/notices");
     return { ok: true, message: r.duplicate ? "Already sent." : `Sent. ${r.smsQueued ? `${r.smsQueued} SMS queued; see the delivery log.` : "Guardians see it in the app."}` };
   } catch (error) {
-    return { ok: false, message: authFailure(error).error };
+    return actionFailure(error, "notices action");
   }
 }

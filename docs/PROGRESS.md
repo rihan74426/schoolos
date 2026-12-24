@@ -145,6 +145,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- Sidebar fix: the folded areas never folded (the `grid` class beat the `hidden` attribute). Areas are now a two-level tree: icon row per area with a chevron, pages indented behind a guide line, smooth height animation, folded links inert (out of tab order), single-page areas are plain links, current area opens by itself. Test `nav-group.test.ts`. Mobile bottom bar unchanged. Browser check not done.
 - 2026-12-24 (proposed): dashboard performance first pass. No production speedup claimed; preview timings, browser trace and CI are required before merge. The previous fee baseline did not seed an institution policy and therefore timed a no-policy early return.
 
 

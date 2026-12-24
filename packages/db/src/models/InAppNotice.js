@@ -5,7 +5,7 @@ const { ObjectId } = mongoose.Schema.Types;
 
 // A short in-app note for one staff member (a task offered to them, taken back, accepted...). The wording is built when it is shown,
 // from `kind`, so the row holds no message text. Written in the same transaction as the change it reports. Expires after 90 days.
-export const NOTICE_KINDS = ['TASK_INVITED', 'TASK_WITHDRAWN', 'TASK_ACCEPTED', 'TASK_DECLINED', 'TASK_RELEASED'];
+export const NOTICE_KINDS = ['TASK_INVITED', 'TASK_WITHDRAWN', 'TASK_ACCEPTED', 'TASK_DECLINED', 'TASK_RELEASED', 'TASK_COMPLETED', 'TASK_CANCELLED', 'TASK_DUE'];
 
 const schema = new mongoose.Schema({
   recipientMembershipId: { type: ObjectId, required: true },

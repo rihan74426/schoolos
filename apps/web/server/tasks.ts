@@ -5,7 +5,7 @@ import { TASK_FILTERS, TASK_OFFER_DAYS, availabilityInputSchema, can, effectiveA
 import { AuditEvent, Membership, Staff, StaffAvailability, Task, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { isRealSchoolDate, todayInDhaka } from "./dates";
-import { addNotice } from "./inapp";
+import { addNotice, insertNotice } from "./inapp";
 
 type Fail = { ok: false; error: string };
 type Ok<T = object> = { ok: true } & T;
@@ -310,9 +310,34 @@ export async function moveTask(actor: Actor, taskId: unknown, move: Move): Promi
     const opts = txn ? { session: txn } : {};
     const set: Record<string, unknown> = { status: rule.to };
     if (move === "COMPLETE") set.completedAt = now;
-    const hit = await Task.findOneAndUpdate(filter, { $set: set, ...(move === "CANCEL" ? { $unset: { offer: 1 } } : {}), $inc: { version: 1 }, $push: { events: { type: rule.event, byMembershipId: actor.membershipId, at: now } } }, { new: true, ...opts });
+    const hit = await Task.findOneAndUpdate(filter, { $set: set, ...(move === "CANCEL" ? { $unset: { offer: 1 } } : {}), $inc: { version: 1 }, $push: { events: { type: rule.event, byMembershipId: actor.membershipId, at: now } } }, { new: move !== "CANCEL", ...opts });
     if (!hit) return fail("This task cannot move that way right now.");
     await audit(txn, actor, rule.action, taskId);
+    if (move === "COMPLETE") await addNotice(txn, actor, hit.createdByMembershipId, "TASK_COMPLETED", taskId, hit.title);
+    // A cancelled task is read before the change, so the assignee and any open offer are still on it.
+    if (move === "CANCEL") {
+      const people = new Set([hit.assigneeMembershipId, hit.offer?.membershipId].filter(Boolean).map(String));
+      for (const p of people) await addNotice(txn, actor, p, "TASK_CANCELLED", taskId, hit.title);
+    }
     return { ok: true };
   });
+}
+
+/**
+ * Daily job for one school: tell each assignee once per school day about work that is due today or overdue.
+ * The Task row is claimed first (guarded on dueRemindedOn), so a re-run or a second runner sends nothing twice.
+ */
+export async function remindDueTasks(institutionId: unknown, today: string = todayInDhaka(), limit = 500): Promise<{ reminded: number }> {
+  const open = { institutionId, status: { $in: ["ACCEPTED", "IN_PROGRESS"] }, dueDay: { $lte: today }, assigneeMembershipId: { $exists: true } };
+  const due = (await Task.find({ ...open, dueRemindedOn: { $ne: today } }, "title assigneeMembershipId status").limit(limit).lean()) as unknown as Array<{ _id: unknown; title: string; assigneeMembershipId: unknown; status: string }>;
+  let reminded = 0;
+  for (const task of due) {
+    await withOptionalTransaction(async (txn: ClientSession | null) => {
+      const claim = await Task.updateOne({ _id: task._id, institutionId, status: task.status, assigneeMembershipId: task.assigneeMembershipId, dueRemindedOn: { $ne: today } }, { $set: { dueRemindedOn: today } }, txn ? { session: txn } : {});
+      if (claim.modifiedCount !== 1) return;
+      await insertNotice(txn, institutionId, task.assigneeMembershipId, "TASK_DUE", task._id, task.title);
+      reminded += 1;
+    });
+  }
+  return { reminded };
 }

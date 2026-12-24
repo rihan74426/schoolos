@@ -142,6 +142,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- In-app task notes: completing tells the creator; cancelling tells the assignee or open offeree; a daily job (`/api/cron/task-reminders`, workflow `task-reminders-cron.yml`, 02:30 UTC, same `APP_URL`/`CRON_SECRET` secrets) notes assignees once per school day about work due today or overdue (`Task.dueRemindedOn`, claimed with a guarded update before the note is written). In-app only; SMS/email still not built.
 - Translation migration done: seating page (new room form, gender rooms, arrangements, notices, grid) and settings prompts use the shared EN/BN/AR text. `bengali-literals.test.ts` is now strict: no page may hold Bengali text (taka sign allowed; language-name pages exempt). Remaining English-only strings on seating/invigilator blocks are older debt. Arabic needs native review.
 - Translation migration, part 3: timetable room field, draft-paper delete prompt, room weekly schedule page and the room card link use the shared EN/BN/AR text. Syllabus and admit-list only name the language "বাংলা" so they are exempt. Hard-coded-Bengali list: 8 -> 2 pages (seating, settings).
 - Translation migration, part 2: inbox (title, notes, buttons, dates in the reader's locale), in-app note wording and the goals remove prompt use the shared EN/BN/AR text. Communications and notice composer only name the language "বাংলা" so they are exempt. Hard-coded-Bengali list: 12 -> 8 pages. Arabic still needs a native review.

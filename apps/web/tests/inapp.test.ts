@@ -3,7 +3,8 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { InAppNotice, Membership, Task } from "@schoolos/db";
 import { markAllNoticesRead, markNoticeRead, myNotices, unreadNoticeCount } from "@/server/inapp";
-import { acceptOffer, createTask, declineOffer, inviteStaff, releaseTask, withdrawOffer } from "@/server/tasks";
+import { acceptOffer, createTask, declineOffer, inviteStaff, moveTask, releaseTask, remindDueTasks, withdrawOffer } from "@/server/tasks";
+import { todayInDhaka } from "@/server/dates";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -107,5 +108,45 @@ describe("in-app task notices", () => {
     await inviteStaff(boss, await newTask(), String(ann.membershipId));
     expect(await myNotices({ ...ann, institutionId: other })).toEqual([]);
     expect(await unreadNoticeCount({ ...ann, institutionId: other })).toBe(0);
+  });
+});
+
+describe("complete, cancel and due reminders", () => {
+  const accepted = async (who: typeof ann) => { const id = await newTask(); await inviteStaff(boss, id, String(who.membershipId)); await acceptOffer(who, id); return id; };
+
+  it("completing tells the creator, not the person who did it", async () => {
+    const id = await accepted(ann);
+    expect(await moveTask(ann, id, "COMPLETE")).toEqual({ ok: true });
+    expect(await kinds(boss)).toEqual(["TASK_ACCEPTED", "TASK_COMPLETED"].sort());
+    expect(await kinds(ann)).toEqual(["TASK_INVITED"]);
+  });
+
+  it("cancelling tells the assignee or the open offeree, never the person cancelling", async () => {
+    const a = await accepted(ann);
+    expect(await moveTask(boss, a, "CANCEL")).toEqual({ ok: true });
+    expect(await kinds(ann)).toEqual(["TASK_CANCELLED", "TASK_INVITED"]);
+    const b = await newTask();
+    await inviteStaff(boss, b, String(bob.membershipId));
+    expect(await moveTask(boss, b, "CANCEL")).toEqual({ ok: true });
+    expect(await kinds(bob)).toEqual(["TASK_CANCELLED", "TASK_INVITED"]);
+    expect((await kinds(boss)).includes("TASK_CANCELLED")).toBe(false);
+    expect(await moveTask(boss, b, "CANCEL")).toMatchObject({ ok: false });
+    expect(await kinds(bob)).toEqual(["TASK_CANCELLED", "TASK_INVITED"]);
+  });
+
+  it("a due or overdue task is reminded once per school day, only to its assignee", async () => {
+    const today = todayInDhaka();
+    const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const late = await accepted(ann), soon = await accepted(ann), notYet = await accepted(bob);
+    await Task.collection.updateOne({ _id: new mongoose.Types.ObjectId(late) }, { $set: { dueDay: yesterday } });
+    await Task.collection.updateOne({ _id: new mongoose.Types.ObjectId(soon) }, { $set: { dueDay: today } });
+    await Task.collection.updateOne({ _id: new mongoose.Types.ObjectId(notYet) }, { $set: { dueDay: tomorrow } });
+    expect(await remindDueTasks(other, today)).toEqual({ reminded: 0 });
+    expect(await remindDueTasks(school, today)).toEqual({ reminded: 2 });
+    expect(await remindDueTasks(school, today)).toEqual({ reminded: 0 });
+    expect((await kinds(ann)).filter((k) => k === "TASK_DUE")).toHaveLength(2);
+    expect((await kinds(bob)).includes("TASK_DUE")).toBe(false);
+    expect(await remindDueTasks(school, tomorrow)).toEqual({ reminded: 3 });
   });
 });

@@ -4,7 +4,7 @@ import type { ClientSession } from "mongoose";
 import { InAppNotice } from "@schoolos/db";
 import type { Actor } from "./auth";
 
-export type NoticeKind = "TASK_INVITED" | "TASK_WITHDRAWN" | "TASK_ACCEPTED" | "TASK_DECLINED" | "TASK_RELEASED";
+export type NoticeKind = "TASK_INVITED" | "TASK_WITHDRAWN" | "TASK_ACCEPTED" | "TASK_DECLINED" | "TASK_RELEASED" | "TASK_COMPLETED" | "TASK_CANCELLED" | "TASK_DUE";
 export type Notice = { id: string; kind: string; taskId: string; title: string; read: boolean; at: string };
 
 /**
@@ -13,7 +13,12 @@ export type Notice = { id: string; kind: string; taskId: string; title: string; 
  */
 export async function addNotice(txn: ClientSession | null, actor: Actor, recipient: unknown, kind: NoticeKind, taskId: unknown, title: string): Promise<void> {
   if (!recipient || String(recipient) === String(actor.membershipId)) return;
-  await InAppNotice.create([{ institutionId: actor.institutionId, recipientMembershipId: recipient, kind, entityId: taskId, title: title.slice(0, 120) }], txn ? { session: txn } : {});
+  await insertNotice(txn, actor.institutionId, recipient, kind, taskId, title);
+}
+
+/** Same, with no acting person (the daily reminder job). */
+export async function insertNotice(txn: ClientSession | null, institutionId: unknown, recipient: unknown, kind: NoticeKind, taskId: unknown, title: string): Promise<void> {
+  await InAppNotice.create([{ institutionId, recipientMembershipId: recipient, kind, entityId: taskId, title: title.slice(0, 120) }], txn ? { session: txn } : {});
 }
 
 /** Unread count for the header bell. Only the person's own notes. */

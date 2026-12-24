@@ -267,3 +267,6 @@ Detailed invariants per domain. Read only the section for the area you are touch
 ## In-app notices
 
 - A notice is created inside the transaction of the change it reports (`addNotice`), so it exists only if the change does. It stores the kind and task title, never message text or contact details; wording is built when shown. Recipients see only their own (`institutionId` + `recipientMembershipId`); read marks are guarded (`readAt` not set) and own-only. Never notify the actor about their own action. Rows expire after 90 days. External channels (SMS, email) are separate and follow the messaging consent rules.
+
+- Task completed/cancelled/due notes follow the same rules as other in-app notes (own action never notifies, written in the same transaction). The due reminder claims the task for the day (`dueRemindedOn != today`) before writing the note, so a re-run or second runner adds nothing.
+

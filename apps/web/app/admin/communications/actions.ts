@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { authFailure, requirePermission } from "@/server/auth";
+import { requirePermission } from "@/server/auth";
+import { actionFailure } from "@/server/action-error";
 import { saveChannel, setAlertLocale, testChannel } from "@/server/messaging";
 import { updateMessagingPolicy } from "@/server/policy";
 
@@ -19,7 +20,7 @@ export async function saveChannelAction(_: FormState, fd: FormData): Promise<For
     revalidatePath("/admin/communications");
     return { ok: true, message: "SMS channel saved. Send a test message to confirm it works." };
   } catch (error) {
-    return { ok: false, message: authFailure(error).error };
+    return actionFailure(error, "communications action");
   }
 }
 
@@ -30,7 +31,7 @@ export async function testChannelAction(_: FormState, fd: FormData): Promise<For
     revalidatePath("/admin/communications");
     return result.ok ? { ok: true, message: result.detail } : { ok: false, message: result.error };
   } catch (error) {
-    return { ok: false, message: authFailure(error).error };
+    return actionFailure(error, "communications action");
   }
 }
 
@@ -42,7 +43,7 @@ export async function setAlertLocaleAction(_: FormState, fd: FormData): Promise<
     revalidatePath("/admin/communications");
     return { ok: true, message: "Alert language saved" };
   } catch (error) {
-    return { ok: false, message: authFailure(error).error };
+    return actionFailure(error, "communications action");
   }
 }
 
@@ -61,6 +62,6 @@ export async function saveMessagingPolicyAction(_: FormState, fd: FormData): Pro
     revalidatePath("/admin/communications");
     return { ok: true, message: "Saved" };
   } catch (error) {
-    return { ok: false, message: authFailure(error).error };
+    return actionFailure(error, "communications action");
   }
 }

@@ -40,18 +40,29 @@ export async function saveChannel(input: unknown, actor: Actor): Promise<{ ok: t
   if (provider === "FAKE" && !fakeAllowed()) return { ok: false, error: "The fake provider is for testing only" };
 
   const { institutionId } = actor;
+  if (provider === "BULKSMSBD" && !senderId) return { ok: false, error: "BulkSMSBD needs your approved sender ID" };
   const existing = (await MessagingChannel.findOne({ institutionId, kind: "SMS" }).select("+credentialsEnc").lean()) as ChannelDoc | null;
   if (provider !== "FAKE" && !apiKey && !(existing?.credentialsEnc && existing.provider === provider)) {
     return { ok: false, error: "Enter the provider API key" };
   }
 
+  let credentialsEnc: string | undefined;
+  if (provider !== "FAKE" && apiKey) {
+    try {
+      credentialsEnc = encryptSecret(apiKey, String(institutionId));
+    } catch (error) {
+      // A missing or malformed server key is a setup problem, not a crash: say so (the message never contains the secret).
+      console.error("saveChannel: cannot encrypt the key:", error instanceof Error ? error.message : error);
+      return { ok: false, error: "The server cannot store the key yet: MESSAGING_ENCRYPTION_KEY is missing or invalid. Ask the person who runs the deployment to set it (32 random bytes, base64)." };
+    }
+  }
   const set: Record<string, unknown> = { provider, senderId, active: true, updatedByMembershipId: actor.membershipId };
   const unset: Record<string, 1> = {};
   if (provider === "FAKE") {
     Object.assign(set, { keyHint: "" });
     unset.credentialsEnc = 1;
   } else if (apiKey) {
-    Object.assign(set, { credentialsEnc: encryptSecret(apiKey, String(institutionId)), keyHint: apiKey.slice(-4) });
+    Object.assign(set, { credentialsEnc, keyHint: apiKey.slice(-4) });
   }
   // Switching provider invalidates any previous test result.
   if (!existing || existing.provider !== provider) unset.lastTest = 1;
@@ -100,7 +111,10 @@ export async function testChannel(toPhone: string, actor: Actor): Promise<{ ok: 
   const to = normalizeBdPhone(toPhone);
   if (!to) return { ok: false, error: "Enter a valid Bangladesh mobile number" };
   const provider = await loadProvider(actor.institutionId);
-  if (!provider) return { ok: false, error: "Save an SMS channel first" };
+  if (!provider) {
+    const saved = (await MessagingChannel.findOne({ institutionId: actor.institutionId, kind: "SMS" }).select("+credentialsEnc").lean()) as ChannelDoc | null;
+    return { ok: false, error: saved?.credentialsEnc ? "The saved key cannot be read (the server encryption key is missing or was changed). Save the API key again." : "Save an SMS channel first" };
+  }
 
   const balance = await provider.balance();
   const sent = balance.ok ? await provider.send({ to, text: "SchoolOS test message. Your SMS channel works." }) : null;

@@ -17,6 +17,12 @@ Baseline commit: eb8acab. Verify the preview against main in the same region, ne
 
 Note: the earlier "fee summary 1 ms / 1 call" in the pilot baseline was this same missing-policy early return, so that number is not valid; the fixed benchmark in `perf-baseline.test.ts` seeds a fee policy.
 
+### First probe result (2026-12-24)
+
+Function region `iad1` (Virginia), Atlas cluster in Mumbai (`ap-south-1`). Warm round trip about 200 ms, cold connect about 1.8 s, cold first pings 800 ms+ (new connections cost several round trips each). A page makes 5 to 20 sequential round trips, so 1 to 4 s of every page is distance, not code.
+
+Fix: `vercel.json` pins functions to `bom1` (Mumbai), the Atlas region. It is present at the repo root and in `apps/web` because only the file in the Vercel project's Root Directory is read. After deploy, call the probe again: expect `functionRegion: "bom1"` and a median under 15 ms. Vercel Project Settings > Functions > Function Region must not contradict it (the file wins for deployments from git). Users in Bangladesh are about 30 to 60 ms from Mumbai, which is the right place for both. Do not move Atlas.
+
 ## Measurement protocol (before merging)
 
 1. Check the deployed **function region** and Atlas **primary region** in their consoles. Keep application functions close to the database; also test from Bangladesh. Do not change Atlas region/hosting plan without approval. Check cold/warm function latency, connection startup, database index and pool wait; no assumption about region from source code.

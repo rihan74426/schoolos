@@ -420,7 +420,7 @@ async function summarizeCollections(actor: Actor, overdueOnly: boolean) {
   const fixedLate = { $max: [0, { $subtract: [{ $ifNull: ["$lateFeeFrozenMinor", 0] }, "$lateRemitMinor"] }] };
   // Open, past due, unfrozen invoices with a late-fee rule still accrue: those are summed in code below.
   const accruing = { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", today] }, { $eq: [{ $type: "$lateFeeFrozenMinor" }, "missing"] }, accrual] };
-  const rows = (await Invoice.aggregate([
+  const aggregated = Invoice.aggregate([
     { $match: { institutionId: new Types.ObjectId(String(institutionId)), ...(overdueOnly ? { status: "OPEN", dueDate: { $lt: today } } : { status: { $ne: "VOID" } }) } },
     { $addFields: { accruing, total: { $add: [principal, fixedLate] } } },
     { $addFields: { balance: { $max: [0, { $subtract: ["$total", "$paidMinor"] }] }, overdue: { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", today] }] } } },
@@ -429,22 +429,27 @@ async function summarizeCollections(actor: Actor, overdueOnly: boolean) {
       overdueCount: { $sum: { $cond: [{ $and: ["$overdue", { $gt: ["$balance", 0] }] }, 1, 0] } },
       overdueMinor: { $sum: { $cond: [{ $and: ["$overdue", { $gt: ["$balance", 0] }] }, "$balance", 0] } },
     } },
-  ])) as Array<{ _id: boolean; n: number; billed: number; collected: number; outstanding: number; overdueCount: number; overdueMinor: number }>;
+  ]) as unknown as Promise<Array<{ _id: boolean; n: number; billed: number; collected: number; outstanding: number; overdueCount: number; overdueMinor: number }>>;
+  // Late-fee accrual pass is independent of the aggregate: run both at once (one wave, not two).
+  const accruedPass = async () => {
+    const acc = { billed: 0, outstanding: 0, overdueCount: 0, overdueMinor: 0 };
+    if (!accrual) return acc;
+    const cursor = Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: today }, lateFeeFrozenMinor: { $exists: false } }).select("subtotalMinor discountMinor lateFeeFrozenMinor lateRemitMinor paidMinor dueDate status").lean().cursor();
+    for await (const doc of cursor) {
+      const s = invoiceSummary(doc as unknown as InvoiceDoc, rules.lateFee, today);
+      acc.billed += s.totalMinor; acc.outstanding += s.balanceMinor;
+      if (s.overdue) { acc.overdueCount += 1; acc.overdueMinor += s.balanceMinor; }
+    }
+    return acc;
+  };
+  const [rows, acc] = await Promise.all([aggregated, accruedPass()]);
   for (const r of rows) {
     out.invoices += r.n;
     out.collectedMinor += r.collected;
     if (r._id) continue; // accruing group: billed/outstanding come from the per-invoice pass
     out.billedMinor += r.billed; out.outstandingMinor += r.outstanding; out.overdueCount += r.overdueCount; out.overdueMinor += r.overdueMinor;
   }
-  if (accrual) {
-    const cursor = Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: today }, lateFeeFrozenMinor: { $exists: false } }).select("subtotalMinor discountMinor lateFeeFrozenMinor lateRemitMinor paidMinor dueDate status").lean().cursor();
-    for await (const doc of cursor) {
-      const inv = doc as unknown as InvoiceDoc;
-      const s = invoiceSummary(inv, rules.lateFee, today);
-      out.billedMinor += s.totalMinor; out.outstandingMinor += s.balanceMinor;
-      if (s.overdue) { out.overdueCount += 1; out.overdueMinor += s.balanceMinor; }
-    }
-  }
+  out.billedMinor += acc.billed; out.outstandingMinor += acc.outstanding; out.overdueCount += acc.overdueCount; out.overdueMinor += acc.overdueMinor;
   return out;
 }
 

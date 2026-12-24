@@ -121,10 +121,10 @@ describe("pilot-size baseline (600 students, 24 sections)", () => {
     expect((await collectionSummary(principal)).invoices).toBe(SECTIONS * PER * PERIODS);
     expect(await overdueInvoiceCount(principal)).toBe(SECTIONS * PER * 2);
     expect((await getKpis(principal)).find((k) => k.key === "overdue")?.value).toBe(String(SECTIONS * PER * 2));
-    await measure("overdue dashboard count", () => overdueInvoiceCount(principal), 2000, 20);
-    await measure("fee collection summary", () => collectionSummary(principal), 2000, 20);
+    await measure("overdue dashboard count", () => overdueInvoiceCount(principal), 2000, 20, 4);
+    await measure("fee collection summary", () => collectionSummary(principal), 2000, 20, 4);
     await measure("exam candidates (200)", () => examCandidates(school, ids.exam), 1000, 10);
-    await measure("seating plan (200 seats)", () => getSeatingPlan(principal, String(ids.exam)), 1500, 20);
+    await measure("seating plan (200 seats)", () => getSeatingPlan(principal, String(ids.exam)), 1500, 20, 6);
     await measure("published results (200 rows)", () => getResults(principal, String(ids.exam)), 1500, 15);
   }, 120_000);
 

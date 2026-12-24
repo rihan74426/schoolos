@@ -4,7 +4,7 @@ import { Application, MarkSheet, NotificationJob } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { sectionsMissingAttendance } from "./attendance";
 import { todayInDhaka } from "./dates";
-import { collectionSummary } from "./invoices";
+import { overdueInvoiceCount } from "./invoices";
 import { weekGoalSummary } from "./goals";
 import { boardCount } from "./plans";
 import { followUpCounts, myDueCount, pendingOfferCount } from "./tasks";
@@ -25,7 +25,7 @@ export async function getKpis(actor: Actor, t: T = tEn): Promise<Kpi[]> {
   const [attendanceMissing, applications, overdue, approvals, smsFailed, taskOffers, followUp, myDue, goals, board] = await Promise.all([
     can(role, "attendance:submit") ? sectionsMissingAttendance(actor, todayInDhaka()).then((m: Array<{ id: string; label: string }>) => m) : undefined,
     can(role, "admissions:write") ? Application.countDocuments({ institutionId, status: "APPLIED" }) : undefined,
-    can(role, "fees:read") ? collectionSummary(actor).then((c) => c.overdueCount) : undefined,
+    can(role, "fees:read") ? overdueInvoiceCount(actor) : undefined,
     can(role, "exams:approve") ? MarkSheet.countDocuments({ institutionId, status: "SUBMITTED" }) : undefined,
     can(role, "notices:send") ? NotificationJob.countDocuments({ institutionId, status: { $in: ["FAILED", "UNCERTAIN"] }, createdAt: { $gte: new Date(Date.now() - 7 * 86_400_000) } }) : undefined,
     can(role, "tasks:work") ? pendingOfferCount(actor) : undefined,

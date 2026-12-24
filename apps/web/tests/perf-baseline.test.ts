@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
+import { buildInitialPolicy } from "@schoolos/core";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AcademicYear, AttendanceSession, Assessment, Exam, ExamSeat, GradeLevel, Invoice, ResultSnapshot, Room, Section, Student } from "@schoolos/db";
+import { AcademicYear, AttendanceSession, Assessment, Exam, ExamSeat, GradeLevel, InstitutionPolicy, Invoice, ResultSnapshot, Room, Section, Student } from "@schoolos/db";
 import { getKpis } from "@/server/dashboard";
 import { listStudents } from "@/server/students";
 import { getRoster, sectionsMissingAttendance } from "@/server/attendance";
-import { collectionSummary, listInvoices } from "@/server/invoices";
+import { collectionSummary, listInvoices, overdueInvoiceCount } from "@/server/invoices";
 import { getResults } from "@/server/results";
 import { examCandidates } from "@/server/candidates";
 import { getSeatingPlan } from "@/server/seating";
@@ -48,7 +49,10 @@ beforeAll(async () => {
   await mongoose.connect(mongo.getUri());
   await Promise.all([Student, Invoice, AttendanceSession, Section, ExamSeat, Assessment, ResultSnapshot].map((m) => m.syncIndexes()));
   for (const inst of schools) {
-    const year = oid(), grade = oid();
+    // Without a policy, collectionSummary exits before it reads any invoices.
+    const fees = { currency: "BDT", lateFee: { mode: "FLAT", flatMinor: 10000, graceDays: 2 }, scholarshipCapPercent: 50 };
+    await InstitutionPolicy.create({ institutionId: inst, policy: buildInitialPolicy("bd-school", { fees }), version: 1 });
+    const year = oid(), grade = oid(), plan = oid();
     await AcademicYear.collection.insertOne({ _id: year, institutionId: inst, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true });
     await GradeLevel.collection.insertOne({ _id: grade, institutionId: inst, name: "Class 6", sortOrder: 6 });
     const sections = Array.from({ length: SECTIONS }, (_, i) => ({ _id: inst === school && i === 0 ? ids.firstSection : oid(), institutionId: inst, academicYearId: year, gradeLevelId: grade, name: `S${i}`, status: "ACTIVE" }));
@@ -56,8 +60,8 @@ beforeAll(async () => {
     const students = sections.flatMap((s, si) => Array.from({ length: PER }, (_, k) => ({ _id: oid(), institutionId: inst, studentNumber: `${si}-${k}`, firstName: `Kid${si}x${k}`, lastName: "Khan", sectionId: s._id, status: "ACTIVE" })));
     await Student.collection.insertMany(students);
     await Invoice.collection.insertMany(students.flatMap((st, i) => Array.from({ length: PERIODS }, (_, p) => ({
-      _id: oid(), institutionId: inst, studentId: st._id, invoiceNumber: `INV-${i}-${p}`, period: `2026-${String(p + 1).padStart(2, "0")}`, dueDate: `2026-${String(p + 1).padStart(2, "0")}-28`,
-      status: p < 4 ? "PAID" : "OPEN", lines: [{ title: "Tuition", amountMinor: 150000 }], subtotalMinor: 150000, discountMinor: 0, paidMinor: p < 4 ? 150000 : 0,
+      _id: oid(), institutionId: inst, studentId: st._id, planId: plan, invoiceNumber: `INV-${i}-${p}`, period: `2026-${String(p + 1).padStart(2, "0")}`, dueDate: dayN(p < 4 ? 90 : 7),
+      status: p < 4 ? "PAID" : "OPEN", lines: [{ title: "Tuition", amountMinor: 150000 }], subtotalMinor: 150000, discountMinor: 0, lateRemitMinor: 0, paidMinor: p < 4 ? 150000 : 0,
     }))));
     const recorder = oid();
     await AttendanceSession.collection.insertMany(sections.flatMap((s, si) => Array.from({ length: DAYS }, (_, d) => ({
@@ -91,6 +95,11 @@ describe("pilot-size baseline (600 students, 24 sections)", () => {
 
   it("fees, exams and results stay inside generous limits", async () => {
     await measure("invoice list", () => listInvoices(principal, {}), 1500, 15);
+    // Validate the real path runs, rather than timing the no-policy early return.
+    expect((await collectionSummary(principal)).invoices).toBe(SECTIONS * PER * PERIODS);
+    expect(await overdueInvoiceCount(principal)).toBe(SECTIONS * PER * 2);
+    expect((await getKpis(principal)).find((k) => k.key === "overdue")?.value).toBe(String(SECTIONS * PER * 2));
+    await measure("overdue dashboard count", () => overdueInvoiceCount(principal), 2000, 20);
     await measure("fee collection summary", () => collectionSummary(principal), 2000, 20);
     await measure("exam candidates (200)", () => examCandidates(school, ids.exam), 1000, 10);
     await measure("seating plan (200 seats)", () => getSeatingPlan(principal, String(ids.exam)), 1500, 20);

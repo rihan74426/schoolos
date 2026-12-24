@@ -13,6 +13,8 @@ rules/maths/schemas/permissions live in @schoolos/core (no DB, no Next)
 
 Downloads (PDF/CSV) and cron are `route.ts` files that call the same services.
 
+Performance diagnostics: `apps/web/server/perf.ts` logs named read durations when `SCHOOLOS_PERF_LOG=1`. See `docs/PERFORMANCE.md` for the repeatable browser/hosting checks.
+
 ## Repo layout
 
 | Path | What |

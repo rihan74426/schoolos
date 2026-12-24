@@ -4,7 +4,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { buildInitialPolicy, invoiceSummary } from "@schoolos/core";
 import { AcademicYear, AuditEvent, Counter, FeePlan, GradeLevel, Invoice, InstitutionPolicy, Payment, Section, Student } from "@schoolos/db";
 import { todayInDhaka } from "@/server/dates";
-import { applyAdjustment, collectionSummary, createFeePlan, generateInvoices, getInvoiceDetail, listInvoices, recordPayment, reversePayment, voidInvoice } from "@/server/invoices";
+import { applyAdjustment, collectionSummary, createFeePlan, generateInvoices, getInvoiceDetail, listInvoices, overdueInvoiceCount, recordPayment, reversePayment, voidInvoice } from "@/server/invoices";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -277,5 +277,20 @@ describe("collectionSummary (aggregation)", () => {
       if (s.overdue) { want.overdueCount += 1; want.overdueMinor += s.balanceMinor; }
     }
     expect(sum).toMatchObject(want);
+    expect(await overdueInvoiceCount(as())).toBe(want.overdueCount);
+    expect(await overdueInvoiceCount(as(B))).toBe(0);
+    expect(await overdueInvoiceCount(as(oid()))).toBe(0);
+  });
+
+  it("matches the full summary with no late fee or a daily percentage late fee", async () => {
+    const saved = (await InstitutionPolicy.findOne({ institutionId: A }).lean()) as unknown as { policy: { fees: { lateFee: unknown } } };
+    try {
+      for (const lateFee of [{ mode: "NONE" }, { mode: "PERCENT_PER_DAY", percent: 5, graceDays: 0, capPercent: 100 }]) {
+        await InstitutionPolicy.updateOne({ institutionId: A }, { $set: { "policy.fees.lateFee": lateFee } });
+        expect(await overdueInvoiceCount(as())).toBe((await collectionSummary(as())).overdueCount);
+      }
+    } finally {
+      await InstitutionPolicy.updateOne({ institutionId: A }, { $set: { "policy.fees.lateFee": saved.policy.fees.lateFee } });
+    }
   });
 });

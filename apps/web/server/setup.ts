@@ -6,17 +6,28 @@ import { AcademicYear, AttendanceSession, ClassSubject, GradeLevel, InstitutionL
 // Cached per request (shell and dashboard both read it). The key is the id as text so equal ids share one result.
 const setupProgressFor = cache(async (institutionId: string) => {
   const [currentYears, gradeLevels, sections, students, attendanceSessions, classSubjects, logos, staff] = await Promise.all([
-    AcademicYear.countDocuments({ institutionId, isCurrent: true }),
-    GradeLevel.countDocuments({ institutionId }),
-    Section.countDocuments({ institutionId, status: "ACTIVE" }),
-    Student.countDocuments({ institutionId, status: "ACTIVE" }),
-    AttendanceSession.countDocuments({ institutionId, status: "ACTIVE" }),
-    ClassSubject.countDocuments({ institutionId }),
-    InstitutionLogo.countDocuments({ institutionId }),
+    AcademicYear.exists({ institutionId, isCurrent: true }),
+    GradeLevel.exists({ institutionId }),
+    Section.exists({ institutionId, status: "ACTIVE" }),
+    Student.exists({ institutionId, status: "ACTIVE" }),
+    AttendanceSession.exists({ institutionId, status: "ACTIVE" }),
+    ClassSubject.exists({ institutionId }),
+    InstitutionLogo.exists({ institutionId }),
     // Anyone beyond the founder: another active staff member (guardians are not staff).
-    Membership.countDocuments({ institutionId, active: true, role: { $nin: ["OWNER", "GUARDIAN"] } }),
+    Membership.exists({ institutionId, active: true, role: { $nin: ["OWNER", "GUARDIAN"] } }),
   ]);
-  return setupProgress({ currentYears, gradeLevels, sections, students, attendanceSessions, classSubjects, logos, staff });
+  // The pure progress function only asks whether each count is > 0. Find the
+  // first matching document rather than counting every student or attendance day.
+  return setupProgress({
+    currentYears: Number(Boolean(currentYears)),
+    gradeLevels: Number(Boolean(gradeLevels)),
+    sections: Number(Boolean(sections)),
+    students: Number(Boolean(students)),
+    attendanceSessions: Number(Boolean(attendanceSessions)),
+    classSubjects: Number(Boolean(classSubjects)),
+    logos: Number(Boolean(logos)),
+    staff: Number(Boolean(staff)),
+  });
 });
 
 export function getSetupProgress(institutionId: unknown) {

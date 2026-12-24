@@ -18,6 +18,7 @@ import { NavGroupSection } from "./nav-group";
 import { buildNav } from "@/lib/admin-nav";
 import { quickActions } from "@/lib/home";
 import { getActiveMemberships } from "@/server/auth";
+import { timedRead } from "@/server/perf";
 import { getSetupProgress } from "@/server/setup";
 import { getTourState } from "@/server/tour";
 import { Tour, TourHelp, type TourLabels } from "./tour";
@@ -28,8 +29,8 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { setActiveSchoolAction, setThemeAction } from "@/app/admin/actions";
 
 export async function AdminShell({ children }: { children: ReactNode }) {
-  const { userId } = await auth();
-  const memberships = userId ? await getActiveMemberships(userId) : [];
+  const { userId } = await timedRead("shell.auth", () => auth());
+  const memberships = userId ? await timedRead("shell.memberships", () => getActiveMemberships(userId)) : [];
   const cookieStore = await cookies();
   const activeSchoolId = cookieStore.get("active-school")?.value;
   const locale = pickLocale((name) => cookieStore.get(name)?.value);
@@ -59,8 +60,8 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     const stops = tourStops(role, groups.map((g) => g.id)).map((s) => tourText(m, role, s as { id: string; title: string; body: string; note?: string }));
     const actor = { institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as Parameters<typeof getTourState>[0];
     // Setup progress (8 counts) only feeds the "what next" button shown when the tour ends, so read it only while a tour is running.
-    const state = await getTourState(actor);
-    const setup = state?.status === "IN_PROGRESS" && allowed("structure:write") ? await getSetupProgress(activeMembership.institutionId) : null;
+    const state = await timedRead("shell.tour", () => getTourState(actor));
+    const setup = state?.status === "IN_PROGRESS" && allowed("structure:write") ? await timedRead("shell.tourSetup", () => getSetupProgress(activeMembership.institutionId)) : null;
     const first = quickActions(allowed, 1, t)[0];
     tour = { stops, state, nextAction: setup?.next ? { label: t(`setup_${setup.next.key}_title`), href: setup.next.href } : first ? { label: first.label, href: first.href } : { label: t("goHome"), href: "/admin/dashboard" } };
   }

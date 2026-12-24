@@ -2,7 +2,7 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-24 (performance branch; not yet verified).
 
 ## Verification state (be honest)
 
@@ -77,6 +77,9 @@ Last updated: 2026-12-20.
 
 ## Branches
 
+- `perf/dashboard-first-pass` off main `eb8acab`: setup existence checks, request-local logo deduplication, overdue-only dashboard finance read, streamed dashboard content, optional named timings and repaired finance benchmark. Pending CI and deployed preview comparison. See `docs/PERFORMANCE.md`.
+
+
 Delete merged remote branches on GitHub and require CI on `main` (owner task). Check the remote `main` before branching (`git ls-remote origin main`).
 All feature branches through #143 are merged into `main` (#144 open). Always target `main` with a PR; a PR stacked on another branch is lost when its base merges first.
 
@@ -141,6 +144,9 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 3. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, cashbook, offline reading, OCR, hostel and per-campus staff, fees and attendance.
 
 ## Changelog
+
+- 2026-12-24 (proposed): dashboard performance first pass. No production speedup claimed; preview timings, browser trace and CI are required before merge. The previous fee baseline did not seed an institution policy and therefore timed a no-policy early return.
+
 
 - Fix: saving an SMS key crashed the Communications page (500) when `MESSAGING_ENCRYPTION_KEY` was missing or malformed on the server, because the action rethrew the error. `saveChannel` now returns a plain error without saving; the Communications and notice actions use `actionFailure` (logs the message, shows a sentence) so an unexpected error never answers 500. Test now says when the saved key cannot be read. New SMS provider BulkSMSBD (sender ID required, key in the POST body, no delivery reports).
 - In-app task notes: completing tells the creator; cancelling tells the assignee or open offeree; a daily job (`/api/cron/task-reminders`, workflow `task-reminders-cron.yml`, 02:30 UTC, same `APP_URL`/`CRON_SECRET` secrets) notes assignees once per school day about work due today or overdue (`Task.dueRemindedOn`, claimed with a guarded update before the note is written). In-app only; SMS/email still not built.

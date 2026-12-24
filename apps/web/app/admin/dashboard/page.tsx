@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { locales } from "@schoolos/i18n";
@@ -7,9 +8,11 @@ import { STAFF_PROFILE_ROLES, can } from "@schoolos/core";
 import { connectDb } from "@schoolos/db";
 import { DashboardView } from "@/components/admin/dashboard-view";
 import { PageHeading } from "@/components/admin/page-heading";
+import { Skeleton } from "@/components/ui/skeleton";
+import { timedRead } from "@/server/perf";
 import { quickActions } from "@/lib/home";
 import { getKpis } from "@/server/dashboard";
-import { resolveActiveMembership } from "@/server/auth";
+import { resolveActiveMembership, type Actor } from "@/server/auth";
 import { getSetupProgress } from "@/server/setup";
 import { getStaffProfile } from "@/server/staff";
 
@@ -23,19 +26,38 @@ function greeting(t: T) {
 export default async function DashboardPage() {
   const cookieStore = await cookies();
   const t = makeT(locales[pickLocale((name) => cookieStore.get(name)?.value)] as Record<string, string>);
-  const actor = await resolveActiveMembership();
-  await connectDb();
+  const actor = await timedRead("dashboard.membership", () => resolveActiveMembership());
+  await timedRead("dashboard.connection", () => connectDb());
   // Invited staff finish their profile before using the dashboard.
-  if (STAFF_PROFILE_ROLES.includes(actor.role) && !(await getStaffProfile(actor.institutionId, actor.membershipId))) {
+  if (STAFF_PROFILE_ROLES.includes(actor.role) && !(await timedRead("dashboard.staffProfile", () => getStaffProfile(actor.institutionId, actor.membershipId)))) {
     redirect("/admin/welcome");
   }
-  const [progress, kpis] = await Promise.all([getSetupProgress(actor.institutionId), getKpis(actor, t)]);
-  const actions = quickActions((permission) => can(actor.role, permission), 4, t);
-
   return (
     <>
       <PageHeading title={greeting(t)} description={t("dashSub")} />
-      <DashboardView t={t} kpis={kpis} actions={actions} progress={progress} />
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardBody actor={actor} t={t} />
+      </Suspense>
     </>
+  );
+}
+
+async function DashboardBody({ actor, t }: { actor: Actor; t: T }) {
+  const [progress, kpis] = await Promise.all([
+    timedRead("dashboard.setup", () => getSetupProgress(actor.institutionId)),
+    timedRead("dashboard.kpis", () => getKpis(actor, t)),
+  ]);
+  const actions = quickActions((permission) => can(actor.role, permission), 4, t);
+  return <DashboardView t={t} kpis={kpis} actions={actions} progress={progress} />;
+}
+
+function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" className="grid gap-4">
+      <Skeleton className="h-24" />
+      <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}
+      </div>
+    </div>
   );
 }

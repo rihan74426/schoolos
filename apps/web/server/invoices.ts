@@ -399,6 +399,16 @@ export async function getReceipt(actor: Actor, paymentId: string) {
 }
 
 export async function collectionSummary(actor: Actor) {
+  return summarizeCollections(actor, false);
+}
+
+/** Dashboard only needs overdue invoices. Use the same balance and accrual math,
+ * but let the compound institution/status/dueDate index exclude other invoices upfront. */
+export async function overdueInvoiceCount(actor: Actor): Promise<number> {
+  return (await summarizeCollections(actor, true)).overdueCount;
+}
+
+async function summarizeCollections(actor: Actor, overdueOnly: boolean) {
   const { institutionId } = actor;
   const rules = await feeRules(institutionId);
   const today = todayInDhaka();
@@ -411,7 +421,7 @@ export async function collectionSummary(actor: Actor) {
   // Open, past due, unfrozen invoices with a late-fee rule still accrue: those are summed in code below.
   const accruing = { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", today] }, { $eq: [{ $type: "$lateFeeFrozenMinor" }, "missing"] }, accrual] };
   const rows = (await Invoice.aggregate([
-    { $match: { institutionId: new Types.ObjectId(String(institutionId)), status: { $ne: "VOID" } } },
+    { $match: { institutionId: new Types.ObjectId(String(institutionId)), ...(overdueOnly ? { status: "OPEN", dueDate: { $lt: today } } : { status: { $ne: "VOID" } }) } },
     { $addFields: { accruing, total: { $add: [principal, fixedLate] } } },
     { $addFields: { balance: { $max: [0, { $subtract: ["$total", "$paidMinor"] }] }, overdue: { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", today] }] } } },
     { $group: {
@@ -427,7 +437,7 @@ export async function collectionSummary(actor: Actor) {
     out.billedMinor += r.billed; out.outstandingMinor += r.outstanding; out.overdueCount += r.overdueCount; out.overdueMinor += r.overdueMinor;
   }
   if (accrual) {
-    const cursor = Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: today }, lateFeeFrozenMinor: { $exists: false } }).lean().cursor();
+    const cursor = Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: today }, lateFeeFrozenMinor: { $exists: false } }).select("subtotalMinor discountMinor lateFeeFrozenMinor lateRemitMinor paidMinor dueDate status").lean().cursor();
     for await (const doc of cursor) {
       const inv = doc as unknown as InvoiceDoc;
       const s = invoiceSummary(inv, rules.lateFee, today);

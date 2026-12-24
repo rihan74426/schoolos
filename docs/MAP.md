@@ -23,7 +23,7 @@ Downloads (PDF/CSV) and cron are `route.ts` files that call the same services.
 | `packages/i18n` | en/bn/ar message tables (nav labels only so far) |
 | `apps/mobile` | Expo scaffold, FROZEN. Do not touch |
 | `docs/` | This map, rules, plan, progress, specs, later-scope notes |
-| `.github/workflows` | `ci.yml`, `notifications-cron.yml`, `fee-reminders-cron.yml` |
+| `.github/workflows` | `ci.yml`, `notifications-cron.yml`, `fee-reminders-cron.yml`, `task-reminders-cron.yml` |
 
 ## Domains → where things live
 

@@ -110,6 +110,7 @@ describe("pilot-size baseline (600 students, 24 sections)", () => {
     const plans: Array<[string, { find: (f: object) => { explain: (v: string) => Promise<unknown> } }, object]> = [
       ["Student by section + status", Student.collection as never, { institutionId: school, sectionId: ids.firstSection, status: "ACTIVE" }],
       ["Invoice by period + status", Invoice.collection as never, { institutionId: school, period: "2026-05", status: "OPEN" }],
+      ["Invoice overdue (status + due)", Invoice.collection as never, { institutionId: school, status: "OPEN", dueDate: { $lt: today } }],
       ["Invoice by student", Invoice.collection as never, { institutionId: school, studentId: oid() }],
       ["Attendance by section + date", AttendanceSession.collection as never, { institutionId: school, sectionId: ids.firstSection, date: today }],
       ["Attendance by date + status", AttendanceSession.collection as never, { institutionId: school, date: today, status: "ACTIVE" }],

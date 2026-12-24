@@ -183,10 +183,13 @@ export type SeatingRoom = { roomId: string; name: string; rows: number; columns:
 export async function getSeatingPlan(actor: Actor, examId: unknown): Promise<SeatingRoom[]> {
   if (!can(actor.role, "exams:any-section") || !isId(examId)) return [];
   const { institutionId } = actor;
-  const allSeats = (await ExamSeat.find({ institutionId, examId }).lean()) as unknown as Array<{ roomId: unknown; studentId: unknown; row: number; column: number }>;
+  // Independent reads, one round trip. A student who has since left the exam (withdrawn, moved to another section) no longer appears on the plan.
+  const [allSeats, cands] = await Promise.all([
+    ExamSeat.find({ institutionId, examId }).lean() as unknown as Promise<Array<{ roomId: unknown; studentId: unknown; row: number; column: number }>>,
+    examCandidates(institutionId, examId),
+  ]);
   if (!allSeats.length) return [];
-  // A student who has since left the exam (withdrawn, moved to another section) no longer appears on the plan.
-  const current = new Set((await examCandidates(institutionId, examId)).students.map((k) => String(k._id)));
+  const current = new Set(cands.students.map((k) => String(k._id)));
   const seats = allSeats.filter((s) => current.has(String(s.studentId)));
   if (!seats.length) return [];
   const [rooms, students] = await Promise.all([

@@ -660,6 +660,7 @@ const en = {
   resResult: "Result",
   resDecision: " (decision)",
   resReportCard: "Report card",
+  resGpa: "GPA",
 };
 
 const bn = {
@@ -1325,6 +1326,7 @@ const bn = {
   resResult: "ফলাফল",
   resDecision: " (সিদ্ধান্তক্রমে)",
   resReportCard: "রিপোর্ট কার্ড",
+  resGpa: "জিপিএ",
 };
 
 const ar = {
@@ -1989,6 +1991,7 @@ const ar = {
   resResult: "النتيجة",
   resDecision: " (بقرار)",
   resReportCard: "بطاقة التقرير",
+  resGpa: "المعدل",
 };
 
 export const locales = { en, bn, ar };

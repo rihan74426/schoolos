@@ -33,6 +33,7 @@ export { ACCOMMODATION_KINDS, autoSeat, frontRowMisses, seatsOf, validateSeating
 export { dutyInputSchema, dutySlots, dutyClash } from './exams/invigilation.js';
 export { TOUR_VERSION, TOUR_STATUSES, tourStops } from './tour/tour.js';
 export { parseMarkup, stripMarkup, toggleMarker } from './papers/markup.js';
+export { PATTERN_IDS, patternContent, patternMarks, suggestPattern } from './papers/patterns.js';
 export { REMAKE_MODES, aiRemakeRequestSchema, aiRemakeOutputSchema, mergeRemade } from './ai/paper-remake.js';
 export { aiSyllabusOutputSchema, aiSyllabusRequestSchema, checkSyllabusDraft } from './ai/syllabus-draft.js';
 export { bookInputSchema, syllabusInputSchema, parseChapterLines, sessionEndDate, weeksBetween, distributeMarks, planSyllabus } from './syllabus/syllabus.js';

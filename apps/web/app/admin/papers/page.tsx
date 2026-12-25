@@ -1,4 +1,4 @@
-import { can } from "@schoolos/core";
+import { can, PATTERN_IDS } from "@schoolos/core";
 import { connectDb } from "@schoolos/db";
 import Link from "next/link";
 import { ActionForm } from "@/components/admin/action-form";
@@ -10,12 +10,15 @@ import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { listPapers, listTemplates, paperChoices } from "@/server/papers";
 import { archiveTemplateAction, createPaperAction } from "./actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
 export default async function PapersPage() {
   const actor = await resolveActiveMembership();
   await connectDb();
+  const t = makeT(await getMessages());
   const canWrite = can(actor.role, "papers:write");
   const [papers, choices, templates] = await Promise.all([listPapers(actor), canWrite ? paperChoices(actor) : Promise.resolve(null), listTemplates(actor)]);
   const manage = can(actor.role, "papers:template");
@@ -31,6 +34,7 @@ export default async function PapersPage() {
             <label className="grid gap-1 text-sm font-medium">Language<Select name="lang" defaultValue="bn"><option value="bn">Bangla</option><option value="en">English</option><option value="ar">Arabic</option></Select></label>
             <label className="grid gap-1 text-sm font-medium">Layout<Select name="layout" defaultValue="WRITTEN"><option value="WRITTEN">Written</option><option value="ORAL">Oral</option></Select></label>
             {templates.length ? <label className="grid gap-1 text-sm font-medium md:col-span-4">School template (sets language, layout, time, marks and sections)<Select name="templateId" defaultValue=""><option value="">None: start empty</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.lang} · {t.fullMarks} marks · {t.sections} sections</option>)}</Select></label> : null}
+            <label className="grid gap-1 text-sm font-medium md:col-span-4">{t("ppPattern")}<Select name="patternId" defaultValue=""><option value="">{t("ppPatternNone")}</option><option value="auto">{t("ppPatternAuto")}</option>{PATTERN_IDS.map((id) => <option key={id} value={id}>{t(`patName_${id}`)}</option>)}</Select></label>
             <label className="grid gap-1 text-sm font-medium md:col-span-2">Exam name<Input name="examName" required maxLength={200} /></label>
             <label className="grid gap-1 text-sm font-medium">Minutes<Input name="durationMinutes" type="number" min={0} max={600} defaultValue={150} required /></label>
             <label className="grid gap-1 text-sm font-medium">Full marks<Input name="fullMarks" type="number" min={1} max={1000} defaultValue={100} required /></label>

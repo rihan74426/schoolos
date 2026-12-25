@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
-import { can, checkPaper, paperContentSchema, PAPER_LANGS, PAPER_LAYOUTS } from "@schoolos/core";
+import { can, checkPaper, paperContentSchema, PAPER_LANGS, PAPER_LAYOUTS, patternContent, suggestPattern } from "@schoolos/core";
 import { AuditEvent, GradeLevel, Institution, Paper, PaperTemplate, Section, Subject, TeachingAssignment, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { resolveLogo } from "./logo";
@@ -63,7 +63,7 @@ export async function getPaper(actor: Actor, id: string) {
   return { paper: p, className: n.level.get(String(p.gradeLevelId)) ?? "", subjectName: n.subject.get(String(p.subjectId)) ?? "", check: checkPaper(p.content), writable };
 }
 
-export async function createPaper(actor: Actor, input: { gradeLevelId: string; subjectId: string; lang: string; layout: string; examName: string; durationMinutes: number; fullMarks: number; templateId?: string }): Promise<Fail | { ok: true; id: string }> {
+export async function createPaper(actor: Actor, input: { gradeLevelId: string; subjectId: string; lang: string; layout: string; examName: string; durationMinutes: number; fullMarks: number; templateId?: string; patternId?: string }): Promise<Fail | { ok: true; id: string }> {
   const { institutionId } = actor;
   if (!isObjectIdOrHexString(input.gradeLevelId) || !isObjectIdOrHexString(input.subjectId)) return { ok: false, error: "Choose a class and a subject" };
   if (!(PAPER_LANGS as string[]).includes(input.lang) || !(PAPER_LAYOUTS as string[]).includes(input.layout)) return { ok: false, error: "Invalid language or layout" };
@@ -80,6 +80,11 @@ export async function createPaper(actor: Actor, input: { gradeLevelId: string; s
     const t = (await PaperTemplate.findOne({ _id: input.templateId, institutionId, status: "ACTIVE" }).lean()) as unknown as { structure: typeof base } | null;
     if (!t) return { ok: false, error: "Template not found" };
     base = t.structure; // the school's structure wins over the form's language, layout, time and marks
+  } else if (input.patternId) {
+    // A built-in pattern is a skeleton (empty questions); the school's own template, when chosen, wins over it.
+    const pc = patternContent(input.patternId === "auto" ? suggestPattern(level.name, subject.name) : input.patternId);
+    if (!pc) return { ok: false, error: "Pattern not found" };
+    base = { ...pc, durationMinutes: input.durationMinutes };
   }
   const content = paperContentSchema.safeParse({
     ...base, header: { schoolName: inst?.name ?? "", examName: input.examName, className: level.name, subjectName: subject.name },

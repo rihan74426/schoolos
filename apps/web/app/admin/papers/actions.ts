@@ -16,7 +16,7 @@ export async function createPaperAction(_: FormState, fd: FormData): Promise<For
     const actor = await requirePermission("papers:write");
     const r = await createPaper(actor, {
       gradeLevelId: text(fd, "gradeLevelId"), subjectId: text(fd, "subjectId"), lang: text(fd, "lang"), layout: text(fd, "layout"),
-      examName: text(fd, "examName"), templateId: text(fd, "templateId") || undefined, durationMinutes: Number(fd.get("durationMinutes")), fullMarks: Number(fd.get("fullMarks")),
+      examName: text(fd, "examName"), templateId: text(fd, "templateId") || undefined, patternId: text(fd, "patternId") || undefined, durationMinutes: Number(fd.get("durationMinutes")), fullMarks: Number(fd.get("fullMarks")),
     });
     if (!r.ok) return { ok: false, message: r.error };
     id = r.id;

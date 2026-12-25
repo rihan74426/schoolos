@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 const EXEMPT = new Set([
   "app/admin/academics/syllabus/page.tsx",
   "app/admin/communications/page.tsx",
-  "app/admin/exams/[examId]/admit-list/page.tsx",
   "app/offline/page.tsx",
   "app/onboarding/onboarding-form.tsx",
   "app/page.tsx",

@@ -49,5 +49,8 @@ describe('exam patterns', () => {
     expect(suggestPattern('Class 8', 'Arabic')).toBe('arabic');
     expect(suggestPattern('Class 8', 'العربية')).toBe('arfull');
     expect(suggestPattern('Hifz', 'Nazera')).toBe('c35');
+    expect(suggestPattern('Class 5', 'Fiqh')).toBe('islamic');
+    expect(suggestPattern('Class 4', 'Hadith & Dua')).toBe('islamic');
+    expect(suggestPattern('Class 7', 'Tajweed')).toBe('arabic');
   });
 });

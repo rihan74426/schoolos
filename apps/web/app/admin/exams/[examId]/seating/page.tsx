@@ -25,9 +25,9 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
   const actor = await resolveActiveMembership();
   const t = makeT(await getMessages());
   await connectDb();
-  if (!can(actor.role, "exams:write")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot plan seating.</p></Card>;
+  if (!can(actor.role, "exams:write")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">{t("skNoAccess")}</p></Card>;
   const d = await getExamDetail(actor, examId);
-  if (!d) return <><PageHeading title="Seating plan" description="" /><Card className="mb-4"><Notice tone="error">Exam not found.</Notice></Card></>;
+  if (!d) return <><PageHeading title={t("skTitle")} description="" /><Card className="mb-4"><Notice tone="error">{t("exdNotFound")}</Notice></Card></>;
   const [rooms, plan, duty, acc, misses, gaps] = await Promise.all([listRooms(actor), getSeatingPlan(actor, examId), getDuties(actor, examId), listAccommodations(actor, examId), frontRowProblems(actor, examId), seatingGaps(actor, examId)]);
   const needs = new Map<string, string[]>();
   for (const a of acc) needs.set(a.studentId, [...(needs.get(a.studentId) ?? []), t(`stKind_${a.kind}`)]);
@@ -37,8 +37,8 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
   const locked = d.exam.status === "PUBLISHED";
   return (
     <>
-      <PageHeading title={`Seating: ${d.exam.name}`} description="Choose rooms with a seat layout. Seats are filled row by row." />
-      <p className="print:hidden"><Link href={`/admin/exams/${examId}`}>← Exam</Link></p>
+      <PageHeading title={t("skHeading", { exam: d.exam.name })} description={t("skSub")} />
+      <p className="print:hidden"><Link href={`/admin/exams/${examId}`}>{t("skBackExam")}</Link></p>
       {!locked && can(actor.role, "rooms:write") ? (
         <Card className="mb-4 print:hidden">
           <h2 className="m-0 text-base font-semibold">{t("stNewRoom")}</h2>
@@ -53,12 +53,12 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
         </Card>
       ) : null}
       {gaps.stale || gaps.unseated ? <Notice tone="error">{gaps.unseated ? t("stUnseated", { n: gaps.unseated }) : ""}{gaps.stale ? t("stStale", { n: gaps.stale }) : ""}{t("stRegen")}</Notice> : null}
-      {locked ? <Notice tone="error">This exam is published. Seating is locked.</Notice> : (
+      {locked ? <Notice tone="error">{t("skLocked")}</Notice> : (
         <Card className="mb-4 print:hidden">
-          <h2 className="m-0 text-base font-semibold">Generate plan</h2>
-          <p className="m-0 text-xs text-fg-muted">Replaces the current plan. Rooms need rows and columns (set them under Rooms). {t("stAudienceHint")}</p>
+          <h2 className="m-0 text-base font-semibold">{t("skGenerate")}</h2>
+          <p className="m-0 text-xs text-fg-muted">{t("skGenHint")} {t("stAudienceHint")}</p>
           {usable.length ? (
-            <ActionForm action={generateSeatingAction} submitLabel={plan.length ? "Regenerate plan" : "Generate plan"}>
+            <ActionForm action={generateSeatingAction} submitLabel={plan.length ? t("skRegenerate") : t("skGenerate")}>
               <input type="hidden" name="examId" value={examId} />
               <div className="flex flex-col gap-1">
                 {usable.map((r) => (
@@ -68,22 +68,22 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
                   </div>
                 ))}
               </div>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="separateSections" defaultChecked /> Mix sections so neighbours differ</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="separateSections" defaultChecked /> {t("skMix")}</label>
             </ActionForm>
-          ) : <Notice tone="error">No room has a seat layout yet. Add rows and columns on the Rooms page.</Notice>}
+          ) : <Notice tone="error">{t("skNoLayout")}</Notice>}
         </Card>
       )}
       {plan.length && !locked ? (
         <Card className="mb-4 print:hidden">
-          <h2 className="m-0 text-base font-semibold">Move one candidate</h2>
-          <ActionForm action={moveSeatAction} submitLabel="Move">
+          <h2 className="m-0 text-base font-semibold">{t("skMoveOne")}</h2>
+          <ActionForm action={moveSeatAction} submitLabel={t("skMove")}>
             <input type="hidden" name="examId" value={examId} />
-            <Input name="studentNumber" placeholder="Student number" required />
+            <Input name="studentNumber" placeholder={t("skStudentNo")} required />
             <select name="roomId" required>{plan.map((r) => <option key={r.roomId} value={r.roomId}>{r.name}</option>)}</select>
-            <Input name="row" type="number" min={1} placeholder="Row" required />
-            <Input name="column" type="number" min={1} placeholder="Column" required />
+            <Input name="row" type="number" min={1} placeholder={t("skRow")} required />
+            <Input name="column" type="number" min={1} placeholder={t("skColumn")} required />
           </ActionForm>
-          <ActionForm action={clearSeatingAction} submitLabel="Clear plan"><input type="hidden" name="examId" value={examId} /></ActionForm>
+          <ActionForm action={clearSeatingAction} submitLabel={t("skClear")}><input type="hidden" name="examId" value={examId} /></ActionForm>
         </Card>
       ) : null}
       <Card className="mb-4">
@@ -111,10 +111,10 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
       </Card>
       {plan.length ? (
         <Card className="mb-4">
-          <h2 className="m-0 text-base font-semibold">Invigilators</h2>
-          {!duty.slots.length ? <Notice tone="error">Give papers a date and time first. Duties follow paper times.</Notice> : !locked ? (
+          <h2 className="m-0 text-base font-semibold">{t("skInvigilators")}</h2>
+          {!duty.slots.length ? <Notice tone="error">{t("skNeedTimes")}</Notice> : !locked ? (
             <div className="print:hidden">
-              <ActionForm action={assignInvigilatorAction} submitLabel="Assign">
+              <ActionForm action={assignInvigilatorAction} submitLabel={t("skAssign")}>
                 <input type="hidden" name="examId" value={examId} />
                 <select name="slot" required>{duty.slots.map((s) => <option key={`${s.date}|${s.startTime}|${s.endTime}`} value={`${s.date}|${s.startTime}|${s.endTime}`}>{s.date} {s.startTime}-{s.endTime}</option>)}</select>
                 <select name="roomId" required>{plan.map((r) => <option key={r.roomId} value={r.roomId}>{r.name}</option>)}</select>
@@ -123,19 +123,19 @@ export default async function SeatingPage(props: { params: Promise<{ examId: str
             </div>
           ) : null}
           {duty.duties.length ? (
-            <div className="overflow-x-auto"><table><thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Invigilator</th><th className="print:hidden" /></tr></thead><tbody>
+            <div className="overflow-x-auto"><table><thead><tr><th>{t("skDate")}</th><th>{t("skTime")}</th><th>{t("skRoom")}</th><th>{t("skInvigilator")}</th><th className="print:hidden" /></tr></thead><tbody>
               {duty.duties.map((x) => (
-                <tr key={x.id}><td>{x.date}</td><td>{x.startTime}-{x.endTime}</td><td>{roomName.get(x.roomId) ?? "Room"}</td><td>{x.name}</td>
-                  <td className="print:hidden">{locked ? null : <ActionForm action={removeInvigilatorAction} submitLabel="Remove" confirm={t("stConfirmRemDuty")}><input type="hidden" name="examId" value={examId} /><input type="hidden" name="dutyId" value={x.id} /></ActionForm>}</td></tr>
+                <tr key={x.id}><td>{x.date}</td><td>{x.startTime}-{x.endTime}</td><td>{roomName.get(x.roomId) ?? t("skRoom")}</td><td>{x.name}</td>
+                  <td className="print:hidden">{locked ? null : <ActionForm action={removeInvigilatorAction} submitLabel={t("skRemove")} confirm={t("stConfirmRemDuty")}><input type="hidden" name="examId" value={examId} /><input type="hidden" name="dutyId" value={x.id} /></ActionForm>}</td></tr>
               ))}
             </tbody></table></div>
-          ) : <p className="m-0 text-sm text-fg-muted">No invigilators assigned yet.</p>}
+          ) : <p className="m-0 text-sm text-fg-muted">{t("skNoDuties")}</p>}
         </Card>
       ) : null}
-      {plan.length ? <p className="print:hidden"><PrintButton label="Print room plans" /></p> : null}
+      {plan.length ? <p className="print:hidden"><PrintButton label={t("skPrint")} /></p> : null}
       {plan.map((r) => (
         <Card key={r.roomId} className="mb-4 break-inside-avoid">
-          <h2 className="m-0 text-base font-semibold">{r.name} · {d.exam.name} · {r.seats.length} candidates</h2>
+          <h2 className="m-0 text-base font-semibold">{t("skRoomHead", { room: r.name, exam: d.exam.name, n: r.seats.length })}</h2>
           <p className="m-0 text-xs text-fg-muted">{t("stBoardFront", { r: r.rows, c: r.columns })}</p>
           <div className="overflow-x-auto">
             <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(r.columns, 1)}, minmax(3.5rem, 1fr))` }}>

@@ -60,6 +60,13 @@ Detailed invariants per domain. Read only the section for the area you are touch
 
 - **Admissions (lite)**: staff-entered `Application` (child, class applied for, one guardian, note; no documents or photos, and an optional public form (below)). Flow APPLIED → SHORTLISTED → ACCEPTED, with REJECTED/WITHDRAWN (reason ≥5 chars required) and reopen to APPLIED; ENROLLED is reached only by `convertApplication`. `admissions:write` = leadership + ACADEMIC_COORDINATOR (enter, shortlist, withdraw, convert); `admissions:decide` = leadership (accept/reject). A partial unique index stops the same child (normalised name + guardian phone + class + year) being live twice. Status changes are guarded `findOneAndUpdate`s with an `APPLICATION_STATUS_CHANGED` audit. Convert takes a student number (+ optional section of the SAME class), claims a 5-minute `convertLock`, calls `createStudent` (guardian upsert, enrollment), then marks ENROLLED with `studentId` and audits `APPLICATION_CONVERTED`; a failed attempt releases the lock. Service `server/admissions.ts`, page `/admin/admissions`.
 
+## Navigation follows the hierarchy
+- The sidebar, phone nav, account-menu shortcuts and account-menu links are built from `permissionMatrix` only (`lib/admin-nav.ts`, `lib/home.ts`, `lib/account-menu.ts`). Never a role list in a component. A link a role may not use is not rendered; the page still checks the permission itself, because hiding is not security.
+- A need is one permission or a list where any one is enough. "Institution setup" (`SETUP_NEED`) is shown only to roles that can change something there, not to read-only staff.
+- A higher rank never loses a link a lower rank has (test: TEACHER → OWNER). Guardians never enter the staff workspace.
+- The account menu is the only place for sign out in the staff shell. "View as" is presentation only (`roles:preview`), a link to `/admin/preview?role=`, never a login as someone else.
+- `/admin/profile` writes only the caller's own profile (membership from the session); its redirect after save is one of two fixed paths.
+
 ## Question papers
 - Marks are computed in code (`checkPaper`), never typed: a paper is `ok` only when every section is valid and the sections sum to `fullMarks`. Submit and approve both re-check.
 - Status DRAFT → REVIEW → APPROVED. Edits only in DRAFT, guarded by `version`. Return/reopen needs a reason (≥5 chars) and is audited (`PAPER_RETURNED`/`PAPER_REOPENED`). Only APPROVED prints; a draft preview is marked as a draft.

@@ -14,6 +14,9 @@ import { BrandMark } from "@/components/brand-mark";
 import { PwaRegister } from "@/components/pwa-register";
 import { OfflineSync } from "./offline-sync";
 import { NoticeBell } from "./notice-bell";
+import { AccountMenu } from "./account-menu";
+import { accountMenuFor, initialsOf } from "@/lib/account-menu";
+import { getStaffProfile } from "@/server/staff";
 import { NavGroupSection } from "./nav-group";
 import { buildNav } from "@/lib/admin-nav";
 import { quickActions } from "@/lib/home";
@@ -52,6 +55,8 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     memberships.length > 0
       ? (Institution.find({ _id: { $in: memberships.map(({ institutionId }) => institutionId) } }).select("name").lean().exec() as unknown as Promise<Array<{ _id: unknown; name: string }>>)
       : Promise.resolve([]);
+  // The signed-in person's name for the account menu; read alongside the school name so it adds no wait.
+  const profilePending = activeMembership ? getStaffProfile(activeMembership.institutionId, activeMembership._id).catch(() => null) : Promise.resolve(null);
   // Tour: only for staff with a school. Stops come from the same area list the menu uses, so they match what this role can open.
   let tour: { stops: Array<{ id: string; title: string; body: string }>; state: Awaited<ReturnType<typeof getTourState>>; nextAction: { label: string; href: string } } | null = null;
   if (activeMembership && role) {
@@ -65,7 +70,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     const first = quickActions(allowed, 1, t)[0];
     tour = { stops, state, nextAction: setup?.next ? { label: t(`setup_${setup.next.key}_title`), href: setup.next.href } : first ? { label: first.label, href: first.href } : { label: t("goHome"), href: "/admin/dashboard" } };
   }
-  const institutions = await institutionsPending;
+  const [institutions, staffProfile] = await Promise.all([institutionsPending, profilePending]);
   const institutionName = institutions.find(
     (candidate) =>
       String(candidate._id) === String(activeMembership?.institutionId),
@@ -75,6 +80,10 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   const roleLabel = activeMembership ? t(`role_${activeMembership.role}`) : "";
   const themeName = (v: string) => t(v === "dark" ? "themeDark" : v === "light" ? "themeLight" : "themeSystem");
   const linkClass = "text-sm font-semibold text-brand";
+  const menu = activeMembership && role
+    ? accountMenuFor((permission) => can(role, permission), previewRoles, t, (r) => t(`role_${r}`))
+    : null;
+  const displayName = staffProfile?.fullName?.trim() || roleLabel;
 
   return (
     <div className="flex min-h-dvh">
@@ -127,15 +136,6 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           ) : null}
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
           {groups.some((g) => g.id === "institution") ? <Link href="/admin/settings" className={`${linkClass} md:hidden`}>{messages.areaInstitution}</Link> : null}
-          {previewRoles.length ? (
-            <form action="/admin/preview" method="get" className="flex items-center gap-1.5">
-              <label className="sr-only" htmlFor="view-as">{t("viewAs")}</label>
-              <Select id="view-as" name="role" defaultValue={previewRoles[0]} className="min-h-9 w-auto max-w-40 py-1 text-sm">
-                {previewRoles.map((r) => <option key={r} value={r}>{t(`role_${r}`)}</option>)}
-              </Select>
-              <Button type="submit" variant="secondary" size="sm">{t("viewAs")}</Button>
-            </form>
-          ) : null}
           {tour ? <TourHelp className={linkClass} label={messages.tourHelp} /> : null}
           {activeMembership && role && can(role, "tasks:work") ? <Suspense fallback={null}><NoticeBell actor={{ institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as never} /></Suspense> : null}
           <LanguageSwitch current={locale} label={messages.language} />
@@ -146,7 +146,13 @@ export async function AdminShell({ children }: { children: ReactNode }) {
               {theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}
             </Button>
           </form>
-          <span className="font-semibold text-fg">{roleLabel || messages.setupRequired}</span>
+          {menu ? (
+            <AccountMenu
+              name={displayName} initials={initialsOf(displayName)} roleLabel={roleLabel} school={institutionName ?? ""}
+              shortcuts={menu.shortcuts} links={menu.links} viewAs={menu.viewAs}
+              labels={{ menu: t("acctMenu"), shortcuts: t("acctShortcuts"), viewAs: t("acctViewAs"), signOut: t("acctSignOut"), signingOut: t("acctSigningOut") }}
+            />
+          ) : <span className="font-semibold text-fg">{messages.setupRequired}</span>}
         </header>
         <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{activeMembership && role && can(role, "attendance:submit") ? <OfflineSync actorKey={String(activeMembership._id)} /> : null}{children}</main>
       </div>

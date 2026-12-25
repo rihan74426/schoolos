@@ -69,6 +69,7 @@ Offline attendance: queue logic `packages/core/src/attendance/offline-queue.js`,
 | Fees | `fees`, `export` | FeePlan, Invoice, Payment, Counter | `fees.ts`, `invoices.ts` | `/admin/finance/fees/**` |
 | Messaging | `messaging`, `notices` | MessagingChannel, NotificationJob, Notice | `messaging.ts`, `messaging/`, `notifications.ts`, `notices.ts`, `fee-reminders.ts`, `cron-auth.ts` | `/admin/communications/**`, `/api/cron/*` (incl. `latency`: region/DB round-trip probe, see PERFORMANCE.md) |
 | Question papers | `papers` | Paper | `papers.ts`, `pdf/paper.ts`, `lib/paper-text.ts`, `components/admin/paper-editor.tsx` | `/admin/papers`, `/admin/papers/[paperId]` (+ `pdf`) |
+| Account menu and profile | `staff` | Staff | `staff.ts`, `lib/account-menu.ts`, `components/admin/account-menu.tsx` | header menu, `/admin/profile` |
 | Paper templates | `papers` | PaperTemplate | `papers.ts` | `/admin/papers` |
 | Exam patterns (built in) | `papers` | none (code) | `packages/core/src/papers/patterns.js`, `papers.ts` `createPaper` | `/admin/papers` (pattern choice) |
 | Question bank | `papers` | Question | `question-bank.ts` | `/admin/papers/bank` |

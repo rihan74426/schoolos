@@ -9,6 +9,12 @@ const ACTIONS = [
   { key: "actMarks", href: "/admin/exams", permission: "exams:enter" },
   { key: "actFees", href: "/admin/finance/fees", permission: "fees:write" },
   { key: "actAdmissions", href: "/admin/admissions", permission: "admissions:write" },
+  // Added after the first six so the dashboard (which shows the first few) keeps its order.
+  { key: "actPaper", href: "/admin/papers", permission: "papers:write" },
+  { key: "actApprovals", href: "/admin/exams/approvals", permission: "exams:approve" },
+  { key: "actHifz", href: "/admin/hifz", permission: "hifz:write" },
+  { key: "actTasks", href: "/admin/tasks", permission: "tasks:work" },
+  { key: "actInvite", href: "/admin/settings/team", permission: "staff:invite" },
 ];
 
 export function quickActions(allowed: (permission: string) => boolean, max = 4, t: T = tEn) {

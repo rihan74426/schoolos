@@ -1,8 +1,15 @@
 /** One list of destinations, grouped into work areas. Desktop and phone render the same groups. */
 export type AreaId = "home" | "people" | "academic" | "finance" | "communication" | "institution";
-export type NavEntry = { href: string; label: string; permission: string | null };
+/** One permission, or a list where any one is enough. null = everyone who can open the workspace. */
+export type Need = string | string[] | null;
+export type NavEntry = { href: string; label: string; permission: Need };
 
-export const AREAS: Array<{ id: AreaId; labelKey: string; items: Array<{ href: string; labelKey: string; permission: string | null }> }> = [
+/** Who sees "Institution setup": only roles that can change something there (structure, team, assignments, rules), not read-only staff. */
+export const SETUP_NEED: Need = ["structure:write", "staff:invite", "teaching:assign", "policy:write", "settings:write"];
+
+export const mayUse = (need: Need, allowed: (permission: string) => boolean) => need === null || (Array.isArray(need) ? need.some(allowed) : allowed(need));
+
+export const AREAS: Array<{ id: AreaId; labelKey: string; items: Array<{ href: string; labelKey: string; permission: Need }> }> = [
   { id: "home", labelKey: "areaHome", items: [
     { href: "/admin/dashboard", labelKey: "overview", permission: null },
     { href: "/admin/tasks", labelKey: "tasks", permission: "tasks:work" },
@@ -25,7 +32,7 @@ export const AREAS: Array<{ id: AreaId; labelKey: string; items: Array<{ href: s
   ] },
   { id: "finance", labelKey: "areaFinance", items: [{ href: "/admin/finance/fees", labelKey: "fees", permission: "fees:read" }] },
   { id: "communication", labelKey: "areaCommunication", items: [{ href: "/admin/communications", labelKey: "notices", permission: "notices:send" }] },
-  { id: "institution", labelKey: "areaInstitution", items: [{ href: "/admin/settings", labelKey: "institutionSetup", permission: "structure:read" },
+  { id: "institution", labelKey: "areaInstitution", items: [{ href: "/admin/settings", labelKey: "institutionSetup", permission: SETUP_NEED },
     { href: "/admin/rooms", labelKey: "rooms", permission: "rooms:read" },
     { href: "/admin/promotion", labelKey: "promotion", permission: "promotion:manage" }] },
 ];
@@ -35,6 +42,6 @@ export type NavGroup = { id: AreaId; label: string; items: Array<{ href: string;
 /** Only the areas and items the role may use. An area with nothing allowed disappears, so a small role never sees a broken menu. */
 export function buildNav(allowed: (permission: string) => boolean, text: (key: string) => string): NavGroup[] {
   return AREAS
-    .map((a) => ({ id: a.id, label: text(a.labelKey), items: a.items.filter((i) => !i.permission || allowed(i.permission)).map((i) => ({ href: i.href, label: text(i.labelKey) })) }))
+    .map((a) => ({ id: a.id, label: text(a.labelKey), items: a.items.filter((i) => mayUse(i.permission, allowed)).map((i) => ({ href: i.href, label: text(i.labelKey) })) }))
     .filter((g) => g.items.length > 0);
 }

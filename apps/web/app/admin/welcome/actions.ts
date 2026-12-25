@@ -24,5 +24,6 @@ export async function saveProfileAction(_: ProfileState, fd: FormData): Promise<
     return { ok: false, message: authFailure(error).error };
   }
   revalidatePath("/admin", "layout");
-  redirect("/admin/dashboard");
+  // Only two known destinations, so a form value can never send someone elsewhere.
+  redirect(String(fd.get("back") ?? "") === "profile" ? "/admin/profile?saved=1" : "/admin/dashboard");
 }

@@ -24,7 +24,7 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
   const actor = await resolveActiveMembership();
   const t = makeT(await getMessages());
   if (!can(actor.role, "student:read")) {
-    return <Card><p className="m-0 text-sm text-fg-muted">Your role cannot view students.</p></Card>;
+    return <Card><p className="m-0 text-sm text-fg-muted">{t("stuNoAccess")}</p></Card>;
   }
   await connectDb();
   const canWrite = can(actor.role, "student:write");
@@ -39,62 +39,62 @@ export default async function StudentsPage(props: { searchParams: Promise<{ q?: 
 
   return (
     <>
-      <PageHeading title="Students" description="Student directory, enrollment, and profile management." />
+      <PageHeading title={t("students")} description={t("stuSub")} />
       <Card className="mb-4 grid gap-4">
-        <div className="flex items-center justify-between gap-2"><CardTitle>Directory</CardTitle><Badge>{list.total} students</Badge></div>
+        <div className="flex items-center justify-between gap-2"><CardTitle>{t("stuDirectory")}</CardTitle><Badge>{t("stuCount", { n: list.total })}</Badge></div>
         <form method="get" className="grid gap-3 md:grid-cols-[1fr_1fr_160px_auto] md:items-end">
-          <label className="grid gap-1 text-sm font-medium text-fg">Search name or ID<Input name="q" defaultValue={q} maxLength={60} placeholder="Name or student ID" /></label>
-          <label className="grid gap-1 text-sm font-medium text-fg">Class / section
+          <label className="grid gap-1 text-sm font-medium text-fg">{t("stuSearchLabel")}<Input name="q" defaultValue={q} maxLength={60} placeholder={t("stuSearchPh")} /></label>
+          <label className="grid gap-1 text-sm font-medium text-fg">{t("stuSection")}
             <Select name="section" defaultValue={searchParams.section ?? ""}>
-              <option value="">All</option>
+              <option value="">{t("stuAll")}</option>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
           </label>
-          <label className="grid gap-1 text-sm font-medium text-fg">Status
+          <label className="grid gap-1 text-sm font-medium text-fg">{t("stuStatus")}
             <Select name="status" defaultValue={searchParams.status ?? "ACTIVE"}>
-              <option value="ACTIVE">Active</option><option value="WITHDRAWN">Withdrawn</option><option value="all">All</option>
+              <option value="ACTIVE">{t("gStatus_ACTIVE")}</option><option value="WITHDRAWN">{t("gStatus_WITHDRAWN")}</option><option value="all">{t("stuAll")}</option>
             </Select>
           </label>
-          <Button type="submit">Search</Button>
+          <Button type="submit">{t("stuSearch")}</Button>
         </form>
         {list.rows.length ? (
           <div className="overflow-x-auto"><table className="table-cards">
-            <thead><tr><th>Student</th><th>ID</th><th>Class / section</th><th>Status</th></tr></thead>
+            <thead><tr><th>{t("stuStudent")}</th><th>{t("stuId")}</th><th>{t("stuSection")}</th><th>{t("stuStatus")}</th></tr></thead>
             <tbody>
               {list.rows.map((s) => (
                 <tr key={String(s._id)}>
-                  <td data-label="Student"><Link className="font-semibold text-brand" href={`/admin/students/${String(s._id)}`}>{`${s.firstName} ${s.lastName ?? ""}`.trim()}</Link></td>
-                  <td data-label="ID">{s.studentNumber}</td>
-                  <td data-label="Class / section">{s.sectionId ? sectionLabel.get(String(s.sectionId)) ?? "—" : <Badge tone="warn">Not enrolled</Badge>}</td>
-                  <td data-label="Status"><Badge tone={s.status === "ACTIVE" ? "ok" : "muted"}>{s.status.toLowerCase()}</Badge></td>
+                  <td data-label={t("stuStudent")}><Link className="font-semibold text-brand" href={`/admin/students/${String(s._id)}`}>{`${s.firstName} ${s.lastName ?? ""}`.trim()}</Link></td>
+                  <td data-label={t("stuId")}>{s.studentNumber}</td>
+                  <td data-label={t("stuSection")}>{s.sectionId ? sectionLabel.get(String(s.sectionId)) ?? "—" : <Badge tone="warn">{t("stuNotEnrolled")}</Badge>}</td>
+                  <td data-label={t("stuStatus")}><Badge tone={s.status === "ACTIVE" ? "ok" : "muted"}>{t(`gStatus_${s.status}`)}</Badge></td>
                 </tr>
               ))}
             </tbody>
           </table></div>
         ) : (
-          <EmptyState title={q || searchParams.section ? "No students match" : "No students yet"}>
-            {q || searchParams.section ? "Try a different name, ID or section." : "Add one below or import a CSV."}
+          <EmptyState title={q || searchParams.section ? t("stuNoMatch") : t("stuNone")}>
+            {q || searchParams.section ? t("stuNoMatchHint") : t("stuNoneHint")}
           </EmptyState>
         )}
         <Pager page={list.page} pages={pages} href={link} />
-        {can(actor.role, "student:export") ? <a className="text-sm font-semibold text-brand" href={`/admin/students/export?${new URLSearchParams({ ...(searchParams.section ? { section: searchParams.section } : {}), status: searchParams.status ?? "ACTIVE" })}`} download>Download class list (CSV, ignores the search box)</a> : null}
+        {can(actor.role, "student:export") ? <a className="text-sm font-semibold text-brand" href={`/admin/students/export?${new URLSearchParams({ ...(searchParams.section ? { section: searchParams.section } : {}), status: searchParams.status ?? "ACTIVE" })}`} download>{t("stuExportCsv")}</a> : null}
       </Card>
 
       {canWrite ? (
         <Card className="mb-4">
-          <div className="flex items-center justify-between"><h2 className="m-0 text-base font-semibold">Add a student</h2><Link className="text-sm font-semibold text-brand" href="/admin/students/import">Import CSV →</Link></div>
-          <ActionForm action={createStudentAction} submitLabel="Add student">
-            <label>Student ID<Input name="studentNumber" required maxLength={30} /></label>
-            <label>Class / section<Select name="sectionId" defaultValue=""><option value="">Enroll later</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
-            <label>First name<Input name="firstName" required maxLength={60} /></label>
-            <label>Family name (optional)<Input name="lastName" maxLength={60} /></label>
-            <label>Date of birth<Input type="date" name="dateOfBirth" /></label>
+          <div className="flex items-center justify-between"><h2 className="m-0 text-base font-semibold">{t("stuAdd")}</h2><Link className="text-sm font-semibold text-brand" href="/admin/students/import">{t("stuImport")}</Link></div>
+          <ActionForm action={createStudentAction} submitLabel={t("stuAddBtn")}>
+            <label>{t("stuNumber")}<Input name="studentNumber" required maxLength={30} /></label>
+            <label>{t("stuSection")}<Select name="sectionId" defaultValue=""><option value="">{t("stuEnrollLater")}</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
+            <label>{t("stuFirstName")}<Input name="firstName" required maxLength={60} /></label>
+            <label>{t("stuFamilyName")}<Input name="lastName" maxLength={60} /></label>
+            <label>{t("stuDob")}<Input type="date" name="dateOfBirth" /></label>
             <label>{t("genderOptional")}<Select name="gender" defaultValue=""><option value="">—</option><option value="MALE">{t("genderMale")}</option><option value="FEMALE">{t("genderFemale")}</option></Select></label>
-            <label>Guardian name (optional)<Input name="guardianName" maxLength={100} /></label>
-            <label>Guardian mobile<Input name="guardianPhone" inputMode="tel" placeholder="01XXXXXXXXX" /></label>
-            <label>Relationship<Input name="guardianRelationship" maxLength={30} placeholder="Father" /></label>
+            <label>{t("stuGuardianName")}<Input name="guardianName" maxLength={100} /></label>
+            <label>{t("stuGuardianPhone")}<Input name="guardianPhone" inputMode="tel" placeholder="01XXXXXXXXX" /></label>
+            <label>{t("stuRelationship")}<Input name="guardianRelationship" maxLength={30} placeholder={t("stuRelPh")} /></label>
           </ActionForm>
-          {sections.length === 0 ? <Notice tone="hint">No current-year sections yet. Create them in Settings to enroll students.</Notice> : null}
+          {sections.length === 0 ? <Notice tone="hint">{t("stuNoSections")}</Notice> : null}
         </Card>
       ) : null}
     </>

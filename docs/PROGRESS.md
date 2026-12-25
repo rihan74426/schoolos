@@ -145,6 +145,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-25 i18n/english-sweep: students list and student profile moved to EN/BN/AR translations. New `tests/english-literals.test.ts` fails on hard-coded English in JSX text and text props; files not yet migrated are in its `NOT_MIGRATED` list (130 at start). Remove a file from the list when it is done. Bangla/Arabic wording needs a native review.
 - 2026-12-24 perf/dashboard-overlap: dashboard page starts setup-progress and KPI reads before the staff-profile check, so the check no longer adds a wave. Stacked on perf/fewer-waves.
 - 2026-12-24 perf/fewer-waves: fee summary runs the aggregate and the late-fee pass together; seating plan reads seats and candidates together; wave budgets tightened (fee 4, seating 6). Verify the new counts in CI `PERF` lines.
 - Perf root cause found with the latency probe: functions ran in Virginia (iad1), Atlas is in Mumbai, 200 ms per database round trip, 1.8 s cold connect. `vercel.json` (repo root and `apps/web`) now pins `regions: ["bom1"]`. Re-run `/api/cron/latency` after deploy; target median under 15 ms. Needs your check that Vercel's Root Directory reads one of the two files.

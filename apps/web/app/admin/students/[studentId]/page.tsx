@@ -24,12 +24,12 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
   const actor = await resolveActiveMembership();
   const t = makeT(await getMessages());
   if (!can(actor.role, "student:read")) {
-    return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view students.</p></Card>;
+    return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">{t("stuNoAccess")}</p></Card>;
   }
   await connectDb();
   const [profile, sections] = await Promise.all([getStudentProfile(actor, params.studentId), listCurrentSections(actor)]);
   if (!profile) {
-    return <Card className="mb-4"><h2 className="m-0 text-base font-semibold">Student not found</h2><Link className="text-sm font-semibold text-brand" href="/admin/students">← Back to students</Link></Card>;
+    return <Card className="mb-4"><h2 className="m-0 text-base font-semibold">{t("stpNotFound")}</h2><Link className="text-sm font-semibold text-brand" href="/admin/students">{t("stpBack")}</Link></Card>;
   }
   const { student, guardians, enrollments } = profile;
   const canWrite = can(actor.role, "student:write");
@@ -38,20 +38,20 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
 
   return (
     <>
-      <PageHeading title={`${student.firstName} ${student.lastName}`.trim()} description={`Student ID ${student.studentNumber} · ${student.status.toLowerCase()}`} />
+      <PageHeading title={`${student.firstName} ${student.lastName}`.trim()} description={t("stpSub", { id: student.studentNumber, status: t(`gStatus_${student.status}`) })} />
       <p className="flex flex-wrap gap-x-4 gap-y-1">
         {can(actor.role, "fees:read") ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${String(student._id)}`}>{t("linkFees")}</Link> : null}
         {can(actor.role, "hifz:read") ? <Link className="font-semibold text-brand" href={`/admin/hifz/${String(student._id)}`}>{t("linkHifz")}</Link> : null}
       </p>
       <Card className="mb-4">
-        <h2 className="m-0 text-base font-semibold">Details</h2>
-        <p className="text-xs">Date of birth: {student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : "—"}</p>
-        <p className="text-xs">Current section: {student.sectionId ? sectionLabel.get(String(student.sectionId)) ?? "Previous year" : "Not enrolled"}</p>
+        <h2 className="m-0 text-base font-semibold">{t("stpDetails")}</h2>
+        <p className="text-xs">{t("stpDob", { v: student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : "—" })}</p>
+        <p className="text-xs">{t("stpSection", { v: student.sectionId ? sectionLabel.get(String(student.sectionId)) ?? t("stpPrevYear") : t("stuNotEnrolled") })}</p>
         {canWrite && student.status === "ACTIVE" && sections.length ? (
-          <ActionForm action={enrollStudentAction} submitLabel="Save section">
+          <ActionForm action={enrollStudentAction} submitLabel={t("stpSaveSection")}>
             <input type="hidden" name="studentId" value={String(student._id)} />
-            <label>Enroll / transfer to<Select name="sectionId" required defaultValue={student.sectionId ? String(student.sectionId) : ""}>
-              <option value="" disabled>Choose…</option>
+            <label>{t("stpEnrollTo")}<Select name="sectionId" required defaultValue={student.sectionId ? String(student.sectionId) : ""}>
+              <option value="" disabled>{t("stpChoose")}</option>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select></label>
           </ActionForm>
@@ -60,58 +60,58 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
 
       {canWrite ? (
         <Card className="mb-4">
-          <h2 className="m-0 text-base font-semibold">Edit student</h2>
-          <ActionForm action={updateStudentAction} submitLabel="Save changes">
+          <h2 className="m-0 text-base font-semibold">{t("stpEdit")}</h2>
+          <ActionForm action={updateStudentAction} submitLabel={t("stpSaveChanges")}>
             <input type="hidden" name="studentId" value={String(student._id)} />
-            <label>First name<Input name="firstName" required maxLength={60} defaultValue={student.firstName} /></label>
-            <label>Family name (optional)<Input name="lastName" maxLength={60} defaultValue={student.lastName} /></label>
-            <label>Date of birth<Input type="date" name="dateOfBirth" defaultValue={student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : ""} /></label>
+            <label>{t("stuFirstName")}<Input name="firstName" required maxLength={60} defaultValue={student.firstName} /></label>
+            <label>{t("stuFamilyName")}<Input name="lastName" maxLength={60} defaultValue={student.lastName} /></label>
+            <label>{t("stuDob")}<Input type="date" name="dateOfBirth" defaultValue={student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : ""} /></label>
             <label>{t("genderOptional")}<Select name="gender" defaultValue={student.gender ?? ""}><option value="">—</option><option value="MALE">{t("genderMale")}</option><option value="FEMALE">{t("genderFemale")}</option></Select></label>
           </ActionForm>
-          <ActionForm action={setStudentStatusAction} submitLabel={student.status === "ACTIVE" ? "Withdraw student" : "Reactivate student"} className={inlineForm}>
+          <ActionForm action={setStudentStatusAction} submitLabel={student.status === "ACTIVE" ? t("stpWithdraw") : t("stpReactivate")} className={inlineForm}>
             <input type="hidden" name="studentId" value={String(student._id)} />
             <input type="hidden" name="status" value={student.status === "ACTIVE" ? "WITHDRAWN" : "ACTIVE"} />
           </ActionForm>
-          {student.status === "ACTIVE" ? <Notice tone="hint">Withdrawing removes the student from class rosters. Records and history are kept.</Notice> : <Notice tone="hint">Reactivating does not restore a class. Enroll the student again afterwards.</Notice>}
+          {student.status === "ACTIVE" ? <Notice tone="hint">{t("stpWithdrawHint")}</Notice> : <Notice tone="hint">{t("stpReactivateHint")}</Notice>}
         </Card>
       ) : null}
 
       <Card className="mb-4">
-        <h2 className="m-0 text-base font-semibold">Guardians</h2>
+        <h2 className="m-0 text-base font-semibold">{t("stpGuardians")}</h2>
         {guardians.length ? (
-          <div className="overflow-x-auto"><table><thead><tr><th>Name</th><th>Relationship</th><th>Mobile</th><th>SMS alerts</th>{canInviteGuardian ? <th>Portal</th> : null}</tr></thead><tbody>
+          <div className="overflow-x-auto"><table><thead><tr><th>{t("stpName")}</th><th>{t("stuRelationship")}</th><th>{t("stpMobile")}</th><th>{t("stpSmsAlerts")}</th>{canInviteGuardian ? <th>{t("stpPortal")}</th> : null}</tr></thead><tbody>
             {guardians.map((g) => {
               const link = g.studentLinks.find((l) => String(l.studentId) === String(student._id));
-              return <tr key={String(g._id)}><td>{g.fullName}{link?.isPrimary ? <Badge> primary</Badge> : null}</td><td>{link?.relationship}</td><td>{g.phone ?? "—"}</td><td>{g.consent?.sms ? <Badge>on</Badge> : <span className="m-0 text-sm text-fg-muted">off</span>}{canWrite && g.phone ? (
-                <ActionForm action={setGuardianConsentAction} submitLabel={g.consent?.sms ? "Turn off" : "Guardian agreed: turn on"} className={inlineForm}>
+              return <tr key={String(g._id)}><td>{g.fullName}{link?.isPrimary ? <Badge> {t("stpPrimary")}</Badge> : null}</td><td>{link?.relationship}</td><td>{g.phone ?? "—"}</td><td>{g.consent?.sms ? <Badge>{t("stpOn")}</Badge> : <span className="m-0 text-sm text-fg-muted">{t("stpOff")}</span>}{canWrite && g.phone ? (
+                <ActionForm action={setGuardianConsentAction} submitLabel={g.consent?.sms ? t("stpTurnOff") : t("stpTurnOn")} className={inlineForm}>
                   <input type="hidden" name="studentId" value={String(student._id)} /><input type="hidden" name="guardianId" value={String(g._id)} /><input type="hidden" name="sms" value={g.consent?.sms ? "false" : "true"} />
                   {g.consent?.sms ? null : (
-                    <Select name="source" required defaultValue="" aria-label="How the guardian agreed">
-                      <option value="" disabled>How did they agree?</option>
-                      <option value="VERBAL">Verbally</option><option value="WRITTEN_FORM">Signed form</option><option value="SMS_REPLY">SMS reply</option><option value="OTHER">Other</option>
+                    <Select name="source" required defaultValue="" aria-label={t("stpHowAgreedLabel")}>
+                      <option value="" disabled>{t("stpHowAgreed")}</option>
+                      <option value="VERBAL">{t("stpVerbal")}</option><option value="WRITTEN_FORM">{t("stpWritten")}</option><option value="SMS_REPLY">{t("stpSmsReply")}</option><option value="OTHER">{t("stpOther")}</option>
                     </Select>
                   )}
                 </ActionForm>) : null}</td>
-                {canInviteGuardian ? <td>{g.loginActive ? <Badge>has login</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel="Portal link" />}</td> : null}</tr>;
+                {canInviteGuardian ? <td>{g.loginActive ? <Badge>{t("stpHasLogin")}</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel={t("stpPortalLink")} />}</td> : null}</tr>;
             })}
           </tbody></table></div>
-        ) : <EmptyState title="No guardian linked yet." />}
+        ) : <EmptyState title={t("stpNoGuardian")} />}
         {canWrite ? (
-          <ActionForm action={addGuardianAction} submitLabel="Link guardian">
+          <ActionForm action={addGuardianAction} submitLabel={t("stpLinkGuardian")}>
             <input type="hidden" name="studentId" value={String(student._id)} />
-            <label>Guardian name<Input name="guardianName" required maxLength={100} /></label>
-            <label>Mobile<Input name="guardianPhone" required inputMode="tel" placeholder="01XXXXXXXXX" /></label>
-            <label>Relationship<Input name="guardianRelationship" maxLength={30} placeholder="Mother" /></label>
+            <label>{t("stpGuardianName")}<Input name="guardianName" required maxLength={100} /></label>
+            <label>{t("stpMobile")}<Input name="guardianPhone" required inputMode="tel" placeholder="01XXXXXXXXX" /></label>
+            <label>{t("stuRelationship")}<Input name="guardianRelationship" maxLength={30} placeholder={t("stpMother")} /></label>
           </ActionForm>
         ) : null}
       </Card>
 
       <Card className="mb-4">
-        <h2 className="m-0 text-base font-semibold">Enrollment history</h2>
+        <h2 className="m-0 text-base font-semibold">{t("stpHistory")}</h2>
         {enrollments.length ? (
-          <ul className={plainList}>{enrollments.map((e) => <li key={String(e._id)}>{e.startsOn} — {sectionLabel.get(String(e.sectionId)) ?? "Earlier section"} ({e.status.toLowerCase()})</li>)}</ul>
-        ) : <p className="m-0 text-xs text-fg-muted">No enrollments yet.</p>}
-        <Link className="text-sm font-semibold text-brand" href="/admin/students">← Back to students</Link>
+          <ul className={plainList}>{enrollments.map((e) => <li key={String(e._id)}>{e.startsOn} — {sectionLabel.get(String(e.sectionId)) ?? t("stpEarlier")} ({t(`enr_${e.status}`)})</li>)}</ul>
+        ) : <p className="m-0 text-xs text-fg-muted">{t("stpNoEnroll")}</p>}
+        <Link className="text-sm font-semibold text-brand" href="/admin/students">{t("stpBack")}</Link>
       </Card>
     </>
   );

@@ -117,8 +117,8 @@ export function suggestPattern(className, subjectName) {
   const n = Number((cls.match(/\d+/) ?? [''])[0]);
   const grade = Number.isFinite(n) && n > 0 ? n : null;
   if (/[\u0600-\u06ff]/.test(sub)) return 'arfull';
-  if (/আরবি|arabic|কুরআন|quran|তাজবীদ/i.test(sub)) return grade != null && grade >= 3 ? 'arabic' : 'c12';
-  if (/আকাইদ|ফিকহ|হাদিস|হাদীস|কালিমা|মাসায়েল|দোআ|islam/i.test(sub)) return 'islamic';
+  if (/আরবি|arabic|কুরআন|quran|qur'an|tajweed|tajwid|তাজবীদ/i.test(sub)) return grade != null && grade >= 3 ? 'arabic' : 'c12';
+  if (/আকাইদ|ফিকহ|হাদিস|হাদীস|কালিমা|মাসায়েল|দোআ|islam|fiqh|aqaid|aqeedah|hadith|hadis|kalima|masail|dua\b/i.test(sub)) return 'islamic';
   if (/ইংরেজি|english/i.test(sub)) return grade != null && grade >= 3 ? 'english' : 'c12';
   if (/গণিত|math/i.test(sub)) return grade != null && grade >= 3 ? 'math' : 'c12';
   if (grade == null) return 'c35';

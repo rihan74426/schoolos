@@ -8,10 +8,6 @@ import { describe, expect, it } from "vitest";
  * delete a file from the list when it is done. New files must not add English literals.
  */
 const NOT_MIGRATED: string[] = [
-  "app/admin/academics/attendance/page.tsx",
-  "app/admin/academics/attendance/page.tsx",
-  "app/admin/academics/grading/page.tsx",
-  "app/admin/academics/grading/page.tsx",
   "app/admin/academics/schedule/page.tsx",
   "app/admin/academics/schedule/page.tsx",
   "app/admin/academics/syllabus/page.tsx",
@@ -28,8 +24,6 @@ const NOT_MIGRATED: string[] = [
   "app/admin/communications/page.tsx",
   "app/admin/departments/page.tsx",
   "app/admin/departments/page.tsx",
-  "app/admin/error.tsx",
-  "app/admin/error.tsx",
   "app/admin/exams/[examId]/admit-list/admit-list-form.tsx",
   "app/admin/exams/[examId]/admit-list/admit-list-form.tsx",
   "app/admin/exams/[examId]/admit-list/page.tsx",
@@ -66,8 +60,6 @@ const NOT_MIGRATED: string[] = [
   "app/admin/hifz/[studentId]/page.tsx",
   "app/admin/hifz/page.tsx",
   "app/admin/hifz/page.tsx",
-  "app/admin/hostel/page.tsx",
-  "app/admin/hostel/page.tsx",
   "app/admin/loading.tsx",
   "app/admin/loading.tsx",
   "app/admin/not-found.tsx",
@@ -128,8 +120,6 @@ const NOT_MIGRATED: string[] = [
   "components/admin/pager.tsx",
   "components/admin/paper-editor.tsx",
   "components/admin/paper-editor.tsx",
-  "components/admin/roster-client.tsx",
-  "components/admin/roster-client.tsx",
   "components/admin/session-buttons.tsx",
   "components/admin/session-buttons.tsx",
   "components/admin/uncertain-buttons.tsx",

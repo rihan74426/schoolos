@@ -145,6 +145,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-25 i18n/sweep-2: attendance page and register, admin error page, grading and hostel placeholders translated. Client components get their text as a `labels` prop (`lib/client-t.ts`: `pick` on the server, `makeClientT` in the browser). Admin error boundary reads `<html lang>`. Stacked on i18n/english-sweep.
 - 2026-12-25 i18n/english-sweep: students list and student profile moved to EN/BN/AR translations. New `tests/english-literals.test.ts` fails on hard-coded English in JSX text and text props; files not yet migrated are in its `NOT_MIGRATED` list (130 at start). Remove a file from the list when it is done. Bangla/Arabic wording needs a native review.
 - 2026-12-24 perf/dashboard-overlap: dashboard page starts setup-progress and KPI reads before the staff-profile check, so the check no longer adds a wave. Stacked on perf/fewer-waves.
 - 2026-12-24 perf/fewer-waves: fee summary runs the aggregate and the late-fee pass together; seating plan reads seats and candidates together; wave budgets tightened (fee 4, seating 6). Verify the new counts in CI `PERF` lines.

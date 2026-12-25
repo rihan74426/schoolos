@@ -1,5 +1,8 @@
 import { ComingSoon } from "@/components/admin/coming-soon";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
-export default function Page() {
-  return <ComingSoon title="Grading" description="Grading schemes and result review." summary="Grading schemes are set in Settings. Published results are under Exams." />;
+export default async function Page() {
+  const t = makeT(await getMessages());
+  return <ComingSoon title={t("csTitle")} description={t("csDesc")} summary={t("csSummary")} />;
 }

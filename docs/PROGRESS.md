@@ -145,6 +145,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-25 i18n/sweep-4: exam detail page translated; removed its duplicated navigation line (seating and admit-list links now share one line). The stored reason when removing a pass decision stays English on purpose (audit data, not display text). Stacked on i18n/sweep-3.
 - 2026-12-25 i18n/sweep-3: exams list, approvals and results translated; `StatusBadge` is now an async server component that shows a translated status (`st_<STATUS>` keys).
 - 2026-12-25 i18n/sweep-2: attendance page and register, admin error page, grading and hostel placeholders translated. Client components get their text as a `labels` prop (`lib/client-t.ts`: `pick` on the server, `makeClientT` in the browser). Admin error boundary reads `<html lang>`. Stacked on i18n/english-sweep.
 - 2026-12-25 i18n/english-sweep: students list and student profile moved to EN/BN/AR translations. New `tests/english-literals.test.ts` fails on hard-coded English in JSX text and text props; files not yet migrated are in its `NOT_MIGRATED` list (130 at start). Remove a file from the list when it is done. Bangla/Arabic wording needs a native review.

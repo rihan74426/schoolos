@@ -28,8 +28,6 @@ const NOT_MIGRATED: string[] = [
   "app/admin/exams/[examId]/admit-list/admit-list-form.tsx",
   "app/admin/exams/[examId]/admit-list/page.tsx",
   "app/admin/exams/[examId]/admit-list/page.tsx",
-  "app/admin/exams/[examId]/page.tsx",
-  "app/admin/exams/[examId]/page.tsx",
   "app/admin/exams/[examId]/report/[studentId]/page.tsx",
   "app/admin/exams/[examId]/report/[studentId]/page.tsx",
   "app/admin/exams/[examId]/seating/page.tsx",

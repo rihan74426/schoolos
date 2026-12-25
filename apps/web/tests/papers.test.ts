@@ -151,3 +151,39 @@ describe("paper templates", () => {
     expect(await createPaper(teacher, input({ templateId: t.id }))).toMatchObject({ ok: false });
   });
 });
+
+describe("papers from a built-in pattern", () => {
+  it("fills sections, marks and language from the pattern; questions stay empty", async () => {
+    const r = await createPaper(admin, input({ patternId: "c68", durationMinutes: 90, fullMarks: 7, lang: "en" }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const got = await getPaper(admin, r.id);
+    const c = got!.paper.content;
+    expect(c.lang).toBe("bn");
+    expect(c.fullMarks).toBe(100);
+    expect(c.durationMinutes).toBe(90);
+    expect(c.header).toMatchObject({ className: "Five", subjectName: "Fiqh" });
+    expect(c.sections).toHaveLength(2);
+    expect(got!.check.total).toBe(100);
+    expect(got!.check.ok).toBe(false); // empty questions keep submit blocked
+    expect((await submitPaper(admin, r.id)).ok).toBe(false);
+  });
+  it("auto picks by class and subject names; an unknown pattern is refused", async () => {
+    const r = await createPaper(admin, input({ patternId: "auto" }));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect((await getPaper(admin, r.id))!.paper.content.sections).toHaveLength(6); // islamic: Fiqh
+    expect(await createPaper(admin, input({ patternId: "nope" }))).toMatchObject({ ok: false });
+  });
+  it("a pattern does not widen who may write", async () => {
+    expect(await createPaper(stranger, input({ patternId: "c35" }))).toMatchObject({ ok: false });
+    expect(await createPaper(teacher, input({ patternId: "c35", subjectId: String(otherSubject) }))).toMatchObject({ ok: false });
+    expect(await createPaper(foreign, input({ patternId: "c35" }))).toMatchObject({ ok: false });
+  });
+  it("the pattern paper can be saved back unchanged", async () => {
+    const r = await createPaper(teacher, input({ patternId: "c35" }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const got = await getPaper(teacher, r.id);
+    expect(await savePaper(teacher, r.id, got!.paper.version, got!.paper.content)).toMatchObject({ ok: true });
+  });
+});

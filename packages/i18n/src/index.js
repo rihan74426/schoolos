@@ -700,6 +700,17 @@ const en = {
   exdPublishHint: "Every sheet is approved. Publishing freezes the marks, grading scheme and results. Later changes need a reason and an approved correction.",
   exdCorrWaiting: "{n} correction(s) waiting.",
   exdReview: "Review",
+  ppPattern: "Exam pattern (fills in sections, counts and marks; you write the questions)",
+  ppPatternNone: "None: start empty",
+  ppPatternAuto: "Suggest from class and subject",
+  patName_c12: "Class 1–2 (fill-ins, short answers, rhyme, handwriting)",
+  patName_c35: "Class 3–5 (MCQ, fill-ins, short and long answers)",
+  patName_c68: "Class 6–8 (MCQ + creative)",
+  patName_math: "Mathematics, class 3–8",
+  patName_arabic: "Arabic / Quran (Bangla paper)",
+  patName_islamic: "Aqaid / Fiqh / Hadith (with oral marks)",
+  patName_arfull: "Arabic paper (all in Arabic)",
+  patName_english: "English, class 3–8",
 };
 
 const bn = {
@@ -1405,6 +1416,17 @@ const bn = {
   exdPublishHint: "সব নম্বরপত্র অনুমোদিত। প্রকাশ করলে নম্বর, গ্রেডিং স্কিম ও ফলাফল স্থির হয়ে যায়। পরে বদলাতে কারণ ও অনুমোদিত সংশোধন লাগবে।",
   exdCorrWaiting: "{n}টি সংশোধন অপেক্ষমাণ।",
   exdReview: "পর্যালোচনা",
+  ppPattern: "পরীক্ষার প্যাটার্ন (অংশ, সংখ্যা ও নম্বর বসে যায়; প্রশ্ন আপনি লিখবেন)",
+  ppPatternNone: "কোনোটি নয়: ফাঁকা থেকে শুরু",
+  ppPatternAuto: "শ্রেণি ও বিষয় দেখে বেছে নিন",
+  patName_c12: "১ম–২য় শ্রেণি",
+  patName_c35: "৩য়–৫ম শ্রেণি (সাধারণ)",
+  patName_c68: "৬ষ্ঠ–৮ম শ্রেণি (MCQ + সৃজনশীল)",
+  patName_math: "গণিত ৩য়–৮ম",
+  patName_arabic: "আরবি / কুরআন",
+  patName_islamic: "আকাইদ / ফিকহ / হাদিস",
+  patName_arfull: "العربية (عربي كامل)",
+  patName_english: "ইংরেজি (৩য়–৮ম)",
 };
 
 const ar = {
@@ -2109,6 +2131,17 @@ const ar = {
   exdPublishHint: "جميع الكشوف معتمدة. النشر يثبّت الدرجات ونظام التقييم والنتائج. التغييرات اللاحقة تحتاج إلى سبب وتصحيح معتمد.",
   exdCorrWaiting: "{n} تصحيح بانتظار القرار.",
   exdReview: "مراجعة",
+  ppPattern: "نمط الامتحان (يملأ الأقسام والأعداد والدرجات؛ وتكتب أنت الأسئلة)",
+  ppPatternNone: "بدون: ابدأ فارغًا",
+  ppPatternAuto: "اقتراح حسب الصف والمادة",
+  patName_c12: "الصف الأول والثاني",
+  patName_c35: "الصفوف 3–5 (عام)",
+  patName_c68: "الصفوف 6–8 (اختيار من متعدد + إبداعي)",
+  patName_math: "الرياضيات 3–8",
+  patName_arabic: "العربية / القرآن (ورقة بنغالية)",
+  patName_islamic: "العقائد / الفقه / الحديث",
+  patName_arfull: "العربية (ورقة عربية كاملة)",
+  patName_english: "الإنجليزية 3–8",
 };
 
 export const locales = { en, bn, ar };

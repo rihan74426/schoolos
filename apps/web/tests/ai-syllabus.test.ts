@@ -20,7 +20,7 @@ beforeAll(async () => {
   await mongoose.connect(mongo.getUri());
   await Promise.all([AiDraft, AiUsage, Syllabus].map((m) => m.syncIndexes()));
   grade = (await GradeLevel.create({ institutionId: school, name: "Class 6" }))._id;
-  [math, art] = (await Subject.create([{ institutionId: school, code: "MTH", name: "Math" }, { institutionId: school, code: "ART", name: "Art" }])).map((s) => s._id);
+  [math, art] = (await Subject.create([{ institutionId: school, code: "MTH", name: "Math" }, { institutionId: school, code: "ART", name: "Art" }])).map((s: { _id: unknown }) => s._id);
   await ClassSubject.create({ institutionId: school, gradeLevelId: grade, subjectId: math, defaultMaxMarks: 100 });
   await AcademicYear.create({ institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true });
 });

@@ -15,7 +15,7 @@
     "typecheck": "node scripts/check-syntax.mjs"
   },
   "dependencies": {
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "vitest": "^2.1.8",

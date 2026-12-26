@@ -16,7 +16,7 @@ export const roomInputSchema = z.object({
   number: text(20).optional().default(''),
   building: text(60).optional().default(''),
   floor: text(20).optional().default(''),
-  capacity: z.coerce.number({ invalid_type_error: 'Enter the maximum number of students' }).int().min(1, 'Capacity must be at least 1').max(1000),
+  capacity: z.coerce.number({ error: 'Enter the maximum number of students' }).int().min(1, 'Capacity must be at least 1').max(1000),
   rows: optionalInt(1, 60),
   columns: optionalInt(1, 60),
   facilities: z.array(z.enum(ROOM_FACILITIES)).max(ROOM_FACILITIES.length).optional().default([]),

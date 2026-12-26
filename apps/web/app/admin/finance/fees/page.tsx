@@ -14,6 +14,8 @@ import { collectionSummary } from "@/server/invoices";
 import { todayInDhaka } from "@/server/dates";
 import { getInstitutionPolicy } from "@/server/policy";
 import { updateFeeRulesAction } from "./actions";
+import { getMessages } from "@/lib/locale";
+import { makeT, type T } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
@@ -22,23 +24,24 @@ type LateFee =
   | { mode: "FLAT"; flatMinor: number; graceDays: number }
   | { mode: "PERCENT_PER_DAY"; percent: number; graceDays: number; capPercent: number };
 
-function describe(lateFee: LateFee, currency: string) {
-  if (lateFee.mode === "NONE") return "No late fee. Overdue invoices are only flagged.";
-  const grace = lateFee.graceDays ? ` after ${lateFee.graceDays} grace day(s)` : "";
-  if (lateFee.mode === "FLAT") return `${formatMinor(lateFee.flatMinor, currency)} once an invoice is overdue${grace}.`;
-  return `${lateFee.percent}% of the invoice per late day${grace}, capped at ${lateFee.capPercent}%.`;
+function describe(t: T, lateFee: LateFee, currency: string) {
+  if (lateFee.mode === "NONE") return t("feeLateNone");
+  const n = lateFee.graceDays;
+  if (lateFee.mode === "FLAT") return t(n ? "feeLateFlatGrace" : "feeLateFlat", { amount: formatMinor(lateFee.flatMinor, currency), n });
+  return t(n ? "feeLatePctGrace" : "feeLatePct", { percent: lateFee.percent, cap: lateFee.capPercent, n });
 }
 
 export default async function FeesPage() {
   const actor = await resolveActiveMembership();
+  const t = makeT(await getMessages());
   await connectDb();
-  const heading = <PageHeading title="Fees" description="Fee rules, plans, invoices, payments, and waivers." />;
+  const heading = <PageHeading title={t("fees")} description={t("feeDesc")} />;
   if (!can(actor.role, "fees:read")) {
-    return <>{heading}<Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view fees.</p></Card></>;
+    return <>{heading}<Card className="mb-4"><p className="m-0 text-sm text-fg-muted">{t("feeNoView")}</p></Card></>;
   }
   const doc = await getInstitutionPolicy(actor.institutionId);
   const fees = (doc?.policy as { fees: { currency: string; lateFee: LateFee; scholarshipCapPercent: number } } | undefined)?.fees;
-  if (!doc || !fees) return <>{heading}<Card className="mb-4"><Notice tone="error">Policy not found. Finish setup first.</Notice></Card></>;
+  if (!doc || !fees) return <>{heading}<Card className="mb-4"><Notice tone="error">{t("feePolicyMissing")}</Notice></Card></>;
   const late = fees.lateFee;
   const canConfigure = can(actor.role, "fees:configure");
   const sum = await collectionSummary(actor);
@@ -46,12 +49,12 @@ export default async function FeesPage() {
   return (
     <>
       {heading}
-      <section aria-label="Collection summary" className="mb-4 grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t("feeSumAria")} className="mb-4 grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4">
         {[
-          ["Billed", formatMinor(sum.billedMinor, sum.currency), `${sum.invoices} invoice(s)`, "text-fg"],
-          ["Collected", formatMinor(sum.collectedMinor, sum.currency), "Payments received", "text-ok"],
-          ["Outstanding", formatMinor(sum.outstandingMinor, sum.currency), "Still to collect", "text-warn"],
-          ["Overdue", formatMinor(sum.overdueMinor, sum.currency), `${sum.overdueCount} invoice(s)`, sum.overdueCount ? "text-err" : "text-fg"],
+          [t("feeBilled"), formatMinor(sum.billedMinor, sum.currency), t("feeInvoiceCount", { n: sum.invoices }), "text-fg"],
+          [t("feeCollected"), formatMinor(sum.collectedMinor, sum.currency), t("feePaymentsReceived"), "text-ok"],
+          [t("feeOutstanding"), formatMinor(sum.outstandingMinor, sum.currency), t("feeStillToCollect"), "text-warn"],
+          [t("feeOverdue"), formatMinor(sum.overdueMinor, sum.currency), t("feeInvoiceCount", { n: sum.overdueCount }), sum.overdueCount ? "text-err" : "text-fg"],
         ].map(([label, value, hint, tone]) => (
           <div key={label} className="grid gap-1 rounded-card border border-line bg-surface p-4 shadow-card">
             <span className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</span>
@@ -61,42 +64,42 @@ export default async function FeesPage() {
         ))}
       </section>
       <div className="mb-4 flex flex-wrap gap-2">
-        <Link className={buttonVariants()} href="/admin/finance/fees/invoices">Invoices and payments</Link>
-        <Link className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/plans">Fee plans</Link>
-        <a className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/arrears" download>Download arrears (CSV)</a>
+        <Link className={buttonVariants()} href="/admin/finance/fees/invoices">{t("feeLinkInvoices")}</Link>
+        <Link className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/plans">{t("feeLinkPlans")}</Link>
+        <a className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/arrears" download>{t("feeArrearsCsv")}</a>
       </div>
       <Card className="mb-4">
-        <CardTitle>Collection report (CSV)</CardTitle>
+        <CardTitle>{t("feeColReport")}</CardTitle>
         <form method="get" action="/admin/finance/fees/collection" className="grid gap-3 md:grid-cols-4 md:items-end">
-          <label className="grid gap-1 text-sm font-medium">From<Input type="date" name="from" defaultValue={`${todayInDhaka().slice(0, 8)}01`} required /></label>
-          <label className="grid gap-1 text-sm font-medium">To<Input type="date" name="to" defaultValue={todayInDhaka()} required /></label>
-          <label className="grid gap-1 text-sm font-medium">Method<Select name="method" defaultValue=""><option value="">All</option><option value="CASH">Cash</option><option value="BANK">Bank</option><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option><option value="OTHER">Other</option></Select></label>
-          <Button type="submit">Download</Button>
+          <label className="grid gap-1 text-sm font-medium">{t("feeFrom")}<Input type="date" name="from" defaultValue={`${todayInDhaka().slice(0, 8)}01`} required /></label>
+          <label className="grid gap-1 text-sm font-medium">{t("feeTo")}<Input type="date" name="to" defaultValue={todayInDhaka()} required /></label>
+          <label className="grid gap-1 text-sm font-medium">{t("feeMethod")}<Select name="method" defaultValue=""><option value="">{t("feeAll")}</option><option value="CASH">{t("feeCash")}</option><option value="BANK">{t("feeBank")}</option><option value="BKASH">{t("feeBkash")}</option><option value="NAGAD">{t("feeNagad")}</option><option value="OTHER">{t("feeOther")}</option></Select></label>
+          <Button type="submit">{t("feeDownload")}</Button>
         </form>
-        <p className="mb-0 mt-2 text-xs text-fg-muted">Payments and reversals by payment date, with net totals per method. At most 366 days.</p>
+        <p className="mb-0 mt-2 text-xs text-fg-muted">{t("feeColNote")}</p>
       </Card>
       <Card id="rules" className="grid gap-3">
-        <CardTitle>Late fee and scholarship rules</CardTitle>
-        <p className="m-0 text-sm text-fg-muted">{describe(late, fees.currency)} Scholarships and waivers are capped at {fees.scholarshipCapPercent}% of an invoice.</p>
+        <CardTitle>{t("feeRulesTitle")}</CardTitle>
+        <p className="m-0 text-sm text-fg-muted">{t("feeRulesSummary", { late: describe(t, late, fees.currency), pct: fees.scholarshipCapPercent })}</p>
         {canConfigure ? (
-          <ActionForm action={updateFeeRulesAction} submitLabel="Save fee rules">
+          <ActionForm action={updateFeeRulesAction} submitLabel={t("feeSaveRules")}>
             <input type="hidden" name="version" value={doc.version} />
-            <label>Late fee
+            <label>{t("feeLateFee")}
               <Select name="lateMode" defaultValue={late.mode}>
-                <option value="NONE">None</option>
-                <option value="FLAT">Flat amount</option>
-                <option value="PERCENT_PER_DAY">Percent per late day</option>
+                <option value="NONE">{t("feeModeNone")}</option>
+                <option value="FLAT">{t("feeModeFlat")}</option>
+                <option value="PERCENT_PER_DAY">{t("feeModePct")}</option>
               </Select>
             </label>
-            <label>Amount (taka for flat, percent for per-day)
+            <label>{t("feeAmountLabel")}
               <Input name="lateAmount" inputMode="decimal" defaultValue={late.mode === "FLAT" ? (late.flatMinor / 100).toFixed(2) : late.mode === "PERCENT_PER_DAY" ? String(late.percent) : ""} />
             </label>
-            <label>Grace days<Input name="graceDays" inputMode="numeric" defaultValue={late.mode === "NONE" ? 0 : late.graceDays} /></label>
-            <label>Cap percent (per-day only)<Input name="capPercent" inputMode="numeric" defaultValue={late.mode === "PERCENT_PER_DAY" ? late.capPercent : 100} /></label>
-            <label>Scholarship cap percent<Input name="scholarshipCapPercent" inputMode="numeric" defaultValue={fees.scholarshipCapPercent} /></label>
-            <Notice tone="hint">Applies to invoices from now on. Changes are audited with before and after.</Notice>
+            <label>{t("feeGraceDays")}<Input name="graceDays" inputMode="numeric" defaultValue={late.mode === "NONE" ? 0 : late.graceDays} /></label>
+            <label>{t("feeCapPct")}<Input name="capPercent" inputMode="numeric" defaultValue={late.mode === "PERCENT_PER_DAY" ? late.capPercent : 100} /></label>
+            <label>{t("feeScholarCap")}<Input name="scholarshipCapPercent" inputMode="numeric" defaultValue={fees.scholarshipCapPercent} /></label>
+            <Notice tone="hint">{t("feeRulesHint")}</Notice>
           </ActionForm>
-        ) : <Notice tone="hint">Only the owner, administrator, principal or vice principal can change these rules.</Notice>}
+        ) : <Notice tone="hint">{t("feeRulesOwnerOnly")}</Notice>}
       </Card>
     </>
   );

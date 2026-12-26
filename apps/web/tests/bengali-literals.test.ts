@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 // Exempt: pages that only name the language "বাংলা" or quote Bangla CSV headings, which is correct in every locale.
 const EXEMPT = new Set([
   "app/admin/academics/syllabus/page.tsx",
+  "app/admin/communications/page.tsx",
   "app/offline/page.tsx",
   "app/onboarding/onboarding-form.tsx",
   "app/page.tsx",

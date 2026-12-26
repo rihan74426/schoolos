@@ -1,12 +1,12 @@
 import "server-only";
-import { sectionTotal, splitDuration } from "@schoolos/core";
+import { pagePrefs, sectionTotal, splitDuration } from "@schoolos/core";
 import { cell, finish, fitSize, newPdf, richText, textWidth, topLogo, wrapLines, type Pdf, type PdfLogo } from "./kit";
 
 type Item = { text: string; options: string[]; correctIndex?: number; parts: Array<{ text: string; marks: number }>; marks?: number; cells?: string; boxes?: number };
-type Section = { heading?: string; title: string; instruction?: string; passage?: string; kind: "MCQ" | "FILL" | "TRUE_FALSE" | "SHORT" | "LONG" | "CREATIVE" | "ORAL" | "BOX"; numbering?: "NUMBER" | "LETTER" | "NONE"; answerCount?: number; marksEach?: number; items: Item[] };
+type Section = { heading?: string; title: string; instruction?: string; passage?: string; kind: "MCQ" | "FILL" | "TRUE_FALSE" | "SHORT" | "LONG" | "CREATIVE" | "ORAL" | "BOX"; numbering?: "NUMBER" | "LETTER" | "PAREN" | "BULLET" | "NONE"; answerCount?: number; marksEach?: number; items: Item[] };
 export type PaperDoc = {
   lang: "bn" | "en" | "ar"; layout: "WRITTEN" | "ORAL"; header: { schoolName: string; examName: string; className: string; subjectName: string };
-  durationMinutes: number; fullMarks: number; showPartMarks: boolean; sections: Section[]; draft?: boolean; logo?: PdfLogo;
+  durationMinutes: number; fullMarks: number; showPartMarks: boolean; page?: Partial<PagePrefs>; sections: Section[]; draft?: boolean; logo?: PdfLogo;
 };
 
 const BN = "০১২৩৪৫৬৭৮৯", AR = "٠١٢٣٤٥٦٧٨٩";
@@ -19,11 +19,11 @@ const LETTERS = {
   ar: ["أ", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س"],
 };
 const T = {
-  bn: { time: "সময়ঃ", full: "পূর্ণমানঃ", cls: "শ্রেণিঃ", sub: "বিষয়ঃ", any: (n: string) => `(যেকোন ${n}টি)`, secSep: "।", itemSep: ")", draft: "খসড়া — পরীক্ষায় ব্যবহারের জন্য নয়",
+  bn: { time: "সময়ঃ", full: "পূর্ণমানঃ", cls: "শ্রেণিঃ", sub: "বিষয়ঃ", name: "নামঃ", roll: "রোলঃ", got: "প্রাপ্ত নম্বরঃ", any: (n: string) => `(যেকোন ${n}টি)`, secSep: "।", itemSep: ")", draft: "খসড়া — পরীক্ষায় ব্যবহারের জন্য নয়",
     dur: (h: string, m: string, hn: number, mn: number) => [hn ? `${h} ঘন্টা` : "", mn ? `${m} মিনিট` : ""].filter(Boolean).join(" ") },
-  en: { time: "Time:", full: "Full marks:", cls: "Class:", sub: "Sub:", any: (n: string) => `(any ${n})`, secSep: ".", itemSep: ".", draft: "DRAFT — not for exam use",
+  en: { time: "Time:", full: "Full marks:", cls: "Class:", sub: "Sub:", name: "Name:", roll: "Roll:", got: "Marks obtained:", any: (n: string) => `(any ${n})`, secSep: ".", itemSep: ".", draft: "DRAFT — not for exam use",
     dur: (h: string, m: string, hn: number, mn: number) => [hn ? `${h} ${hn === 1 ? "hour" : "hours"}` : "", mn ? `${m} minutes` : ""].filter(Boolean).join(" ") },
-  ar: { time: "الوقت:", full: "الدرجات الكاملة:", cls: "الصف", sub: "الموضوع:", any: (n: string) => `(أجب عن ${n} فقط)`, secSep: "-", itemSep: "-", draft: "مسودة — ليست للاستخدام في الامتحان",
+  ar: { time: "الوقت:", full: "الدرجات الكاملة:", cls: "الصف", sub: "الموضوع:", name: "الاسم:", roll: "الرقم:", got: "الدرجة:", any: (n: string) => `(أجب عن ${n} فقط)`, secSep: "-", itemSep: "-", draft: "مسودة — ليست للاستخدام في الامتحان",
     dur: (h: string, m: string, hn: number, mn: number) => [hn ? `${h} ساعة` : "", mn ? `${m} دقيقة` : ""].filter(Boolean).join(" و ") },
 };
 
@@ -39,12 +39,14 @@ function mostlyArabic(s: string): boolean {
 }
 
 type Col = { x: number; w: number };
+type PagePrefs = ReturnType<typeof pagePrefs>;
 
 /** Lays text into columns, moving to the next column, then the next page. `dry` measures without drawing or adding pages. */
 class Flow {
   col = 0;
   y: number;
   overflow = false;
+  mcqPerRow = 0; // 0 = as many as fit
   constructor(private doc: Pdf, private cols: Col[], private colTop: number, private bottom: number, startY: number, private rtl: boolean, private dry = false, private paged = true) {
     this.y = startY;
   }
@@ -117,7 +119,10 @@ class Flow {
     const n = labels.length;
     const avail = this.w - indent;
     const widest = Math.max(...labels.map((l) => textWidth(this.doc, l, size)));
-    const perRow = widest + 10 <= avail / n && n <= 4 ? n : widest + 10 <= avail / 2 ? 2 : 1;
+    const auto = widest + 10 <= avail / n && n <= 4 ? n : widest + 10 <= avail / 2 ? 2 : 1;
+    // A fixed choice is only honoured when the longest option still fits that many to a row.
+    const fixed = this.mcqPerRow > 0 ? Math.min(this.mcqPerRow, n) : 0;
+    const perRow = fixed && (fixed === 1 || widest + 10 <= avail / fixed) ? fixed : auto;
     const cw = avail / perRow;
     for (let i = 0; i < n; i += perRow) {
       const row = labels.slice(i, i + perRow);
@@ -138,7 +143,7 @@ class Flow {
 // Kept as a no-op so the paragraph helper stays readable when a line's direction is decided per line.
 
 /** Header block: logo at the start edge, school and exam lines centred, then time and full marks. Returns the y below it. */
-function header(doc: Pdf, doc2: PaperDoc, col: Col, top: number, rtl: boolean, dry: boolean): number {
+function header(doc: Pdf, doc2: PaperDoc, col: Col, top: number, rtl: boolean, dry: boolean, infoBox = false): number {
   const t = T[doc2.lang];
   const h = doc2.header;
   let y = top;
@@ -163,14 +168,27 @@ function header(doc: Pdf, doc2: PaperDoc, col: Col, top: number, rtl: boolean, d
     cell(doc, rtl ? time : full, col.x + col.w / 2, y, col.w / 2, { size: 10.5, align: "right", rtl });
     doc.save().lineWidth(0.5).moveTo(col.x, y + 15).lineTo(col.x + col.w, y + 15).stroke("#333").restore();
   }
-  return y + 22;
+  y += 22;
+  if (infoBox) {
+    const labels = [t.name, t.roll, t.got];
+    const gap = 10, w = (col.w - gap * 2) / 3;
+    labels.forEach((label, i) => {
+      const x = rtl ? col.x + col.w - (i + 1) * w - i * gap : col.x + i * (w + gap);
+      if (!dry) {
+        cell(doc, label, x, y, w, { size: 9.5, align: rtl ? "right" : "left", rtl });
+        doc.save().lineWidth(0.5).moveTo(x, y + 13).lineTo(x + w, y + 13).stroke("#333").restore();
+      }
+    });
+    y += 22;
+  }
+  return y;
 }
 
 /** The questions of every section, in the order and numbering the school prints. */
-function body(flow: Flow, p: PaperDoc, rtl: boolean) {
+function body(flow: Flow, p: PaperDoc, rtl: boolean, size = 10.5) {
   const t = T[p.lang];
   const L = LETTERS[p.lang];
-  const size = 10.5;
+  flow.mcqPerRow = pagePrefs(p.page).mcqPerRow;
   const item = (n: number) => `${digits(n + 1, p.lang)}${t.itemSep}`;
   const letter = (n: number) => `${L[n] ?? ""}${p.lang === "ar" ? "-" : ")"}`;
   const indent = 20;
@@ -192,7 +210,7 @@ function body(flow: Flow, p: PaperDoc, rtl: boolean) {
     const base = hasTitle ? indent : 0;
     s.items.forEach((it, i) => {
       const marks = s.marksEach == null && it.marks != null ? digits(pad2(it.marks), p.lang) : undefined;
-      const prefix = style === "NUMBER" ? item(i) : style === "LETTER" ? (s.kind === "CREATIVE" ? `${L[i] ?? ""}${t.secSep}` : letter(i)) : undefined;
+      const prefix = style === "NUMBER" ? item(i) : style === "LETTER" ? (s.kind === "CREATIVE" ? `${L[i] ?? ""}${t.secSep}` : letter(i)) : style === "PAREN" ? `(${L[i] ?? ""})` : style === "BULLET" ? "•" : undefined;
       const ind = base + (prefix ? 20 : 0);
       flow.ensure(size * 1.45 * (s.kind === "MCQ" ? 3 : 2));
       flow.para(it.text, { size, prefix, indent: ind, endText: marks, after: s.kind === "MCQ" ? 1 : 3 });
@@ -220,21 +238,27 @@ function draftMark(doc: Pdf, p: PaperDoc) {
  */
 export async function renderPaper(p: PaperDoc): Promise<Buffer> {
   const rtl = p.lang === "ar";
-  const doc = newPdf({ landscape: true, margin: 22, logo: p.logo });
-  const W = doc.page.width, H = doc.page.height, m = 22, gutter = 26;
-  const colW = (W - 2 * m - gutter) / 2;
-  const cols: Col[] = rtl ? [{ x: m + colW + gutter, w: colW }, { x: m, w: colW }] : [{ x: m, w: colW }, { x: m + colW + gutter, w: colW }];
-  const top = 26, bottom = H - m;
+  const pp = pagePrefs(p.page);
+  const doc = newPdf({ landscape: pp.orientation === "LANDSCAPE", margin: pp.margin, size: pp.size as "A4" | "A5" | "B5" | "LEGAL", logo: p.logo });
+  const W = doc.page.width, H = doc.page.height, m = pp.margin, gutter = pp.columns === 2 ? 26 : 0;
+  const colW = (W - 2 * m - gutter) / pp.columns;
+  const left: Col = { x: m, w: colW }, right: Col = { x: m + colW + gutter, w: colW };
+  const cols: Col[] = pp.columns === 1 ? [left] : rtl ? [right, left] : [left, right];
+  const top = Math.min(26, m + 4), bottom = H - m;
+  const rule = () => {
+    if (pp.columns === 2 && pp.columnRule && p.layout !== "ORAL") doc.save().lineWidth(0.4).strokeColor("#888").moveTo(m + colW + gutter / 2, top).lineTo(m + colW + gutter / 2, bottom).stroke().restore();
+  };
   draftMark(doc, p);
-  doc.on("pageAdded", () => draftMark(doc, p));
+  rule();
+  doc.on("pageAdded", () => { draftMark(doc, p); rule(); });
 
   if (p.layout === "ORAL") {
     const gap = 14;
     const bw = (W - 2 * m - gap) / 2;
     const quarter = (H - 2 * m - gap) / 2;
     const fit = (box: Col, h: number) => {
-      const f = new Flow(doc, [box], 0, h, header(doc, p, box, 0, rtl, true), rtl, true, false);
-      body(f, p, rtl);
+      const f = new Flow(doc, [box], 0, h, header(doc, p, box, 0, rtl, true, pp.infoBox), rtl, true, false);
+      body(f, p, rtl, pp.fontSize);
       return !f.overflow;
     };
     const copies = fit({ x: 0, w: bw }, quarter) ? 4 : fit({ x: 0, w: bw }, H - 2 * m) ? 2 : 1;
@@ -246,13 +270,13 @@ export async function renderPaper(p: PaperDoc): Promise<Buffer> {
       doc.restore();
       slots.forEach((s) => {
         const box = { x: s.x, w: bw };
-        const f = new Flow(doc, [box], s.y, s.y + s.h, header(doc, p, box, s.y, rtl, false), rtl, false, false);
-        body(f, p, rtl);
+        const f = new Flow(doc, [box], s.y, s.y + s.h, header(doc, p, box, s.y, rtl, false, pp.infoBox), rtl, false, false);
+        body(f, p, rtl, pp.fontSize);
       });
       return finish(doc);
     }
   }
-  const f = new Flow(doc, cols, top, bottom, header(doc, p, cols[0], top, rtl, false), rtl);
-  body(f, p, rtl);
+  const f = new Flow(doc, cols, top, bottom, header(doc, p, cols[0], top, rtl, false, pp.infoBox), rtl);
+  body(f, p, rtl, pp.fontSize);
   return finish(doc);
 }

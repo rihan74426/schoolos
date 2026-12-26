@@ -23,7 +23,7 @@ beforeAll(async () => {
   [kidA, kidB] = (await Student.create([
     { institutionId: school, studentNumber: "1", firstName: "Amin", sectionId: secA },
     { institutionId: school, studentNumber: "2", firstName: "Bilal", sectionId: secB },
-  ])).map((s) => s._id);
+  ])).map((s: { _id: unknown }) => s._id);
   await TeachingAssignment.create({ institutionId: school, membershipId: teacher, sectionId: secA, academicYearId: oid() });
 });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });

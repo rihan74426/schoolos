@@ -160,7 +160,7 @@ describe("shared-phone siblings", () => {
     const mem = oid();
     await Guardian.create({
       institutionId: schoolA, fullName: "Shared Parent", phone: "01700000099", membershipId: mem,
-      studentLinks: sibs.map((s) => ({ studentId: s._id, relationship: "Mother" })),
+      studentLinks: sibs.map((s: { _id: unknown }) => ({ studentId: s._id, relationship: "Mother" })),
     });
     // The unique {institutionId, phone} index means a second record with this phone cannot exist.
     await expect(Guardian.create({ institutionId: schoolA, fullName: "Dup", phone: "01700000099" })).rejects.toThrow();

@@ -14,7 +14,7 @@
     "lint": "echo 'db lint placeholder'"
   },
   "dependencies": {
-    "mongoose": "^8.8.0"
+    "mongoose": "^9.13.6"
   },
   "devDependencies": {
     "mongodb-memory-server": "^10.1.2",

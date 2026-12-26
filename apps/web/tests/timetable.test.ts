@@ -16,8 +16,8 @@ beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
   await Promise.all([TimetableSlot, Section, Subject, TeachingAssignment, InstitutionPolicy, Guardian, Student, Staff].map((m) => m.syncIndexes()));
-  [s1, s2] = (await Section.create([{ institutionId: school, name: "A", gradeLevelId: oid(), academicYearId: year }, { institutionId: school, name: "B", gradeLevelId: oid(), academicYearId: year }])).map((s) => s._id);
-  [math, eng] = (await Subject.create([{ institutionId: school, code: "MTH", name: "Math" }, { institutionId: school, code: "ENG", name: "English" }])).map((s) => s._id);
+  [s1, s2] = (await Section.create([{ institutionId: school, name: "A", gradeLevelId: oid(), academicYearId: year }, { institutionId: school, name: "B", gradeLevelId: oid(), academicYearId: year }])).map((s: { _id: unknown }) => s._id);
+  [math, eng] = (await Subject.create([{ institutionId: school, code: "MTH", name: "Math" }, { institutionId: school, code: "ENG", name: "English" }])).map((s: { _id: unknown }) => s._id);
   await TeachingAssignment.create([
     { institutionId: school, membershipId: teacherA, sectionId: s1, subjectId: math, academicYearId: year },
     { institutionId: school, membershipId: teacherA, sectionId: s2, subjectId: math, academicYearId: year },

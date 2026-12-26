@@ -47,7 +47,7 @@ beforeAll(async () => {
     { institutionId: schoolA, studentNumber: "4", firstName: "bsection", sectionId: b._id },
     { institutionId: schoolA, studentNumber: "5", firstName: "gone", sectionId: a._id, status: "WITHDRAWN" },
   ]);
-  const id = (name: string) => kids.find((k) => k.firstName === name)!._id;
+  const id = (name: string) => kids.find((k: { firstName: string }) => k.firstName === name)!._id;
   await Guardian.create([
     { institutionId: schoolA, fullName: "P1", phone: "01711111111", consent: { sms: true }, membershipId: memConsent, studentLinks: [{ studentId: id("consent"), relationship: "Father" }, { studentId: id("sibling"), relationship: "Father" }] }, // shared phone: two kids, one record
     { institutionId: schoolA, fullName: "P2", phone: "01722222222", consent: { sms: false }, studentLinks: [{ studentId: id("noconsent"), relationship: "Mother" }] },

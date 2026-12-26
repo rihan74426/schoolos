@@ -7,7 +7,7 @@ const schema = new mongoose.Schema({
   gradeLevelId: { type: mongoose.Schema.Types.ObjectId, ref: 'GradeLevel', required: true },
   subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
   lang: { type: String, enum: ['bn', 'en', 'ar'], required: true },
-  kind: { type: String, enum: ['MCQ', 'FILL', 'TRUE_FALSE', 'SHORT', 'LONG', 'CREATIVE', 'ORAL'], required: true },
+  kind: { type: String, enum: ['MCQ', 'FILL', 'TRUE_FALSE', 'SHORT', 'LONG', 'CREATIVE', 'ORAL', 'BOX'], required: true },
   item: { type: mongoose.Schema.Types.Mixed, required: true }, // validated by core paperItemSchema
   hash: { type: String, required: true },
   status: { type: String, enum: ['ACTIVE', 'ARCHIVED'], default: 'ACTIVE' },

@@ -23,6 +23,7 @@ const HELP: Record<Kind, string> = {
   LONG: "One question per line.",
   CREATIVE: "Blocks split by a blank line. First line = stimulus, then one line per part: question | marks",
   ORAL: "One per line: question | marks (marks optional if the section has marks each)",
+  BOX: "One per line: instruction | A,,C,,E (letters in the boxes, empty entry = empty box) or instruction | 8 (eight empty boxes)",
 };
 const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
 
@@ -154,7 +155,7 @@ export function PaperEditor({ initial, id, version, writable, bank = [], canAi =
               </div>
             ) : null}
           </div>
-          {writable && canAi ? <RemakePanel paperId={id} lang={initial.lang} kind={s.kind} text={s.text} onReplace={(text) => set(i, { text })} /> : null}
+          {writable && canAi && s.kind !== "BOX" ? <RemakePanel paperId={id} lang={initial.lang} kind={s.kind} text={s.text} onReplace={(text) => set(i, { text })} /> : null}
           <button type="button" className="justify-self-start text-sm font-semibold text-err" onClick={() => setSecs((all) => all.filter((_, k) => k !== i))}>Remove section</button>
         </fieldset>
       ))}

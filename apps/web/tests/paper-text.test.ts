@@ -23,3 +23,20 @@ describe("paper quick entry", () => {
     expect(parseItems("SHORT", "a\n\n b ")).toHaveLength(2);
   });
 });
+
+describe("writing boxes quick entry", () => {
+  it("letters and empty boxes round trip", () => {
+    const items = parseItems("BOX", "Fill the boxes | A,,C,,E");
+    expect(items[0]).toMatchObject({ text: "Fill the boxes", cells: "A,,C,,E" });
+    expect(formatItems("BOX", items)).toBe("Fill the boxes | A,,C,,E");
+  });
+  it("a number means that many empty boxes, kept between 1 and 20", () => {
+    expect(parseItems("BOX", "Write | 8")[0]).toMatchObject({ boxes: 8 });
+    expect(parseItems("BOX", "Write | 99")[0].boxes).toBe(20);
+    expect(parseItems("BOX", "Write | 0")[0].boxes).toBe(1);
+    expect(formatItems("BOX", parseItems("BOX", "Write | 8"))).toBe("Write | 8");
+  });
+  it("instruction alone has no boxes set", () => {
+    expect(parseItems("BOX", "Write")[0]).toEqual({ text: "Write", options: [], parts: [] });
+  });
+});

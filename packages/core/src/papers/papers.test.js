@@ -76,3 +76,23 @@ describe('schema and duration', () => {
     expect(splitDuration(180)).toEqual({ hours: 3, minutes: 0 });
   });
 });
+
+describe('writing boxes', () => {
+  const box = (items) => ({ title: 'Write the letters', kind: 'BOX', marksEach: 5, items });
+  it('a BOX paper passes the check like a short answer', () => {
+    const r = checkPaper(paper([box([{ text: 'Fill the boxes', options: [], parts: [], cells: 'A,,C,,E' }, { text: 'Write', options: [], parts: [], boxes: 8 }])], 10));
+    expect(r.issues).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+  it('the instruction is still required', () => {
+    expect(checkPaper(paper([box([{ text: ' ', options: [], parts: [] }])], 5)).issues).toContain('Section 1, question 1: text is empty');
+  });
+  it('schema takes cells and boxes within limits', () => {
+    const item = (extra) => ({ lang: 'bn', header: { schoolName: 's', examName: 'e', className: 'c', subjectName: 'x' }, durationMinutes: 60, fullMarks: 5, sections: [box([{ text: 'q', ...extra }])] });
+    expect(paperContentSchema.safeParse(item({ cells: 'A,,C' })).success).toBe(true);
+    expect(paperContentSchema.safeParse(item({ boxes: 20 })).success).toBe(true);
+    expect(paperContentSchema.safeParse(item({ boxes: 21 })).success).toBe(false);
+    expect(paperContentSchema.safeParse(item({ boxes: 0 })).success).toBe(false);
+    expect(paperContentSchema.safeParse(item({ cells: 'x'.repeat(201) })).success).toBe(false);
+  });
+});

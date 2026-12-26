@@ -23,7 +23,7 @@ export function ActionForm({
   submitLabel,
   children,
   className = formGrid,
-  pendingLabel = "Saving…",
+  pendingLabel,
   variant,
   confirm,
 }: {
@@ -31,6 +31,7 @@ export function ActionForm({
   submitLabel: string;
   children: ReactNode;
   className?: string;
+  /** Shown while saving. Defaults to the button label, which is already in the reader's language. */
   pendingLabel?: string;
   variant?: "primary" | "secondary" | "ghost" | "danger";
   /** Ask before submitting (hard-to-undo changes). Cancel leaves the form untouched. */
@@ -40,7 +41,7 @@ export function ActionForm({
   return (
     <form action={formAction} className={className} onSubmit={confirm ? (e) => { if (!window.confirm(confirm)) e.preventDefault(); } : undefined}>
       {children}
-      <Submit label={submitLabel} pendingLabel={pendingLabel} variant={variant} />
+      <Submit label={submitLabel} pendingLabel={pendingLabel ?? submitLabel} variant={variant} />
       {state ? (
         <p role={state.ok ? "status" : "alert"} className={cn("m-0 rounded-[10px] px-3 py-2 text-sm", state.ok ? "bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] text-ok" : "bg-[color-mix(in_srgb,var(--err)_12%,transparent)] text-err")}>
           {state.message}

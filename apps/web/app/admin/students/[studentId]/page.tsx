@@ -13,6 +13,7 @@ import { PageHeading } from "@/components/admin/page-heading";
 import { resolveActiveMembership } from "@/server/auth";
 import { getStudentProfile, listCurrentSections } from "@/server/students";
 import { InviteForm } from "@/components/admin/invite-form";
+import { inviteLabels } from "@/lib/invite-labels";
 import { addGuardianAction, createGuardianInviteAction, setGuardianConsentAction, enrollStudentAction, setStudentStatusAction, updateStudentAction } from "../actions";
 import { getMessages } from "@/lib/locale";
 import { makeT } from "@/lib/t";
@@ -92,7 +93,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
                     </Select>
                   )}
                 </ActionForm>) : null}</td>
-                {canInviteGuardian ? <td>{g.loginActive ? <Badge>{t("stpHasLogin")}</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel={t("stpPortalLink")} />}</td> : null}</tr>;
+                {canInviteGuardian ? <td>{g.loginActive ? <Badge>{t("stpHasLogin")}</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel={t("stpPortalLink")} labels={inviteLabels(t)} />}</td> : null}</tr>;
             })}
           </tbody></table></div>
         ) : <EmptyState title={t("stpNoGuardian")} />}

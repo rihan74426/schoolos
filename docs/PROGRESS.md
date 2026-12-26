@@ -91,6 +91,7 @@ All feature branches through #143 are merged into `main` (#144 open). Always tar
 - Admission convert needs a replica set to roll back; standalone dev can still leave an orphan. `tests/transactions.test.ts` runs on a one-node replica set (`MongoMemoryReplSet`, no extra CI job) and proves a failed audit rolls back the conversion and a student status change.
 - `bulkWrite` goes through `tenantBulkWrite` (`packages/db/src/tenant-bulk.js`): every filter, inserted document and replacement must carry the one institution and no update may move a row. Unit tests in `packages/db`; `tests/bulk-write-audit.test.ts` fails on any raw `.bulkWrite(` in app code.
 - Approved papers made before the content hash existed are not hash-checked.
+- `pnpm audit --prod` outside the frozen mobile app: zod 3.25 (high, fixed only in zod 4; mitigated by bounded arrays) and mongodb 6.x via mongoose 8 (moderate; fixed only in driver 7.9, i.e. mongoose 9). We do not use `timeoutMS` or OIDC; the SRV advisory needs a hostile DNS record for our own Atlas host. Plan a zod 4 and mongoose 9 upgrade as its own branch.
 - Upload size is also bounded by the host body limit; set one at the proxy. Public form IP comes from `x-forwarded-for` (trust only behind your proxy).
 
 **Files**
@@ -108,7 +109,7 @@ All feature branches through #143 are merged into `main` (#144 open). Always tar
 **Reports**
 - Fee collection: by payment date, no per-class or per-collector grouping, no printable cash book.
 - Attendance report: raw counts (attended is school policy), one range up to 92 days, uses each student's current section.
-- Student export: capped at 5000 rows (flagged in the audit, not the file); search box not applied.
+- Student export: capped at 5000 rows (flagged in the audit, not the file).
 
 **PDFs and layout**
 - The Vercel build warned "Dynamic filesystem access causes tracing of the whole project" at the font lookup in `server/pdf/kit.ts`; it now carries `turbopackIgnore` comments (the fonts are already listed in `outputFileTracingIncludes`). Not confirmed: check the next Vercel build log for the warning and hit every PDF route once.
@@ -116,7 +117,7 @@ All feature branches through #143 are merged into `main` (#144 open). Always tar
 - Josefin Sans prints old-style digits; check readability in the print pass. Arabic digits inside Arabic runs would reverse (none printed today). Arabic falls back to English labels in exam documents; Bangla wording needs school review; exam documents have no start time.
 - Routines print no "Prepared by"; period times are one list for all classes. Existing timetable slots lack `joint` (re-save or backfill); the joint clash check is not atomic. No timetable-vs-syllabus warning.
 - Papers: en/ar/oral layouts not compared by eye (only bn written). Templates cannot be edited, only replaced, and are not tied to a class. No answer-sheet PDF (`correctIndex` is stored), paper not linked to an exam (`examId` unused). Bank has no tags or difficulty.
-- Logo lives in MongoDB (400 KB cap); move behind `server/logo.ts` when private storage is in use. Settings `/api/logo` redirects instead of 401 with no active school.
+- Logo lives in MongoDB (400 KB cap); move behind `server/logo.ts` when private storage is in use.
 
 **UI**
 - Guardians cannot pick their own language: it is the school default. Server error messages (for example "not found") are still English; notices show in the language the school wrote them.
@@ -145,6 +146,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- 2026-12-26 fix/survey-fixes: (1) dependency audit: zod <4.6.6 can exhaust memory on unbounded arrays; our two unbounded `z.array` (room facilities, room checklist) now have a max and `packages/core/src/array-bounds.test.js` fails on any new one. The zod 4 and mongoose 9 upgrades stay open (breaking, see Known gaps). (2) The student CSV export now applies the list's search box (`studentSearchFilter` is shared by list and export; audit metadata `searched`). (3) `/api/logo` returns 401 instead of redirecting when the user has no school yet. DB test for (2) not run here; CI is the check.
 - 2026-12-26 feat/i18n-comms (English sweep): communications (SMS channel, limits, test SMS), delivery log (status names, `UncertainButtons` takes `labels`), notices page and admissions applications page use the shared EN/BN/AR text (`cm*`, `ntc*`, `apl*` keys). Removed 5 files from the English allowlist and communications from the Bengali exempt list. The notices page lost its static English `metadata.title` (tab title now comes from the layout). The default relationship value in the application form is now the translated word for Father. Notice composer, server error messages and dates (still en-GB format) are unchanged. Wording needs a native review; not checked in a signed-in browser.
 - 2026-12-26 feat/i18n-academics (English sweep): timetable (`/admin/academics/schedule`) and syllabus pages plus `SessionButtons` use the shared EN/BN/AR text (`sch*`, `syl*` keys; weekday names and the grid headings reuse `gWeekday*`/`gPeriod`, so the grid no longer falls back to English). Language names in the AI draft form are keys that hold each language's own name. Removed from both literal allowlists. Bangla/Arabic wording needs a native review; not checked in a signed-in browser.
 - 2026-12-26 feat/i18n-fees (English sweep, fees): the six fee pages (overview and rules, plans, invoices list and detail, receipt, student statement) now use the shared EN/BN/AR text (`fee*` keys, `lib/fee-text.ts` for payment method and invoice status). Allowlist: 6 files removed (the list also held each of them twice). Bangla and Arabic wording is machine quality and needs a native review. Server-side messages and the fee CSV headers are still English. Not checked in a signed-in browser.

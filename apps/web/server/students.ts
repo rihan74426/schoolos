@@ -173,15 +173,19 @@ export async function studentScope(actor: Actor): Promise<string[] | null> {
   return ids.map(String);
 }
 
+/** The list's search box: a student number, or the start of a first or last name. Shared by the list and the CSV export so both match the same students. */
+export function studentSearchFilter(raw: string | undefined): { $or: Array<Record<string, unknown>> } | null {
+  const q = (raw ?? "").trim().slice(0, 60);
+  if (!q) return null;
+  const prefix = new RegExp(`^${escapeRegex(q)}`, "i");
+  return { $or: [{ studentNumber: q }, { firstName: prefix }, { lastName: prefix }] };
+}
+
 export async function listStudents(actor: Actor, opts: { q?: string; sectionId?: string; status?: string; page?: number }) {
   const { institutionId } = actor;
   const scope = await studentScope(actor);
-  const q = (opts.q ?? "").trim().slice(0, 60);
   const filter: Record<string, unknown> = { institutionId };
-  if (q) {
-    const prefix = new RegExp(`^${escapeRegex(q)}`, "i");
-    filter.$or = [{ studentNumber: q }, { firstName: prefix }, { lastName: prefix }];
-  }
+  Object.assign(filter, studentSearchFilter(opts.q));
   const requested = opts.sectionId && isObjectIdOrHexString(opts.sectionId) ? opts.sectionId : undefined;
   if (scope) {
     const allowed = requested ? scope.filter((id) => id === requested) : scope;

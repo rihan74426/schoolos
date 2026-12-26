@@ -44,4 +44,13 @@ describe("student export", () => {
     await exportStudentsCsv(admin, { sectionId: "bad" });
     expect(await AuditEvent.countDocuments({ institutionId: school, action: "STUDENTS_EXPORTED" })).toBeGreaterThan(0);
   });
+  it("the search box narrows the export the same way as the list", async () => {
+    expect((await exportStudentsCsv(admin, { status: "all", q: "Old" })).rows).toBe(1);
+    expect((await exportStudentsCsv(admin, { status: "all", q: "2" })).rows).toBe(1);
+    expect((await exportStudentsCsv(admin, { status: "all", q: "Nobody" })).rows).toBe(0);
+    expect((await exportStudentsCsv(admin, { status: "all", q: "Foreign" })).rows).toBe(0); // another school never matches
+    expect((await exportStudentsCsv(admin, { status: "all", q: ".*" })).rows).toBe(0); // regex characters are text
+    const a = (await AuditEvent.find({ institutionId: school, action: "STUDENTS_EXPORTED" }).sort({ createdAt: -1 }).limit(1).lean())[0] as unknown as { metadata: { searched: boolean } };
+    expect(a.metadata.searched).toBe(true);
+  });
 });

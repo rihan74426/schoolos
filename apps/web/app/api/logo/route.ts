@@ -17,6 +17,8 @@ export async function GET(req: Request) {
     return new Response(new Uint8Array(logo.bytes), { headers: { ...headers, "Content-Type": logo.contentType } });
   } catch (error) {
     if (error instanceof AuthError) return new Response(null, { status: error.status });
+    // resolveActiveMembership redirects when there is no school yet; an image request should get a plain 401, not a page.
+    if (typeof (error as { digest?: unknown })?.digest === "string" && (error as { digest: string }).digest.startsWith("NEXT_REDIRECT")) return new Response(null, { status: 401 });
     throw error;
   }
 }

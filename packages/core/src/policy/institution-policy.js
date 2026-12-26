@@ -37,7 +37,7 @@ export const institutionPolicySchema = z.object({
   }),
   ranking: z.object({
     enabled: z.boolean(),
-    weights: z.record(z.enum(['grade', 'attendance', 'conduct', 'discipline']), z.number().min(0)),
+    weights: z.partialRecord(z.enum(['grade', 'attendance', 'conduct', 'discipline']), z.number().min(0)),
   }),
   calendar: z.object({
     termsPerYear: z.number().int().min(1).max(6),

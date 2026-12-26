@@ -31,7 +31,7 @@ export const applicationInputSchema = z.object({
 });
 
 /** Public form: same fields as staff entry, plus the guardian's consent to store the child's data. */
-export const publicApplicationSchema = applicationInputSchema.extend({ consent: z.literal(true, { errorMap: () => ({ message: 'Please tick the consent box' }) }) });
+export const publicApplicationSchema = applicationInputSchema.extend({ consent: z.literal(true, { error: 'Please tick the consent box' }) });
 
 export const applicationStatusSchema = z.object({
   applicationId: objectId,

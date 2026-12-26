@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkPaper, itemMarks, paperContentSchema, sectionTotal, splitDuration } from './papers.js';
+import { checkPaper, itemMarks, pagePrefs, paperContentSchema, paperSectionSchema, sectionTotal, splitDuration } from './papers.js';
 
 const mcq = (n, marksEach = 1) => ({ title: 'Pick one', kind: 'MCQ', marksEach, items: Array.from({ length: n }, (_, i) => ({ text: `Q${i}`, options: ['a', 'b', 'c', 'd'], correctIndex: 1, parts: [] })) });
 const creative = (n, answer) => ({ title: 'Creative', kind: 'CREATIVE', marksEach: 10, answerCount: answer, items: Array.from({ length: n }, () => ({ text: 'stem', options: [], parts: [{ text: 'a', marks: 1 }, { text: 'b', marks: 2 }, { text: 'c', marks: 3 }, { text: 'd', marks: 4 }] })) });
@@ -94,5 +94,25 @@ describe('writing boxes', () => {
     expect(paperContentSchema.safeParse(item({ boxes: 21 })).success).toBe(false);
     expect(paperContentSchema.safeParse(item({ boxes: 0 })).success).toBe(false);
     expect(paperContentSchema.safeParse(item({ cells: 'x'.repeat(201) })).success).toBe(false);
+  });
+});
+
+describe('page options', () => {
+  it('an old paper without page options gets the original look', () => {
+    expect(pagePrefs(undefined)).toEqual({ size: 'A4', orientation: 'LANDSCAPE', columns: 2, margin: 22, fontSize: 10.5, mcqPerRow: 0, columnRule: false, infoBox: false });
+    expect(pagePrefs({ columns: 1 }).columns).toBe(1);
+  });
+  it('bad values fall back instead of breaking a stored paper', () => {
+    expect(pagePrefs({ columns: 5 })).toEqual(pagePrefs({}));
+    expect(pagePrefs('x')).toEqual(pagePrefs({}));
+  });
+  it('the content schema bounds them and still accepts papers without them', () => {
+    const c = { lang: 'en', header: { schoolName: 's', examName: 'e', className: 'c', subjectName: 'x' }, durationMinutes: 60, fullMarks: 10 };
+    expect(paperContentSchema.safeParse(c).success).toBe(true);
+    expect(paperContentSchema.safeParse({ ...c, page: { size: 'A5', orientation: 'PORTRAIT', columns: 1 } }).success).toBe(true);
+    for (const bad of [{ size: 'A3' }, { margin: 5 }, { fontSize: 20 }, { columns: 3 }, { mcqPerRow: 3 }]) expect(paperContentSchema.safeParse({ ...c, page: bad }).success).toBe(false);
+  });
+  it('new numbering styles are accepted', () => {
+    for (const numbering of ['PAREN', 'BULLET']) expect(paperSectionSchema.safeParse({ title: 't', kind: 'SHORT', numbering }).success).toBe(true);
   });
 });

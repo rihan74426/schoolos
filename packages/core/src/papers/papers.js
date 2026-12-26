@@ -8,7 +8,12 @@ export const PAPER_STATUSES = ['DRAFT', 'REVIEW', 'APPROVED'];
 // ORAL = examiner's questions, each with its own marks. BOX = writing boxes for the youngest classes: the text is the
 // instruction, `cells` the letters already in the boxes (a blank entry is an empty box) or `boxes` empty ones.
 export const QUESTION_KINDS = ['MCQ', 'FILL', 'TRUE_FALSE', 'SHORT', 'LONG', 'CREATIVE', 'ORAL', 'BOX'];
-export const NUMBERINGS = ['NUMBER', 'LETTER', 'NONE'];
+export const NUMBERINGS = ['NUMBER', 'LETTER', 'PAREN', 'BULLET', 'NONE']; // 1) / ক) / (ক) / • / nothing
+export const PAGE_SIZES = ['A4', 'A5', 'B5', 'LEGAL'];
+export const PAGE_ORIENTATIONS = ['LANDSCAPE', 'PORTRAIT'];
+export const PAGE_DEFAULTS = Object.freeze({
+  size: 'A4', orientation: 'LANDSCAPE', columns: 2, margin: 22, fontSize: 10.5, mcqPerRow: 0, columnRule: false, infoBox: false,
+});
 
 const text = (max = 4000) => z.string().trim().max(max);
 const marks = z.number().int().min(0).max(1000);
@@ -35,6 +40,25 @@ export const paperSectionSchema = z.object({
   items: z.array(paperItemSchema).max(60).default([]),
 });
 
+// How the sheet is printed. Every field has a default equal to the original look, so papers saved before this existed print unchanged.
+export const pagePrefsSchema = z.object({
+  size: z.enum(PAGE_SIZES).default(PAGE_DEFAULTS.size),
+  orientation: z.enum(PAGE_ORIENTATIONS).default(PAGE_DEFAULTS.orientation),
+  columns: z.number().int().min(1).max(2).default(PAGE_DEFAULTS.columns),
+  margin: z.number().min(10).max(40).default(PAGE_DEFAULTS.margin),
+  fontSize: z.number().min(9).max(14).default(PAGE_DEFAULTS.fontSize),
+  mcqPerRow: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(4)]).default(PAGE_DEFAULTS.mcqPerRow), // 0 = fit automatically
+  columnRule: z.boolean().default(PAGE_DEFAULTS.columnRule), // thin line between the columns
+  infoBox: z.boolean().default(PAGE_DEFAULTS.infoBox), // Name / Roll / Marks line under the header
+});
+
+/** Print options with every gap filled and out-of-range values clamped, for content stored before they existed. */
+export function pagePrefs(raw) {
+  const r = pagePrefsSchema.safeParse(raw && typeof raw === 'object' ? raw : {});
+  if (r.success) return r.data;
+  return { ...PAGE_DEFAULTS };
+}
+
 export const paperContentSchema = z.object({
   lang: z.enum(PAPER_LANGS),
   layout: z.enum(PAPER_LAYOUTS).default('WRITTEN'),
@@ -47,6 +71,7 @@ export const paperContentSchema = z.object({
   durationMinutes: z.number().int().min(0).max(600),
   fullMarks: z.number().int().min(1).max(1000),
   showPartMarks: z.boolean().default(false),
+  page: pagePrefsSchema.optional(),
   sections: z.array(paperSectionSchema).max(12).default([]),
 });
 

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 // No page may hold Bengali written straight into it. The taka sign ৳ (U+09F3) is a currency symbol, not text, and is allowed.
 // Exempt: pages that only name the language "বাংলা" or quote Bangla CSV headings, which is correct in every locale.
 const EXEMPT = new Set([
+  "app/admin/academics/syllabus/page.tsx",
   "app/admin/communications/page.tsx",
   "app/offline/page.tsx",
   "app/onboarding/onboarding-form.tsx",

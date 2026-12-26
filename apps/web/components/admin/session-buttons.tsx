@@ -4,7 +4,7 @@ import { sessionEndDate } from "@schoolos/core";
 import { Button } from "@/components/ui/button";
 
 /** Fills the form's end date from its start date: 3, 6 or 12 months, never past the academic year. */
-export function SessionButtons({ months = [3, 6, 12] }: { months?: number[] }) {
+export function SessionButtons({ months = [3, 6, 12], labels }: { months?: number[]; labels: { length: string; months: string } }) {
   function fill(e: React.MouseEvent<HTMLButtonElement>, m: number) {
     const form = e.currentTarget.form;
     const start = form?.elements.namedItem("startsOn") as HTMLInputElement | null;
@@ -15,8 +15,8 @@ export function SessionButtons({ months = [3, 6, 12] }: { months?: number[] }) {
   }
   return (
     <div className="wide flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-fg-muted">Session length</span>
-      {months.map((m) => <Button key={m} type="button" variant="secondary" onClick={(e) => fill(e, m)}>{m} months</Button>)}
+      <span className="text-fg-muted">{labels.length}</span>
+      {months.map((m) => <Button key={m} type="button" variant="secondary" onClick={(e) => fill(e, m)}>{labels.months.replace("{n}", String(m))}</Button>)}
     </div>
   );
 }

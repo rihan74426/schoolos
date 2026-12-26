@@ -8,10 +8,6 @@ import { describe, expect, it } from "vitest";
  * delete a file from the list when it is done. New files must not add English literals.
  */
 const NOT_MIGRATED: string[] = [
-  "app/admin/academics/schedule/page.tsx",
-  "app/admin/academics/schedule/page.tsx",
-  "app/admin/academics/syllabus/page.tsx",
-  "app/admin/academics/syllabus/page.tsx",
   "app/admin/admissions/page.tsx",
   "app/admin/admissions/page.tsx",
   "app/admin/campuses/page.tsx",
@@ -104,8 +100,6 @@ const NOT_MIGRATED: string[] = [
   "components/admin/pager.tsx",
   "components/admin/paper-editor.tsx",
   "components/admin/paper-editor.tsx",
-  "components/admin/session-buttons.tsx",
-  "components/admin/session-buttons.tsx",
   "components/admin/uncertain-buttons.tsx",
   "components/admin/uncertain-buttons.tsx",
   "components/brand-mark.tsx",

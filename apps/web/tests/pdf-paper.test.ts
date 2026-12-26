@@ -88,3 +88,45 @@ describe("renderPaper writing boxes", () => {
     expect(withBoxes.toString("base64") === plain.toString("base64")).toBe(false);
   });
 });
+
+describe("renderPaper page options", () => {
+  const doc = (page: PaperDoc["page"], over: Partial<PaperDoc> = {}) => base({ sections: secs, page, ...over });
+  const size = (b: Buffer) => b.toString("latin1").match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/)?.slice(1, 3).map(Number) ?? [];
+  it("no options prints A4 landscape as before", async () => {
+    const [w, h] = size(await renderPaper(doc(undefined)));
+    expect(Math.round(w)).toBe(842);
+    expect(Math.round(h)).toBe(595);
+  });
+  it("paper size and orientation change the page", async () => {
+    const [w, h] = size(await renderPaper(doc({ size: "A5", orientation: "PORTRAIT" })));
+    expect(Math.round(w)).toBe(420);
+    expect(Math.round(h)).toBe(595);
+    const [lw] = size(await renderPaper(doc({ size: "LEGAL", orientation: "PORTRAIT" })));
+    expect(Math.round(lw)).toBe(612);
+  });
+  it("one column, bigger font, rules, info line and MCQ per row all render, and change the output", async () => {
+    const plain = await renderPaper(doc(undefined));
+    for (const page of [{ columns: 1 }, { fontSize: 13 }, { columnRule: true }, { infoBox: true }, { mcqPerRow: 1 }, { mcqPerRow: 2 }, { margin: 36 }] as const) {
+      const b = await renderPaper(doc({ ...page }));
+      expect(isPdf(b)).toBe(true);
+      expect(b.toString("base64")).not.toBe(plain.toString("base64"));
+    }
+  });
+  it("a bigger font needs at least as many pages", async () => {
+    const small = await renderPaper(doc({ fontSize: 9 }, { sections: Array.from({ length: 6 }, () => secs[0]) }));
+    const big = await renderPaper(doc({ fontSize: 14 }, { sections: Array.from({ length: 6 }, () => secs[0]) }));
+    expect(pages(big)).toBeGreaterThanOrEqual(pages(small));
+  });
+  it("numbering styles and every language render, with RTL info line", async () => {
+    for (const numbering of ["PAREN", "BULLET"] as const) {
+      for (const lang of ["bn", "en", "ar"] as const) {
+        const b = await renderPaper(base({ lang, page: { infoBox: true }, sections: [{ title: "T", kind: "SHORT", numbering, marksEach: 2, items: [long, long] }], fullMarks: 4 }));
+        expect(isPdf(b)).toBe(true);
+      }
+    }
+  });
+  it("oral layout and out-of-range stored values still render", async () => {
+    expect(isPdf(await renderPaper(doc({ infoBox: true, fontSize: 9 }, { layout: "ORAL", sections: [{ title: "T", kind: "ORAL", items: [{ ...long, marks: 5 }] }] })))).toBe(true);
+    expect(isPdf(await renderPaper(doc({ columns: 9 as never, margin: 999, fontSize: 1 })))).toBe(true);
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { checkPaper, parseMarkup, QUESTION_KINDS, stripMarkup, toggleMarker } from "@schoolos/core";
+import { checkPaper, pagePrefs, PAGE_ORIENTATIONS, PAGE_SIZES, parseMarkup, QUESTION_KINDS, stripMarkup, toggleMarker } from "@schoolos/core";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,7 +10,7 @@ import { formatItems, parseItems, type EditItem, type Kind } from "@/lib/paper-t
 
 type Content = {
   lang: string; layout: string; header: { schoolName: string; examName: string; className: string; subjectName: string };
-  durationMinutes: number; fullMarks: number; showPartMarks: boolean;
+  durationMinutes: number; fullMarks: number; showPartMarks: boolean; page?: Record<string, unknown>;
   sections: Array<{ heading?: string; title: string; instruction?: string; passage?: string; kind: Kind; numbering?: string; answerCount?: number; marksEach?: number; items: EditItem[] }>;
 };
 type Sec = { heading: string; title: string; instruction: string; passage: string; kind: Kind; numbering: string; answerCount: string; marksEach: string; text: string };
@@ -79,19 +79,20 @@ function RemakePanel({ paperId, lang, kind, text, onReplace }: { paperId: string
 
 export function PaperEditor({ initial, id, version, writable, bank = [], canAi = false }: { initial: Content; id: string; version: number; writable: boolean; bank?: BankQ[]; canAi?: boolean }) {
   const [meta, setMeta] = useState({ examName: initial.header.examName, durationMinutes: String(initial.durationMinutes), fullMarks: String(initial.fullMarks), showPartMarks: initial.showPartMarks });
+  const [pg, setPg] = useState(() => pagePrefs(initial.page));
   const [secs, setSecs] = useState<Sec[]>(initial.sections.map((s) => ({
     heading: s.heading ?? "", title: s.title, instruction: s.instruction ?? "", passage: s.passage ?? "", kind: s.kind, numbering: s.numbering ?? "",
     answerCount: s.answerCount != null ? String(s.answerCount) : "", marksEach: s.marksEach != null ? String(s.marksEach) : "", text: formatItems(s.kind, s.items),
   })));
   const set = (i: number, p: Partial<Sec>) => setSecs((all) => all.map((s, k) => (k === i ? { ...s, ...p } : s)));
   const content = useMemo<Content>(() => ({
-    ...initial, header: { ...initial.header, examName: meta.examName }, durationMinutes: Number(meta.durationMinutes) || 0, fullMarks: Number(meta.fullMarks) || 1, showPartMarks: meta.showPartMarks,
+    ...initial, header: { ...initial.header, examName: meta.examName }, durationMinutes: Number(meta.durationMinutes) || 0, fullMarks: Number(meta.fullMarks) || 1, showPartMarks: meta.showPartMarks, page: pg,
     sections: secs.map((s) => ({
       kind: s.kind, title: s.title, ...(s.heading ? { heading: s.heading } : {}), ...(s.instruction ? { instruction: s.instruction } : {}), ...(s.passage ? { passage: s.passage } : {}),
       ...(s.numbering ? { numbering: s.numbering } : {}), ...(num(s.answerCount) != null ? { answerCount: num(s.answerCount) } : {}), ...(num(s.marksEach) != null ? { marksEach: num(s.marksEach) } : {}),
       items: parseItems(s.kind, s.text),
     })),
-  }), [initial, meta, secs]);
+  }), [initial, meta, pg, secs]);
   const check = useMemo(() => { try { return checkPaper(content as never); } catch { return null; } }, [content]);
   const dis = !writable;
   const areas = useRef<Array<HTMLTextAreaElement | null>>([]);
@@ -113,6 +114,28 @@ export function PaperEditor({ initial, id, version, writable, bank = [], canAi =
         <label className="flex items-center gap-2 text-sm sm:col-span-4"><input type="checkbox" checked={meta.showPartMarks} disabled={dis} onChange={(e) => setMeta({ ...meta, showPartMarks: e.target.checked })} /> Print marks beside creative parts</label>
       </div>
 
+      <details className="rounded-xl border border-border p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Page layout</summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-4">
+          <label className="grid gap-1 text-sm font-medium">Paper size
+            <Select value={pg.size} disabled={dis} onChange={(e) => setPg({ ...pg, size: e.target.value as typeof pg.size })}>{PAGE_SIZES.map((v: string) => <option key={v} value={v}>{v}</option>)}</Select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium">Orientation
+            <Select value={pg.orientation} disabled={dis} onChange={(e) => setPg({ ...pg, orientation: e.target.value as typeof pg.orientation })}>{PAGE_ORIENTATIONS.map((v: string) => <option key={v} value={v}>{v === "LANDSCAPE" ? "Landscape" : "Portrait"}</option>)}</Select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium">Columns
+            <Select value={String(pg.columns)} disabled={dis} onChange={(e) => setPg({ ...pg, columns: Number(e.target.value) })}><option value="1">1</option><option value="2">2</option></Select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium">Options per line (MCQ)
+            <Select value={String(pg.mcqPerRow)} disabled={dis} onChange={(e) => setPg({ ...pg, mcqPerRow: Number(e.target.value) as typeof pg.mcqPerRow })}><option value="0">Fit automatically</option><option value="4">4</option><option value="2">2</option><option value="1">1</option></Select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium">Margin (10–40)<Input type="number" min={10} max={40} value={pg.margin} disabled={dis} onChange={(e) => setPg({ ...pg, margin: Math.min(40, Math.max(10, Number(e.target.value) || 22)) })} /></label>
+          <label className="grid gap-1 text-sm font-medium">Font size (9–14)<Input type="number" min={9} max={14} step={0.5} value={pg.fontSize} disabled={dis} onChange={(e) => setPg({ ...pg, fontSize: Math.min(14, Math.max(9, Number(e.target.value) || 10.5)) })} /></label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pg.columnRule} disabled={dis} onChange={(e) => setPg({ ...pg, columnRule: e.target.checked })} /> Line between columns</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pg.infoBox} disabled={dis} onChange={(e) => setPg({ ...pg, infoBox: e.target.checked })} /> Name / Roll / Marks line</label>
+        </div>
+      </details>
+
       {secs.map((s, i) => (
         <fieldset key={i} className="grid gap-3 rounded-xl border border-border p-3" disabled={dis}>
           <legend className="px-1 text-sm font-semibold">Section {i + 1}</legend>
@@ -124,7 +147,7 @@ export function PaperEditor({ initial, id, version, writable, bank = [], canAi =
             <label className="grid gap-1 text-sm font-medium">Marks each<Input type="number" min={0} value={s.marksEach} onChange={(e) => set(i, { marksEach: e.target.value })} /></label>
             <label className="grid gap-1 text-sm font-medium">Answer any N<Input type="number" min={1} value={s.answerCount} placeholder="all" onChange={(e) => set(i, { answerCount: e.target.value })} /></label>
             <label className="grid gap-1 text-sm font-medium">Numbering
-              <Select value={s.numbering} onChange={(e) => set(i, { numbering: e.target.value })}><option value="">Default</option><option value="NUMBER">1, 2, 3</option><option value="LETTER">a, b, c</option><option value="NONE">None</option></Select>
+              <Select value={s.numbering} onChange={(e) => set(i, { numbering: e.target.value })}><option value="">Default</option><option value="NUMBER">1, 2, 3</option><option value="LETTER">a) b) c)</option><option value="PAREN">(a) (b) (c)</option><option value="BULLET">Bullet •</option><option value="NONE">None</option></Select>
             </label>
             <label className="grid gap-1 text-sm font-medium">Heading (optional)<Input value={s.heading} onChange={(e) => set(i, { heading: e.target.value })} /></label>
           </div>

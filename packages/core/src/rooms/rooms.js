@@ -19,13 +19,13 @@ export const roomInputSchema = z.object({
   capacity: z.coerce.number({ error: 'Enter the maximum number of students' }).int().min(1, 'Capacity must be at least 1').max(1000),
   rows: optionalInt(1, 60),
   columns: optionalInt(1, 60),
-  facilities: z.array(z.enum(ROOM_FACILITIES)).optional().default([]),
+  facilities: z.array(z.enum(ROOM_FACILITIES)).max(ROOM_FACILITIES.length).optional().default([]),
   caretakerMembershipId: text(24).optional().default(''),
 }).refine((v) => (v.rows === undefined) === (v.columns === undefined), { message: 'Set both rows and columns, or neither', path: ['rows'] })
   .refine((v) => v.rows === undefined || v.rows * v.columns >= v.capacity, { message: 'Rows times columns must seat the full capacity', path: ['rows'] });
 
 export const inspectionInputSchema = z.object({
-  checked: z.array(z.enum(ROOM_CHECKLIST)).default([]),
+  checked: z.array(z.enum(ROOM_CHECKLIST)).max(ROOM_CHECKLIST.length).default([]),
   note: text(300).optional().default(''),
 });
 

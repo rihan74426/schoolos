@@ -800,6 +800,7 @@ const en = {
   admRoll: "Roll",
   admSection: "Section",
   admDate: "Exam date",
+  patName_play: "Play to nursery (writing boxes)",
 };
 
 const bn = {
@@ -1605,6 +1606,7 @@ const bn = {
   admRoll: "রোল",
   admSection: "শাখা",
   admDate: "পরীক্ষার তারিখ",
+  patName_play: "প্লে–নার্সারী (লেখার ঘর)",
 };
 
 const ar = {
@@ -2409,6 +2411,7 @@ const ar = {
   admRoll: "الرقم",
   admSection: "الشعبة",
   admDate: "تاريخ الامتحان",
+  patName_play: "الروضة (مربعات الكتابة)",
 };
 
 export const locales = { en, bn, ar };

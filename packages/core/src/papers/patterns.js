@@ -5,6 +5,12 @@
 
 // [title, kind, count, marksEach, answerAny, noteForTeacher]. kind '' = examiner-marked line with no questions (count 0).
 const RAW = {
+  play: { lang: 'bn', sections: [
+    ['হরফ বা সংখ্যা লেখো:', 'BOX', 1, 30],
+    ['এলোমেলো হরফ সাজিয়ে লেখো:', 'BOX', 1, 30],
+    ['শূন্যস্থান পূরণ করো:', 'BOX', 1, 30],
+    ['সুন্দর হাতের লেখা', '', 0, 10],
+  ] },
   c12: { lang: 'bn', sections: [
     ['শূন্যস্থান পূরণ করো:', 'FILL', 10, 2],
     ['প্রশ্নোত্তর লেখো (যেকোনো ১০টি):', 'SHORT', 12, 4, 10],
@@ -109,9 +115,10 @@ const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 
 /**
  * Best pattern for a class and subject name, by their wording (Bangla or English). It is only a suggestion: the person
- * picks the final one. Class band: play/nursery are not covered yet, so they fall back to the lowest band.
+ * picks the final one. Play, nursery and Nazera classes get the writing-box pattern.
  */
 export function suggestPattern(className, subjectName) {
+  if (/প্লে|play|নার্সারী|nursery|নাজেরা|kg\b|kindergarten/i.test(String(className ?? ''))) return 'play';
   const cls = String(className ?? '').replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
   const sub = String(subjectName ?? '').toLowerCase();
   const n = Number((cls.match(/\d+/) ?? [''])[0]);

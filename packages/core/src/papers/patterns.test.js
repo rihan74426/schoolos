@@ -33,6 +33,12 @@ describe('exam patterns', () => {
     expect(hand.items[0].marks).toBe(10);
   });
 
+  it('the play pattern uses writing boxes and an examiner line', () => {
+    const p = patternContent('play');
+    expect(p.sections.slice(0, 3).every((s) => s.kind === 'BOX')).toBe(true);
+    expect(p.sections[3].kind).toBe('ORAL');
+  });
+
   it('an unknown id has no content', () => {
     expect(patternContent('nope')).toBeNull();
     expect(patternMarks('nope')).toBe(0);
@@ -49,6 +55,8 @@ describe('exam patterns', () => {
     expect(suggestPattern('Class 8', 'Arabic')).toBe('arabic');
     expect(suggestPattern('Class 8', 'العربية')).toBe('arfull');
     expect(suggestPattern('Hifz', 'Nazera')).toBe('c35');
+    expect(suggestPattern('Nursery', 'English')).toBe('play');
+    expect(suggestPattern('প্লে', 'বাংলা')).toBe('play');
     expect(suggestPattern('Class 5', 'Fiqh')).toBe('islamic');
     expect(suggestPattern('Class 4', 'Hadith & Dua')).toBe('islamic');
     expect(suggestPattern('Class 7', 'Tajweed')).toBe('arabic');

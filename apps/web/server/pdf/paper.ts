@@ -2,8 +2,8 @@ import "server-only";
 import { sectionTotal, splitDuration } from "@schoolos/core";
 import { cell, finish, fitSize, newPdf, richText, textWidth, topLogo, wrapLines, type Pdf, type PdfLogo } from "./kit";
 
-type Item = { text: string; options: string[]; correctIndex?: number; parts: Array<{ text: string; marks: number }>; marks?: number };
-type Section = { heading?: string; title: string; instruction?: string; passage?: string; kind: "MCQ" | "FILL" | "TRUE_FALSE" | "SHORT" | "LONG" | "CREATIVE" | "ORAL"; numbering?: "NUMBER" | "LETTER" | "NONE"; answerCount?: number; marksEach?: number; items: Item[] };
+type Item = { text: string; options: string[]; correctIndex?: number; parts: Array<{ text: string; marks: number }>; marks?: number; cells?: string; boxes?: number };
+type Section = { heading?: string; title: string; instruction?: string; passage?: string; kind: "MCQ" | "FILL" | "TRUE_FALSE" | "SHORT" | "LONG" | "CREATIVE" | "ORAL" | "BOX"; numbering?: "NUMBER" | "LETTER" | "NONE"; answerCount?: number; marksEach?: number; items: Item[] };
 export type PaperDoc = {
   lang: "bn" | "en" | "ar"; layout: "WRITTEN" | "ORAL"; header: { schoolName: string; examName: string; className: string; subjectName: string };
   durationMinutes: number; fullMarks: number; showPartMarks: boolean; sections: Section[]; draft?: boolean; logo?: PdfLogo;
@@ -91,6 +91,25 @@ class Flow {
     this.y += o.after ?? 2;
   }
 
+  /** A row of writing boxes (nursery handwriting). Each entry is the letter printed in the box; an empty entry is an empty box. Wraps to more rows. */
+  boxes(entries: string[], indent: number, size: number) {
+    const side = size * 2.2;
+    const avail = this.w - indent;
+    const perRow = Math.max(1, Math.floor(avail / side));
+    for (let i = 0; i < entries.length; i += perRow) {
+      const row = entries.slice(i, i + perRow);
+      this.ensure(side + 4);
+      if (!this.dry) {
+        row.forEach((label, c) => {
+          const bx = this.rtl ? this.x + this.w - indent - (c + 1) * side : this.x + indent + c * side;
+          this.doc.save().lineWidth(0.7).strokeColor("#000").rect(bx, this.y, side, side).stroke().restore();
+          if (label) cell(this.doc, label, bx, this.y + (side - size * 1.2) / 2, side, { size, align: "center", rtl: this.rtl });
+        });
+      }
+      this.y += side + 4;
+    }
+  }
+
   /** Options laid out as one row, two columns or a stack, whichever fits. */
   options(rawLabels: string[], indent: number, size: number) {
     const labels = rawLabels.map(richText);
@@ -169,7 +188,7 @@ function body(flow: Flow, p: PaperDoc, rtl: boolean) {
     }
     if (s.instruction?.trim()) flow.para(s.instruction, { size: 10, indent: hasTitle ? indent : 0 });
     if (s.passage?.trim()) flow.para(s.passage, { size: 10.5, indent: hasTitle ? indent : 0, after: 4 });
-    const style = s.numbering ?? (["MCQ", "FILL", "TRUE_FALSE", "ORAL"].includes(s.kind) ? "NUMBER" : "LETTER");
+    const style = s.numbering ?? (["MCQ", "FILL", "TRUE_FALSE", "ORAL", "BOX"].includes(s.kind) ? "NUMBER" : "LETTER");
     const base = hasTitle ? indent : 0;
     s.items.forEach((it, i) => {
       const marks = s.marksEach == null && it.marks != null ? digits(pad2(it.marks), p.lang) : undefined;
@@ -177,6 +196,7 @@ function body(flow: Flow, p: PaperDoc, rtl: boolean) {
       const ind = base + (prefix ? 20 : 0);
       flow.ensure(size * 1.45 * (s.kind === "MCQ" ? 3 : 2));
       flow.para(it.text, { size, prefix, indent: ind, endText: marks, after: s.kind === "MCQ" ? 1 : 3 });
+      if (s.kind === "BOX") flow.boxes(it.cells?.trim() ? it.cells.split(",").slice(0, 30).map((c) => c.trim()) : Array.from({ length: it.boxes ?? 6 }, () => ""), ind, size);
       if (s.kind === "MCQ") flow.options(it.options.map((o, k) => `${L[k]}${p.lang === "ar" ? "-" : ")"} ${o}`), ind, size - 0.5);
       if (s.kind === "CREATIVE") {
         it.parts.forEach((part, k) => flow.para(part.text, { size, prefix: letter(k), indent: ind + 20, endText: p.showPartMarks ? digits(part.marks, p.lang) : undefined, after: 2 }));

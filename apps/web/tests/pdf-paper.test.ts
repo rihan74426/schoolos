@@ -72,3 +72,19 @@ describe("renderPaper", () => {
     expect(pages(b)).toBeGreaterThan(1);
   });
 });
+
+describe("renderPaper writing boxes", () => {
+  const boxPaper = (lang: "bn" | "en" | "ar", items: PaperDoc["sections"][number]["items"]) => base({ lang, fullMarks: 10, sections: [{ title: "T", kind: "BOX", marksEach: 5, items }] });
+  const blank = { options: [] as string[], parts: [] as Array<{ text: string; marks: number }> };
+  it("renders letters, empty boxes and many boxes that wrap, in all three languages", async () => {
+    for (const lang of ["bn", "en", "ar"] as const) {
+      const b = await renderPaper(boxPaper(lang, [{ ...blank, text: "লেখো", cells: "A,,C,,E" }, { ...blank, text: "লেখো", boxes: 20 }]));
+      expect(isPdf(b)).toBe(true);
+    }
+  });
+  it("boxes draw something: the same paper without them is different", async () => {
+    const withBoxes = await renderPaper(boxPaper("en", [{ ...blank, text: "Write", boxes: 6 }, { ...blank, text: "Write", boxes: 6 }]));
+    const plain = await renderPaper({ ...boxPaper("en", [{ ...blank, text: "Write" }, { ...blank, text: "Write" }]), sections: [{ title: "T", kind: "SHORT", marksEach: 5, items: [{ ...blank, text: "Write" }, { ...blank, text: "Write" }] }] });
+    expect(withBoxes.toString("base64") === plain.toString("base64")).toBe(false);
+  });
+});

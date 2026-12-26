@@ -5,8 +5,9 @@ export const PAPER_LANGS = ['bn', 'en', 'ar'];
 export const PAPER_LAYOUTS = ['WRITTEN', 'ORAL'];
 export const PAPER_STATUSES = ['DRAFT', 'REVIEW', 'APPROVED'];
 // MCQ pick one; FILL blanks; TRUE_FALSE; SHORT/LONG written answers; CREATIVE = stem with marked parts (ক খ গ ঘ);
-// ORAL = examiner's questions, each with its own marks.
-export const QUESTION_KINDS = ['MCQ', 'FILL', 'TRUE_FALSE', 'SHORT', 'LONG', 'CREATIVE', 'ORAL'];
+// ORAL = examiner's questions, each with its own marks. BOX = writing boxes for the youngest classes: the text is the
+// instruction, `cells` the letters already in the boxes (a blank entry is an empty box) or `boxes` empty ones.
+export const QUESTION_KINDS = ['MCQ', 'FILL', 'TRUE_FALSE', 'SHORT', 'LONG', 'CREATIVE', 'ORAL', 'BOX'];
 export const NUMBERINGS = ['NUMBER', 'LETTER', 'NONE'];
 
 const text = (max = 4000) => z.string().trim().max(max);
@@ -18,6 +19,8 @@ export const paperItemSchema = z.object({
   correctIndex: z.number().int().min(0).max(5).optional(), // MCQ answer key: never printed
   parts: z.array(z.object({ text: text(2000), marks })).max(8).default([]), // CREATIVE
   marks: marks.optional(), // used when the section has no marksEach (e.g. oral)
+  cells: text(200).optional(), // BOX: "A,,C,,E" = five boxes, two empty
+  boxes: z.number().int().min(1).max(20).optional(), // BOX: that many empty boxes when `cells` is empty
 });
 
 export const paperSectionSchema = z.object({

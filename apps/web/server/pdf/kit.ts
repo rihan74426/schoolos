@@ -126,8 +126,8 @@ export function topLogo(doc: Pdf, x: number, y: number, size = 40): number {
   try { doc.image(logo.bytes, x, y, { fit: [size, size] }); return size + 8; } catch { return 0; /* see watermark */ }
 }
 
-export function newPdf(opts: { landscape?: boolean; margin?: number; logo?: PdfLogo } = {}): Pdf {
-  const doc = new PDFDocument({ size: "A4", layout: opts.landscape ? "landscape" : "portrait", margin: opts.margin ?? 28, bufferPages: true, info: { Producer: "SchoolOS" } });
+export function newPdf(opts: { landscape?: boolean; margin?: number; logo?: PdfLogo; size?: "A4" | "A5" | "B5" | "LEGAL" } = {}): Pdf {
+  const doc = new PDFDocument({ size: opts.size ?? "A4", layout: opts.landscape ? "landscape" : "portrait", margin: opts.margin ?? 28, bufferPages: true, info: { Producer: "SchoolOS" } });
   for (const script of Object.keys(FONT_FILES) as Array<keyof typeof FONT_FILES>) {
     for (const weight of ["regular", "bold"] as Weight[]) doc.registerFont(`${script}-${weight}`, fontBytes(FONT_FILES[script][weight]));
   }

@@ -5,18 +5,20 @@ import { AuditEvent, GradeLevel, Guardian, Section, Student } from "@schoolos/db
 import type { Actor } from "./auth";
 import { AuthError } from "./auth";
 import { todayInDhaka } from "./dates";
+import { studentSearchFilter } from "./students";
 
 const MAX_ROWS = 5000;
 type StudentRow = { _id: unknown; studentNumber: string; firstName: string; lastName?: string; dateOfBirth?: Date; gender?: string; sectionId?: unknown; status: string };
 type GuardianRow = { fullName: string; phone?: string; consent?: { sms?: boolean }; studentLinks: Array<{ studentId: unknown; relationship: string; isPrimary: boolean }> };
 
 /** Student list as CSV: number, name, class, status, birth date and primary guardian with SMS consent. Audited; school scoped. */
-export async function exportStudentsCsv(actor: Actor, opts: { sectionId?: string; status?: string }): Promise<{ csv: string; rows: number; truncated: boolean; today: string }> {
+export async function exportStudentsCsv(actor: Actor, opts: { sectionId?: string; status?: string; q?: string }): Promise<{ csv: string; rows: number; truncated: boolean; today: string }> {
   if (!can(actor.role, "student:export")) throw new AuthError(403, "Your role cannot export students");
   const { institutionId } = actor;
   const today = todayInDhaka();
   const filter: Record<string, unknown> = { institutionId };
   if (opts.sectionId && isObjectIdOrHexString(opts.sectionId)) filter.sectionId = opts.sectionId;
+  Object.assign(filter, studentSearchFilter(opts.q));
   if (opts.status !== "all") filter.status = opts.status === "WITHDRAWN" ? "WITHDRAWN" : "ACTIVE";
 
   const found = (await Student.find(filter).sort({ studentNumber: 1 }).limit(MAX_ROWS + 1).lean()) as unknown as StudentRow[];
@@ -48,7 +50,7 @@ export async function exportStudentsCsv(actor: Actor, opts: { sectionId?: string
       s.dateOfBirth ? s.dateOfBirth.toISOString().slice(0, 10) : "", s.gender ?? "", p?.g.fullName ?? "", p?.rel ?? "", p?.g.phone ?? "", p ? (p.g.consent?.sms ? "yes" : "no") : "",
     ];
   });
-  await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "STUDENTS_EXPORTED", entityType: "Student", entityId: today, metadata: { rows: rows.length, truncated, status: opts.status ?? "ACTIVE", sectionScoped: Boolean(filter.sectionId) } });
+  await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "STUDENTS_EXPORTED", entityType: "Student", entityId: today, metadata: { rows: rows.length, truncated, status: opts.status ?? "ACTIVE", sectionScoped: Boolean(filter.sectionId), searched: Boolean(filter.$or) } });
   const csv = toCsv(["Student no.", "Student", "Class", "Status", "Date of birth", "Gender", "Guardian", "Relationship", "Guardian phone", "SMS consent"], rows);
   return { csv, rows: rows.length, truncated, today };
 }

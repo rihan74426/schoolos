@@ -11,12 +11,14 @@ import { listNotices, noticeAudienceOptions } from "@/server/notices";
 import { previewNoticeAction, sendNoticeAction } from "./actions";
 import { getMessages } from "@/lib/locale";
 import { makeT } from "@/lib/t";
+import { pick } from "@/lib/client-t";
 
 export const dynamic = "force-dynamic";
 
 export default async function NoticesPage() {
   const actor = await resolveActiveMembership();
-  const t = makeT(await getMessages());
+  const messages = await getMessages();
+  const t = makeT(messages);
   await connectDb();
   if (!can(actor.role, "notices:send")) {
     return <><PageHeading title={t("ntcTitle")} description="" /><Card><p className="m-0 text-sm text-fg-muted">{t("ntcNoSend")}</p></Card></>;
@@ -31,7 +33,7 @@ export default async function NoticesPage() {
       <PageHeading title={t("ntcTitle")} description={t("ntcDesc")} />
       <Card className="mb-4">
         <h2 className="m-0 text-base font-semibold">{t("ntcNew")}</h2>
-        <NoticeComposer send={sendNoticeAction} preview={previewNoticeAction} nonce={randomUUID()} grades={options.grades} sections={options.sections} schoolName={school?.name ?? t("feeSchool")} />
+        <NoticeComposer send={sendNoticeAction} preview={previewNoticeAction} nonce={randomUUID()} grades={options.grades} sections={options.sections} schoolName={school?.name ?? t("feeSchool")} labels={pick(messages, "nc")} />
       </Card>
       <Card>
         <h2 className="m-0 text-base font-semibold">{t("ntcRecent")}</h2>

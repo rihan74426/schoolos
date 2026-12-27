@@ -9,7 +9,6 @@ const EXEMPT = new Set([
   "app/offline/page.tsx",
   "app/page.tsx",
   "app/roles/page.tsx",
-  "components/admin/notice-composer.tsx",
   "components/language-switch.tsx",
 ]);
 const BENGALI_TEXT = /[\u0980-\u09F2\u09F4-\u09FF]/;

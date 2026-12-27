@@ -13,6 +13,7 @@ import { getMarkSheet } from "@/server/exams";
 import { requestCorrectionAction } from "../../actions";
 import { getMessages } from "@/lib/locale";
 import { makeT } from "@/lib/t";
+import { pick } from "@/lib/client-t";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,8 @@ export default async function SheetPage(props: { params: Promise<{ assessmentId:
   const params = await props.params;
   const actor = await resolveActiveMembership();
   await connectDb();
-  const t = makeT(await getMessages());
+  const messages = await getMessages();
+  const t = makeT(messages);
   const m = await getMarkSheet(actor, params.assessmentId);
   if (!m) return <><PageHeading title={t("shtMarks")} description="" /><Card className="mb-4"><Notice tone="error">{t("shtNotFound")}</Notice></Card></>;
   return (
@@ -30,7 +32,7 @@ export default async function SheetPage(props: { params: Promise<{ assessmentId:
       {m.sheet.returnReason ? <Notice tone="error">{t("shtSentBack", { reason: m.sheet.returnReason })}</Notice> : null}
       {m.exam.status === "DRAFT" ? <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">{t("shtDraft")}</p></Card> : (
         <Card className="mb-4">
-          <MarksEntry assessmentId={m.paper.id} maxMarks={m.paper.maxMarks} students={m.students.map((s) => ({ ...s, status: s.status as "PRESENT" | "ABSENT" | "EXEMPT" | null }))} canEdit={m.canEdit} />
+          <MarksEntry assessmentId={m.paper.id} maxMarks={m.paper.maxMarks} students={m.students.map((s) => ({ ...s, status: s.status as "PRESENT" | "ABSENT" | "EXEMPT" | null }))} canEdit={m.canEdit} labels={pick(messages, "mk")} />
           {!m.canEdit && !m.canCorrect ? <p className="m-0 text-xs text-fg-muted">{t("shtLocked", { status: t(`st_${m.sheet.status}`) })}</p> : null}
         </Card>
       )}

@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formGrid } from "@/lib/form-classes";
 import { cn } from "@/lib/utils";
+import { makeClientT, type ClientT, type Labels } from "@/lib/client-t";
 
 type State = { ok: boolean; message: string } | null;
 type Option = { value: string; label: string };
@@ -17,7 +18,7 @@ const box = (state: State) =>
   cn("m-0 rounded-[10px] px-3 py-2 text-sm", state?.ok ? "bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] text-ok" : "bg-[color-mix(in_srgb,var(--err)_12%,transparent)] text-err");
 
 export function NoticeComposer({
-  send, preview, nonce, grades, sections, schoolName,
+  send, preview, nonce, grades, sections, schoolName, labels,
 }: {
   send: (s: State, fd: FormData) => Promise<State>;
   preview: (s: State, fd: FormData) => Promise<State>;
@@ -25,7 +26,9 @@ export function NoticeComposer({
   grades: Option[];
   sections: Option[];
   schoolName: string;
+  labels: Labels;
 }) {
+  const t = makeClientT(labels);
   const [sent, sendAction] = useActionState(send, null);
   const [previewed, previewAction] = useActionState(preview, null);
   // Controlled, because React resets uncontrolled fields after every action, which would erase a draft on an error.
@@ -63,47 +66,47 @@ export function NoticeComposer({
 
   return (
     <form action={sendAction} className={formGrid}>
-      <label>Start from a template (optional)
+      <label>{t("ncTemplate")}
         <Select defaultValue="" onChange={(e) => { applyStarter(e.target.value); e.target.value = ""; }}>
-          <option value="">Choose to fill the fields, then edit</option>
-          <optgroup label="English">{NOTICE_STARTERS.map((x) => <option key={`${x.key}:en`} value={`${x.key}:en`}>{x.en.title}</option>)}</optgroup>
-          <optgroup label="বাংলা">{NOTICE_STARTERS.map((x) => <option key={`${x.key}:bn`} value={`${x.key}:bn`}>{x.bn.title}</option>)}</optgroup>
+          <option value="">{t("ncTemplateHint")}</option>
+          <optgroup label={t("ncLangEn")}>{NOTICE_STARTERS.map((x) => <option key={`${x.key}:en`} value={`${x.key}:en`}>{x.en.title}</option>)}</optgroup>
+          <optgroup label={t("ncLangBn")}>{NOTICE_STARTERS.map((x) => <option key={`${x.key}:bn`} value={`${x.key}:bn`}>{x.bn.title}</option>)}</optgroup>
         </Select>
       </label>
       <input type="hidden" name="nonce" value={nonce} />
-      <label>Title<Input name="title" maxLength={120} required value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-      <label>Message (guardians see this in the app)<Textarea name="body" rows={5} maxLength={500} required value={body} onChange={(e) => setBody(e.target.value)} /><small className="text-xs text-fg-muted">{body.length}/500</small></label>
-      <label>Send to
+      <label>{t("ncTitle")}<Input name="title" maxLength={120} required value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <label>{t("ncMessage")}<Textarea name="body" rows={5} maxLength={500} required value={body} onChange={(e) => setBody(e.target.value)} /><small className="text-xs text-fg-muted">{body.length}/500</small></label>
+      <label>{t("ncSendTo")}
         <Select name="audience" value={audience} onChange={(e) => setAudience(e.target.value)}>
-          <option value="ALL">Everyone</option>
-          {grades.length ? <optgroup label="A whole class">{grades.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup> : null}
-          {sections.length ? <optgroup label="One section">{sections.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup> : null}
+          <option value="ALL">{t("ncEveryone")}</option>
+          {grades.length ? <optgroup label={t("ncWholeClass")}>{grades.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup> : null}
+          {sections.length ? <optgroup label={t("ncOneSection")}>{sections.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup> : null}
         </Select>
       </label>
-      <label className="flex items-center gap-2"><input type="checkbox" name="sendSms" className="size-5" checked={sms} onChange={(e) => setSms(e.target.checked)} /> Also send as SMS (only guardians who agreed to SMS)</label>
+      <label className="flex items-center gap-2"><input type="checkbox" name="sendSms" className="size-5" checked={sms} onChange={(e) => setSms(e.target.checked)} /> {t("ncAlsoSms")}</label>
       {sms ? (
         <fieldset className="grid gap-3 rounded-card border border-line p-3">
-          <legend className="px-1 text-sm font-semibold">SMS</legend>
-          <label className="flex items-center gap-2"><input type="checkbox" name="customSms" className="size-5" checked={customSms} onChange={(e) => setCustomSms(e.target.checked)} /> Write my own SMS wording</label>
+          <legend className="px-1 text-sm font-semibold">{t("ncSms")}</legend>
+          <label className="flex items-center gap-2"><input type="checkbox" name="customSms" className="size-5" checked={customSms} onChange={(e) => setCustomSms(e.target.checked)} /> {t("ncOwnSms")}</label>
           {customSms ? (
             <div className="grid gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-fg-muted">Insert:</span>
-                {["{school}", "{title}", "{body}"].map((t) => <Button key={t} type="button" variant="secondary" size="sm" onClick={() => insertToken(t)}>{t}</Button>)}
+                <span className="text-fg-muted">{t("ncInsert")}</span>
+                {["{school}", "{title}", "{body}"].map((token) => <Button key={token} type="button" variant="secondary" size="sm" onClick={() => insertToken(token)}>{token}</Button>)}
               </div>
-              <Textarea ref={smsRef} name="smsText" rows={3} maxLength={500} aria-label="SMS wording" value={smsText} onChange={(e) => setSmsText(e.target.value)} />
+              <Textarea ref={smsRef} name="smsText" rows={3} maxLength={500} aria-label={t("ncSmsWording")} value={smsText} onChange={(e) => setSmsText(e.target.value)} />
             </div>
-          ) : <p className="m-0 text-xs text-fg-muted">Standard wording: school name, title and message in one SMS.</p>}
-          <div aria-label="SMS preview" className="max-w-sm rounded-2xl rounded-es-sm bg-surface-2 p-3 text-sm leading-relaxed">{smsPreview || "…"}</div>
+          ) : <p className="m-0 text-xs text-fg-muted">{t("ncStandard")}</p>}
+          <div aria-label={t("ncSmsPreview")} className="max-w-sm rounded-2xl rounded-es-sm bg-surface-2 p-3 text-sm leading-relaxed">{smsPreview || "…"}</div>
           <p role="status" className={cn("m-0 text-xs", overLimit ? "font-semibold text-err" : "text-fg-muted")}>
-            {count.length} characters, {count.segments} SMS segment(s), {count.encoding === "UNICODE" ? "Bangla/Unicode: 70 characters per segment" : "English: 160 characters per segment"}.
-            {overLimit ? ` Keep it to ${NOTICE_SMS_MAX_SEGMENTS} segments or fewer.` : ""}
+            {t("ncCount", { chars: count.length, segments: count.segments, kind: count.encoding === "UNICODE" ? t("ncUnicode") : t("ncGsm") })}
+            {overLimit ? t("ncOver", { max: NOTICE_SMS_MAX_SEGMENTS }) : ""}
           </p>
         </fieldset>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <SendButton />
-        <PreviewButton formAction={previewAction} />
+        <SendButton t={t} />
+        <PreviewButton formAction={previewAction} t={t} />
       </div>
       {previewed ? <p role="status" className={box(previewed)}>{previewed.message}</p> : null}
       {sent ? <p role={sent.ok ? "status" : "alert"} className={box(sent)}>{sent.message}</p> : null}
@@ -111,12 +114,12 @@ export function NoticeComposer({
   );
 }
 
-function SendButton() {
+function SendButton({ t }: { t: ClientT }) {
   const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending}>{pending ? "Working…" : "Send"}</Button>;
+  return <Button type="submit" disabled={pending}>{pending ? t("ncWorking") : t("ncSend")}</Button>;
 }
 
-function PreviewButton({ formAction }: { formAction: (fd: FormData) => void }) {
+function PreviewButton({ formAction, t }: { formAction: (fd: FormData) => void; t: ClientT }) {
   const { pending } = useFormStatus();
-  return <Button type="submit" variant="secondary" disabled={pending} formAction={formAction}>Preview recipients</Button>;
+  return <Button type="submit" variant="secondary" disabled={pending} formAction={formAction}>{t("ncPreview")}</Button>;
 }

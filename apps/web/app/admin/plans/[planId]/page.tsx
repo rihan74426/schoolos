@@ -8,47 +8,50 @@ import { Notice } from "@/components/ui/notice";
 import { requirePermission } from "@/server/auth";
 import { getPlanDetail } from "@/server/plans";
 import { assignPlanGoalAction, closePlanAction } from "../actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
-const ROLE_NAME: Record<string, string> = { ADMIN: "Admins", PRINCIPAL: "Principals", VICE_PRINCIPAL: "Vice principals", ACADEMIC_COORDINATOR: "Coordinators", TEACHER: "Teachers", ACCOUNTS: "Accounts staff" };
 
 export default async function PlanPage(props: { params: Promise<{ planId: string }> }) {
   const { planId } = await props.params;
+  const t = makeT(await getMessages());
+  const roleName = (r: string) => t(`role_${r}`);
   const actor = await requirePermission("plans:work");
   await connectDb();
   const d = await getPlanDetail(actor, planId);
-  if (!d) return <><PageHeading title="Plan" description="" /><Card className="mb-4"><Notice tone="error">Plan not found, or not on the front board yet.</Notice></Card></>;
+  if (!d) return <><PageHeading title={t("pdTitle")} description="" /><Card className="mb-4"><Notice tone="error">{t("pdNotFound")}</Notice></Card></>;
   const { plan, progress } = { plan: d.plan, progress: d.plan.progress };
   return (
     <>
-      <PageHeading title={plan.title} description={plan.summary || "No summary."} />
-      <p><Link href="/admin/plans">← Plans</Link></p>
+      <PageHeading title={plan.title} description={plan.summary || t("pdNoSummary")} />
+      <p><Link href="/admin/plans">{t("pdBack")}</Link></p>
       <Card className="mb-4">
-        <p className="m-0 text-sm"><b>{progress.percent}%</b> done · {progress.done} of {progress.total} goals · {progress.remaining} left</p>
+        <p className="m-0 text-sm">{t("pdProgress", { percent: progress.percent, done: progress.done, total: progress.total, remaining: progress.remaining })}</p>
         <div className="mt-2 h-2 w-full overflow-hidden rounded bg-surface-2"><div className="h-2 rounded bg-brand" style={{ width: `${progress.percent}%` }} /></div>
       </Card>
       {d.assignable ? (
         <Card className="mb-4">
-          <h2 className="m-0 mb-2 text-base font-semibold">Hand a goal to your team</h2>
-          <ActionForm action={assignPlanGoalAction} submitLabel="Give goal">
+          <h2 className="m-0 mb-2 text-base font-semibold">{t("pdHand")}</h2>
+          <ActionForm action={assignPlanGoalAction} submitLabel={t("pdGive")}>
             <input type="hidden" name="planId" value={plan.id} />
-            <Input name="title" placeholder="Goal for the team" required minLength={3} maxLength={140} />
-            <Input name="plannedDay" type="date" aria-label="Planned day (optional)" />
+            <Input name="title" placeholder={t("pdPhGoal")} required minLength={3} maxLength={140} />
+            <Input name="plannedDay" type="date" aria-label={t("glPlannedDay")} />
             <select name="target" required defaultValue="">
-              <option value="" disabled>Who?</option>
-              {d.roles.map((r) => <option key={r} value={`role:${r}`}>Everyone: {ROLE_NAME[r] ?? r}</option>)}
-              {d.people.map((m) => <option key={m.id} value={`member:${m.id}`}>{m.name} ({ROLE_NAME[m.role] ?? m.role})</option>)}
+              <option value="" disabled>{t("pdWho")}</option>
+              {d.roles.map((r) => <option key={r} value={`role:${r}`}>{t("glEveryone", { role: roleName(r) })}</option>)}
+              {d.people.map((m) => <option key={m.id} value={`member:${m.id}`}>{m.name} ({roleName(m.role)})</option>)}
             </select>
           </ActionForm>
         </Card>
-      ) : <Notice tone="error">{plan.status === "ON_BOARD" ? "Goals can be handed out in the plan's month, or the month before it." : "This plan is not on the front board."}</Notice>}
+      ) : <Notice tone="error">{plan.status === "ON_BOARD" ? t("pdWindow") : t("pdNotOnBoard")}</Notice>}
       <Card className="mb-4">
-        <h2 className="m-0 mb-2 text-base font-semibold">Goals under this plan</h2>
-        {d.goals.length ? <div className="overflow-x-auto"><table><thead><tr><th>Person</th><th>Goal</th><th>Day</th><th>Status</th></tr></thead><tbody>
-          {d.goals.map((g) => <tr key={g.id}><td>{g.person}</td><td>{g.title}</td><td>{g.plannedDay ?? "—"}</td><td>{g.done ? `Done${g.note ? `: ${g.note}` : ""}` : "Open"}</td></tr>)}
-        </tbody></table></div> : <p className="m-0 text-sm text-fg-muted">Nobody has been given a goal yet.</p>}
+        <h2 className="m-0 mb-2 text-base font-semibold">{t("pdGoalsUnder")}</h2>
+        {d.goals.length ? <div className="overflow-x-auto"><table><thead><tr><th>{t("pdPerson")}</th><th>{t("pdGoal")}</th><th>{t("pdDay")}</th><th>{t("pdStatus")}</th></tr></thead><tbody>
+          {d.goals.map((g) => <tr key={g.id}><td>{g.person}</td><td>{g.title}</td><td>{g.plannedDay ?? "—"}</td><td>{g.done ? (g.note ? t("pdDoneNote", { note: g.note }) : t("pdDone")) : t("pdOpen")}</td></tr>)}
+        </tbody></table></div> : <p className="m-0 text-sm text-fg-muted">{t("pdNobody")}</p>}
       </Card>
-      {plan.status === "ON_BOARD" && ["OWNER", "ADMIN", "PRINCIPAL"].includes(actor.role) ? <ActionForm action={closePlanAction} submitLabel="Close this plan"><input type="hidden" name="planId" value={plan.id} /></ActionForm> : null}
+      {plan.status === "ON_BOARD" && ["OWNER", "ADMIN", "PRINCIPAL"].includes(actor.role) ? <ActionForm action={closePlanAction} submitLabel={t("pdClose")}><input type="hidden" name="planId" value={plan.id} /></ActionForm> : null}
     </>
   );
 }

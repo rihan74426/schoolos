@@ -9,23 +9,26 @@ import { useState } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { InviteState } from "@/app/admin/settings/actions";
+import type { InviteLabels } from "@/lib/invite-labels";
 
-function Submit({ label }: { label: string }) {
+function Submit({ label, creating }: { label: string; creating: string }) {
   const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending}>{pending ? "Creating…" : label}</Button>;
+  return <Button type="submit" disabled={pending}>{pending ? creating : label}</Button>;
 }
 
 export function InviteForm({
   action,
   roles = [],
   hidden,
-  submitLabel = "Create invite link",
+  submitLabel,
+  labels,
 }: {
   action: (state: InviteState, formData: FormData) => Promise<InviteState>;
   roles?: string[];
   /** Fixed fields (e.g. guardianId). When set, the role and note inputs are hidden. */
   hidden?: Record<string, string>;
-  submitLabel?: string;
+  submitLabel: string;
+  labels: InviteLabels;
 }) {
   const [state, formAction] = useActionState(action, null);
   const [copied, setCopied] = useState(false);
@@ -45,27 +48,27 @@ export function InviteForm({
     <form action={formAction} className={formGrid}>
       {hidden ? Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />) : (
         <>
-          <label>Role
+          <label>{labels.role}
             <Select name="role" defaultValue="TEACHER">
-              {roles.map((r) => <option key={r} value={r}>{r.replace(/_/g, " ").toLowerCase()}</option>)}
+              {roles.map((r) => <option key={r} value={r}>{labels.roles[r] ?? r}</option>)}
             </Select>
           </label>
-          <label>Who is it for? (optional note)
-            <Input name="inviteeNote" maxLength={80} placeholder="e.g. Maulana Karim, Class 6" />
+          <label>{labels.note}
+            <Input name="inviteeNote" maxLength={80} placeholder={labels.notePh} />
           </label>
         </>
       )}
-      <Submit label={submitLabel} />
+      <Submit label={submitLabel} creating={labels.creating} />
       {state ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
       {state?.ok && state.link ? (
         <div className="wide grid gap-2">
-          <Input readOnly value={state.link} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
+          <Input readOnly value={state.link} aria-label={labels.link} onFocus={(e) => e.currentTarget.select()} />
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
-            <a className={buttonVariants({ variant: "secondary" })} target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(state.shareText ?? state.link)}`}>WhatsApp</a>
+            <Button type="button" onClick={copy}>{copied ? labels.copied : labels.copy}</Button>
+            <a className={buttonVariants({ variant: "secondary" })} target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(state.shareText ?? state.link)}`}>{labels.whatsapp}</a>
             {canShare ? (
               <Button type="button" onClick={() => navigator.share({ text: state.shareText, url: state.link }).catch(() => null)}>
-                Messenger / other apps
+                {labels.share}
               </Button>
             ) : null}
           </div>

@@ -33,7 +33,7 @@ beforeAll(async () => {
     { institutionId: schoolA, studentNumber: "102", firstName: "Plain", lastName: "Child" },
     { institutionId: schoolB, studentNumber: "101", firstName: "Foreign" },
   ]);
-  [evil, plain, foreign] = kids.map((k) => k._id);
+  [evil, plain, foreign] = kids.map((k: { _id: unknown }) => k._id);
 });
 afterAll(async () => {
   await mongoose.disconnect();

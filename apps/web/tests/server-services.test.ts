@@ -35,7 +35,7 @@ beforeAll(async () => {
   const students = await Student.create(
     ["1", "2"].map((n) => ({ institutionId: schoolA, studentNumber: n, firstName: "S" + n, lastName: "X", sectionId: section._id })),
   );
-  studentIds = students.map((s) => String(s._id));
+  studentIds = students.map((s: { _id: unknown }) => String(s._id));
 });
 
 afterAll(async () => {

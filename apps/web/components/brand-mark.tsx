@@ -11,7 +11,7 @@ export function BrandLockup({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-bold ${className}`}>
       <BrandMark />
-      <span>SchoolOS</span>
+      <span>{"SchoolOS"}</span>
     </span>
   );
 }

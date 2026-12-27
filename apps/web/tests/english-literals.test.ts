@@ -8,26 +8,8 @@ import { describe, expect, it } from "vitest";
  * delete a file from the list when it is done. New files must not add English literals.
  */
 const NOT_MIGRATED: string[] = [
-  "app/admin/loading.tsx",
-  "app/admin/not-found.tsx",
-  "app/admin/settings/page.tsx",
-  "app/admin/settings/page.tsx",
-  "app/admin/settings/settings-category.tsx",
-  "app/admin/settings/settings-category.tsx",
   "app/offline/page.tsx",
-  "app/offline/page.tsx",
-  "app/admin/select-school/page.tsx",
-  "app/admin/welcome/page.tsx",
-  "app/apply/[slug]/page.tsx",
-  "app/join/[token]/page.tsx",
-  "app/offline/page.tsx",
-  "app/onboarding/onboarding-form.tsx",
-  "app/onboarding/page.tsx",
   "app/page.tsx",
-  "components/admin/coming-soon.tsx",
-  "components/admin/offline-sync.tsx",
-  "components/brand-mark.tsx",
-  "components/pwa-register.tsx",
 ];
 
 const JSX_TEXT = /(?<!=)>\s*([A-Z][A-Za-z][A-Za-z0-9 ,.'’!?:\-—/()&·→←…]{2,})\s*</g;

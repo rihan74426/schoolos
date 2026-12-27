@@ -12,7 +12,7 @@ export default async function GuardianLayout({ children }: { children: React.Rea
         <SchoolLogo className="size-10 rounded-md object-contain" fallback={<span />} />
         <div className="flex items-center gap-2">
           <LanguageSwitch current={locale} label={m.language} />
-          <PwaRegister />
+          <PwaRegister label={m.pwaInstall} />
           <UserButton />
         </div>
       </header>

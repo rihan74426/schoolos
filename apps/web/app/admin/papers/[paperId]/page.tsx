@@ -30,32 +30,32 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
   const pdf = `/admin/papers/${paperId}/pdf`;
   return (
     <>
-      <PageHeading title={`${r.className} · ${r.subjectName}`} description={`Status: ${paper.status}${paper.returnReason ? ` · Returned: ${paper.returnReason}` : ""}`} />
+      <PageHeading title={`${r.className} · ${r.subjectName}`} description={t("pvStatus", { status: t(`ppSt_${paper.status}`) }) + (paper.returnReason ? t("pvReturned", { reason: paper.returnReason }) : "")} />
       <Card className="mb-4">
         {writable ? (
-          <ActionForm action={savePaperAction} submitLabel="Save draft" className="grid gap-4">
+          <ActionForm action={savePaperAction} submitLabel={t("pvSaveDraft")} className="grid gap-4">
             <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable bank={bank as never} canAi={can(actor.role, "ai:remake")} />
           </ActionForm>
         ) : <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable={false} />}
       </Card>
       <Card className="grid gap-3">
         <form method="get" action={pdf} className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-sm font-medium">Logo
-            <Select name="logo" defaultValue=""><option value="">School default</option><option value="top">Top</option><option value="watermark">Watermark</option><option value="both">Both</option><option value="none">None</option></Select>
+          <label className="grid gap-1 text-sm font-medium">{t("pvLogo")}
+            <Select name="logo" defaultValue=""><option value="">{t("pvLogoDefault")}</option><option value="top">{t("pvLogoTop")}</option><option value="watermark">{t("pvLogoWatermark")}</option><option value="both">{t("pvLogoBoth")}</option><option value="none">{t("pvLogoNone")}</option></Select>
           </label>
           {paper.status !== "APPROVED" ? <input type="hidden" name="draft" value="1" /> : null}
-          <button type="submit" className="text-sm font-semibold text-brand">{paper.status === "APPROVED" ? "Download PDF" : "Preview draft PDF"}</button>
+          <button type="submit" className="text-sm font-semibold text-brand">{paper.status === "APPROVED" ? t("pvDownload") : t("pvPreview")}</button>
         </form>
         <div className="flex flex-wrap gap-3">
-          {can(actor.role, "papers:template") ? <ActionForm action={saveTemplateAction} submitLabel="Save structure as template" className="flex flex-wrap items-end gap-2">{idField}<Input name="name" required minLength={2} maxLength={120} placeholder="Template name" /></ActionForm> : null}
-          {paper.status === "DRAFT" && writable ? <ActionForm action={submitPaperAction} submitLabel="Send for review" className="flex">{idField}</ActionForm> : null}
-          {paper.status === "REVIEW" && approver && check.ok ? <ActionForm action={approvePaperAction} submitLabel="Approve" className="flex">{idField}</ActionForm> : null}
+          {can(actor.role, "papers:template") ? <ActionForm action={saveTemplateAction} submitLabel={t("pvSaveTemplate")} className="flex flex-wrap items-end gap-2">{idField}<Input name="name" required minLength={2} maxLength={120} placeholder={t("pvTemplateName")} /></ActionForm> : null}
+          {paper.status === "DRAFT" && writable ? <ActionForm action={submitPaperAction} submitLabel={t("pvSend")} className="flex">{idField}</ActionForm> : null}
+          {paper.status === "REVIEW" && approver && check.ok ? <ActionForm action={approvePaperAction} submitLabel={t("pvApprove")} className="flex">{idField}</ActionForm> : null}
           {paper.status !== "DRAFT" && approver ? (
-            <ActionForm action={returnPaperAction} submitLabel={paper.status === "APPROVED" ? "Reopen" : "Return"} className="flex flex-wrap items-end gap-2">{idField}<Input name="reason" required minLength={5} placeholder="Reason" /></ActionForm>
+            <ActionForm action={returnPaperAction} submitLabel={paper.status === "APPROVED" ? t("pvReopen") : t("pvReturn")} className="flex flex-wrap items-end gap-2">{idField}<Input name="reason" required minLength={5} placeholder={t("pvReason")} /></ActionForm>
           ) : null}
-          {can(actor.role, "papers:write") ? <ActionForm action={clonePaperAction} submitLabel="Copy as new draft" className="flex">{idField}</ActionForm> : null}
-          {paper.status === "APPROVED" && can(actor.role, "papers:write") ? <ActionForm action={bankPaperAction} submitLabel="Add questions to bank" className="flex">{idField}</ActionForm> : null}
-          {paper.status === "DRAFT" && writable ? <ActionForm action={deletePaperAction} submitLabel="Delete draft" confirm={t("confirmDeletePaper")} className="flex">{idField}</ActionForm> : null}
+          {can(actor.role, "papers:write") ? <ActionForm action={clonePaperAction} submitLabel={t("pvClone")} className="flex">{idField}</ActionForm> : null}
+          {paper.status === "APPROVED" && can(actor.role, "papers:write") ? <ActionForm action={bankPaperAction} submitLabel={t("pvToBank")} className="flex">{idField}</ActionForm> : null}
+          {paper.status === "DRAFT" && writable ? <ActionForm action={deletePaperAction} submitLabel={t("pvDelete")} confirm={t("confirmDeletePaper")} className="flex">{idField}</ActionForm> : null}
         </div>
       </Card>
     </>

@@ -17,7 +17,7 @@ beforeAll(async () => {
   [kidA, kidB] = (await Student.create([
     { institutionId: school, studentNumber: "1", firstName: "Amin" },
     { institutionId: school, studentNumber: "2", firstName: "Bilal" },
-  ])).map((s) => s._id);
+  ])).map((s: { _id: unknown }) => s._id);
   await Guardian.create([
     { institutionId: school, fullName: "A", phone: "01700000001", membershipId: memA, studentLinks: [{ studentId: kidA, relationship: "Father" }] },
     { institutionId: school, fullName: "B", phone: "01700000002", membershipId: memB, studentLinks: [{ studentId: kidB, relationship: "Father" }] },

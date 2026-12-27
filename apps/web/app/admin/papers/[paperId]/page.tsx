@@ -13,13 +13,16 @@ import { listBank } from "@/server/question-bank";
 import { approvePaperAction, bankPaperAction, clonePaperAction, deletePaperAction, returnPaperAction, saveTemplateAction, savePaperAction, submitPaperAction } from "../actions";
 import { getMessages } from "@/lib/locale";
 import { makeT } from "@/lib/t";
+import { pick } from "@/lib/client-t";
 
 export const dynamic = "force-dynamic";
 
 export default async function PaperPage(props: { params: Promise<{ paperId: string }> }) {
   const { paperId } = await props.params;
   const actor = await resolveActiveMembership();
-  const t = makeT(await getMessages());
+  const messages = await getMessages();
+  const t = makeT(messages);
+  const labels = { ...pick(messages, "pe"), ...pick(messages, "ppKind_") };
   await connectDb();
   const r = await getPaper(actor, paperId);
   if (!r) notFound();
@@ -34,9 +37,9 @@ export default async function PaperPage(props: { params: Promise<{ paperId: stri
       <Card className="mb-4">
         {writable ? (
           <ActionForm action={savePaperAction} submitLabel={t("pvSaveDraft")} className="grid gap-4">
-            <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable bank={bank as never} canAi={can(actor.role, "ai:remake")} />
+            <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable bank={bank as never} canAi={can(actor.role, "ai:remake")} labels={labels} />
           </ActionForm>
-        ) : <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable={false} />}
+        ) : <PaperEditor initial={paper.content as never} id={paperId} version={paper.version} writable={false} labels={labels} />}
       </Card>
       <Card className="grid gap-3">
         <form method="get" action={pdf} className="flex flex-wrap items-end gap-3">

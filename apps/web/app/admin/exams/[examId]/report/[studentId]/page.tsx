@@ -19,15 +19,15 @@ export default async function ReportCardPage(props: { params: Promise<{ examId: 
   const actor = await resolveActiveMembership();
   const tUi = makeT(await getMessages());
   await connectDb();
-  if (!can(actor.role, "exams:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">Your role cannot view results.</p></Card>;
+  if (!can(actor.role, "exams:read")) return <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">{tUi("rcNoAccess")}</p></Card>;
   const c = await getReportCard(actor, params.examId, params.studentId);
-  if (!c) return <Card className="mb-4"><Notice tone="error">Report card not found. Results may not be published yet.</Notice></Card>;
+  if (!c) return <Card className="mb-4"><Notice tone="error">{tUi("rcNotFound")}</Notice></Card>;
   const t = reportLabels(c.locale);
   const r = c.result;
   const rows = r.subjects as unknown as SubjectRow[];
   return (
     <>
-      <p className="flex flex-wrap items-center gap-3 print:hidden"><Link className="font-semibold text-brand" href={`/admin/exams/${c.exam.id}/results`}>← Results</Link> {can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${params.studentId}`}>{tUi("linkStudentProfile")}</Link> : null} <PrintButton label="Print report card" /></p>
+      <p className="flex flex-wrap items-center gap-3 print:hidden"><Link className="font-semibold text-brand" href={`/admin/exams/${c.exam.id}/results`}>{tUi("rcBack")}</Link> {can(actor.role, "student:read") ? <Link className="font-semibold text-brand" href={`/admin/students/${params.studentId}`}>{tUi("linkStudentProfile")}</Link> : null} <PrintButton label={tUi("rcPrint")} /></p>
       <article className={`report-card locale-${c.locale}`} dir={reportDir(c.locale)} lang={c.locale}>
         <h1 className="m-0 text-xl font-bold">{c.school}</h1>
         <h2 className="m-0 text-base font-semibold">{t.card} · {c.exam.name}{c.exam.term ? ` · ${c.exam.term}` : ""}</h2>

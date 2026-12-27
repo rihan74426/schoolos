@@ -7,8 +7,10 @@ import { Select } from "@/components/ui/select";
 import { useState, useTransition } from "react";
 import { importStudentsAction } from "@/app/admin/students/actions";
 import type { ImportResult } from "@/app/admin/students/actions";
+import { makeClientT, type Labels } from "@/lib/client-t";
 
-export function ImportClient({ sections }: { sections: Array<{ id: string; label: string }> }) {
+export function ImportClient({ sections, labels }: { sections: Array<{ id: string; label: string }>; labels: Labels }) {
+  const t = makeClientT(labels);
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
   const [sectionId, setSectionId] = useState("");
@@ -20,7 +22,7 @@ export function ImportClient({ sections }: { sections: Array<{ id: string; label
     if (!file) return;
     if (file.size > 1_000_000) {
       setText("");
-      setResult({ ok: false, error: "File is too large (max 1 MB)" });
+      setResult({ ok: false, error: t("imTooLarge") });
       return;
     }
     setFileName(file.name);
@@ -32,17 +34,17 @@ export function ImportClient({ sections }: { sections: Array<{ id: string; label
 
   return (
     <div className={formGrid}>
-      <label className="wide">CSV file
+      <label className="wide">{t("imFile")}
         <input type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
-      <label>Enroll everyone in
+      <label>{t("imEnroll")}
         <Select value={sectionId} onChange={(e) => { setSectionId(e.target.value); setResult(null); }}>
-          <option value="">Don&apos;t enroll yet</option>
+          <option value="">{t("imNoEnroll")}</option>
           {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </Select>
       </label>
       <Button type="button" disabled={!text || pending} onClick={() => run(false)}>
-        {pending ? "Checking…" : "Preview"}
+        {pending ? t("imChecking") : t("imPreview")}
       </Button>
 
       {result && !result.ok ? <Notice tone="error" className="md:col-span-2">{result.error}</Notice> : null}
@@ -51,25 +53,25 @@ export function ImportClient({ sections }: { sections: Array<{ id: string; label
         <div className="wide grid gap-3">
           <p role="status" className={report.committed ? "text-ok" : "text-fg-muted"}>
             {report.committed
-              ? `Imported ${report.validCount} students.${report.errors.length ? ` ${report.errors.length} problem(s) were skipped.` : ""}`
-              : `${fileName}: ${report.validCount} of ${report.total} rows are ready. Rows with problems are skipped.`}
+              ? t("imDone", { n: report.validCount }) + (report.errors.length ? t("imSkipped", { n: report.errors.length }) : "")
+              : t("imReady", { file: fileName, valid: report.validCount, total: report.total })}
           </p>
           {report.errors.length ? (
             <div className="overflow-x-auto">
-              <table><thead><tr><th>Line</th><th>Problem</th></tr></thead>
+              <table><thead><tr><th>{t("imLine")}</th><th>{t("imProblem")}</th></tr></thead>
                 <tbody>{report.errors.map((e, i) => <tr key={i}><td>{e.line}</td><td>{e.message}</td></tr>)}</tbody></table>
             </div>
           ) : null}
           {report.preview.length && !report.committed ? (
             <div className="overflow-x-auto">
-              <table><thead><tr><th>Line</th><th>ID</th><th>Student</th><th>Guardian</th></tr></thead>
+              <table><thead><tr><th>{t("imLine")}</th><th>{t("imId")}</th><th>{t("imStudent")}</th><th>{t("imGuardian")}</th></tr></thead>
                 <tbody>{report.preview.map((r) => <tr key={r.line}><td>{r.line}</td><td>{r.studentNumber}</td><td>{r.name}</td><td>{r.guardian ?? "—"}</td></tr>)}</tbody></table>
-              {report.validCount > report.preview.length ? <p className="m-0 text-xs text-fg-muted">Showing the first {report.preview.length}.</p> : null}
+              {report.validCount > report.preview.length ? <p className="m-0 text-xs text-fg-muted">{t("imShowing", { n: report.preview.length })}</p> : null}
             </div>
           ) : null}
           {!report.committed && report.validCount > 0 ? (
             <Button type="button" disabled={pending} onClick={() => run(true)}>
-              {pending ? "Importing…" : `Import ${report.validCount} students`}
+              {pending ? t("imImporting") : t("imImport", { n: report.validCount })}
             </Button>
           ) : null}
         </div>

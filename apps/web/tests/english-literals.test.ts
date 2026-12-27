@@ -26,7 +26,6 @@ const NOT_MIGRATED: string[] = [
   "app/page.tsx",
   "components/admin/coming-soon.tsx",
   "components/admin/offline-sync.tsx",
-  "components/admin/paper-editor.tsx",
   "components/brand-mark.tsx",
   "components/pwa-register.tsx",
 ];

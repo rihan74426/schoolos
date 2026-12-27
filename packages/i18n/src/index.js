@@ -1746,6 +1746,12 @@ const en = {
   pePassed: " Marks check passed.",
   peNoAdd: "Sections do not add up to the full marks.",
   peInvalid: "Some fields are invalid.",
+  pwaInstall: "Install app",
+  osOne: "1 attendance register is saved on this phone and will be sent when you are back online.",
+  osMany: "{n} attendance registers are saved on this phone and will be sent when you are back online.",
+  osRejected: "Attendance for {date} was not accepted: {error}. Open the register to check it.",
+  osDismiss: "Dismiss",
+  osRefused: "The server refused this attendance",
 };
 
 const bn = {
@@ -3497,6 +3503,12 @@ const bn = {
   pePassed: " নম্বর যাচাই সফল.",
   peNoAdd: "অংশগুলোর যোগফল পূর্ণমানের সমান নয়।",
   peInvalid: "কিছু ঘর সঠিক নয়।",
+  pwaInstall: "অ্যাপ ইনস্টল করুন",
+  osOne: "১টি হাজিরা খাতা এই ফোনে সংরক্ষিত আছে এবং অনলাইনে ফিরলে পাঠানো হবে।",
+  osMany: "{n}টি হাজিরা খাতা এই ফোনে সংরক্ষিত আছে এবং অনলাইনে ফিরলে পাঠানো হবে।",
+  osRejected: "{date} তারিখের হাজিরা গ্রহণ করা হয়নি: {error}। খাতা খুলে যাচাই করুন।",
+  osDismiss: "বন্ধ করুন",
+  osRefused: "সার্ভার এই হাজিরা গ্রহণ করেনি",
 };
 
 const ar = {
@@ -5247,6 +5259,12 @@ const ar = {
   pePassed: " نجح التحقق من الدرجات.",
   peNoAdd: "مجموع الأقسام لا يساوي الدرجة الكاملة.",
   peInvalid: "بعض الحقول غير صالحة.",
+  pwaInstall: "تثبيت التطبيق",
+  osOne: "سجل حضور واحد محفوظ على هذا الهاتف وسيُرسل عند عودة الاتصال.",
+  osMany: "{n} سجلات حضور محفوظة على هذا الهاتف وستُرسل عند عودة الاتصال.",
+  osRejected: "لم يُقبل حضور {date}: {error}. افتح السجل للتحقق.",
+  osDismiss: "إغلاق",
+  osRefused: "رفض الخادم هذا الحضور",
 };
 
 export const locales = { en, bn, ar };

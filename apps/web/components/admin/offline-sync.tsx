@@ -18,7 +18,9 @@ import { ATTENDANCE_QUEUE_EVENT, readAttendanceQueue, writeAttendanceQueue } fro
 type Item = ReturnType<typeof parseAttendanceQueue>[number];
 
 /** Sends attendance saved while offline, for the signed-in person only, and shows what is waiting or was refused. */
-export function OfflineSync({ actorKey }: { actorKey: string }) {
+export type OfflineSyncLabels = { one: string; many: string; rejected: string; dismiss: string; refused: string };
+
+export function OfflineSync({ actorKey, labels }: { actorKey: string; labels: OfflineSyncLabels }) {
   const router = useRouter();
   const running = useRef(false);
   const [pending, setPending] = useState(0);
@@ -45,7 +47,7 @@ export function OfflineSync({ actorKey }: { actorKey: string }) {
           break; // still offline or server down: keep everything, try again later
         }
         q = readAttendanceQueue(); // re-read: the roster may have queued something while we waited
-        q = res.ok ? removeAttendanceItem(q, item) : rejectAttendanceItem(q, item, res.error ?? "The server refused this attendance");
+        q = res.ok ? removeAttendanceItem(q, item) : rejectAttendanceItem(q, item, res.error ?? labels.refused);
         writeAttendanceQueue(q);
         if (res.ok) setSent((n) => n + 1);
       }
@@ -53,7 +55,7 @@ export function OfflineSync({ actorKey }: { actorKey: string }) {
       running.current = false;
       refresh();
     }
-  }, [actorKey, refresh]);
+  }, [actorKey, refresh, labels.refused]);
 
   useEffect(() => {
     const kick = () => { refresh(); void flush(); };
@@ -71,13 +73,13 @@ export function OfflineSync({ actorKey }: { actorKey: string }) {
     <div className="mb-4 grid gap-2">
       {pending > 0 ? (
         <p role="status" className="m-0 rounded-[10px] bg-brand-soft p-3 text-sm text-brand">
-          {pending} attendance {pending === 1 ? "register is" : "registers are"} saved on this phone and will be sent when you are back online.
+          {pending === 1 ? labels.one : labels.many.replace("{n}", String(pending))}
         </p>
       ) : null}
       {rejected.map((r) => (
         <div key={`${r.sectionId}-${r.date}`} role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-err p-3 text-sm text-err">
-          <span>Attendance for {r.date} was not accepted: {r.error}. Open the register to check it.</span>
-          <Button variant="secondary" onClick={() => { writeAttendanceQueue(removeAttendanceItem(readAttendanceQueue(), r)); refresh(); }}>Dismiss</Button>
+          <span>{labels.rejected.replace("{date}", r.date).replace("{error}", r.error ?? "")}</span>
+          <Button variant="secondary" onClick={() => { writeAttendanceQueue(removeAttendanceItem(readAttendanceQueue(), r)); refresh(); }}>{labels.dismiss}</Button>
         </div>
       ))}
     </div>

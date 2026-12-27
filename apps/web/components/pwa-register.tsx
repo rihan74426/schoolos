@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 /** Registers the service worker (production only) and offers "Install app" when the browser allows it. */
-export function PwaRegister() {
+export function PwaRegister({ label }: { label: string }) {
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function PwaRegister() {
         setInstallEvent(null);
       }}
     >
-      Install app
+      {label}
     </button>
   );
 }

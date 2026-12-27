@@ -139,7 +139,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           {tour ? <TourHelp className={linkClass} label={messages.tourHelp} /> : null}
           {activeMembership && role && can(role, "tasks:work") ? <Suspense fallback={null}><NoticeBell actor={{ institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as never} /></Suspense> : null}
           <LanguageSwitch current={locale} label={messages.language} />
-          <PwaRegister />
+          <PwaRegister label={messages.pwaInstall} />
           <form action={setThemeAction}>
             <input type="hidden" name="theme" value={nextTheme} />
             <Button type="submit" variant="ghost" size="icon" aria-label={t("themeSwitch", { now: themeName(theme), next: themeName(nextTheme) })} title={themeName(theme)}>
@@ -154,7 +154,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
             />
           ) : <span className="font-semibold text-fg">{messages.setupRequired}</span>}
         </header>
-        <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{activeMembership && role && can(role, "attendance:submit") ? <OfflineSync actorKey={String(activeMembership._id)} /> : null}{children}</main>
+        <main className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] motion-safe:animate-page-in sm:p-6 md:pb-8 lg:p-8">{activeMembership && role && can(role, "attendance:submit") ? <OfflineSync actorKey={String(activeMembership._id)} labels={{ one: t("osOne"), many: t("osMany"), rejected: t("osRejected"), dismiss: t("osDismiss"), refused: t("osRefused") }} /> : null}{children}</main>
       </div>
       <MobileNav groups={groups} label={t("quickNav")} />
       {tour ? <Tour labels={tourLabels(messages as Record<string, string>)} stops={tour.stops} status={tour.state?.status ?? "NONE"} step={tour.state?.step ?? 0} nextAction={tour.nextAction} /> : null}

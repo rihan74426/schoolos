@@ -5,11 +5,14 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { connectDb, Institution, Membership } from "@schoolos/db";
 import { isBootstrapAllowed } from "@/server/bootstrap";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 import { OnboardingForm } from "./onboarding-form";
 
 export default async function OnboardingPage() {
   const { userId } = await auth();
   if (!userId) redirect("/sign-in");
+  const t = makeT(await getMessages());
 
   await connectDb();
   const memberships = await Membership.find({
@@ -22,29 +25,25 @@ export default async function OnboardingPage() {
   return (
     <main className="grid min-h-dvh place-items-center bg-bg p-4">
       <section className="w-full max-w-lg rounded-[20px] border border-line bg-surface p-6 shadow-card sm:p-8">
-        <p className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.12em] text-fg-muted">SchoolOS setup</p>
+        <p className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.12em] text-fg-muted">{t("obTag")}</p>
         <BrandMark className="mb-3 h-10 w-auto" />
         <h1 className="m-0 mb-3 text-2xl font-bold text-fg">
-          {isBootstrapAvailable
-            ? "Set up your school"
-            : "You need an invitation"}
+          {isBootstrapAvailable ? t("obSetUp") : t("obNeedInvite")}
         </h1>
         {isBootstrapAvailable ? (
           <>
             <p className="m-0 text-sm leading-relaxed text-fg-muted">
-              Create the first institution. Your signed-in account will become
-              its owner.
+              {t("obCreateFirst")}
             </p>
-            <OnboardingForm />
+            <OnboardingForm labels={{ name: t("obName"), locale: t("obLocale"), preset: t("obPreset"), school: t("obPresetSchool"), madrasa: t("obPresetMadrasa"), hint: t("obHint"), creating: t("obCreating"), create: t("obCreate"), en: t("sylLangEn"), bn: t("sylLangBn"), ar: t("sylLangAr") }} />
           </>
         ) : (
           <>
             <p className="m-0 text-sm leading-relaxed text-fg-muted">
-              Initial setup has already been claimed. Ask an institution owner
-              to invite your account.
+              {t("obClaimed")}
             </p>
             <Link className={buttonVariants({ className: "mt-5" })} href="/">
-              Return home
+              {t("obHome")}
             </Link>
           </>
         )}

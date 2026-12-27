@@ -15,9 +15,7 @@ import { getMessages } from "@/lib/locale";
 import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
-const KIND_LABEL: Record<string, string> = { SABAQ: "Sabaq", SABQI: "Sabqi", MANZIL: "Manzil" };
-const ranges = (r: Array<{ para: number; from: number; to: number }>) =>
-  r.length ? r.map((x) => `Para ${x.para}, ${x.from === x.to ? `p. ${x.from}` : `pp. ${x.from}–${x.to}`}`).join(" · ") : "Nothing due";
+const KINDS = ["SABAQ", "SABQI", "MANZIL"] as const;
 
 export default async function HifzStudentPage(props: { params: Promise<{ studentId: string }> }) {
   const { studentId } = await props.params;
@@ -29,55 +27,58 @@ export default async function HifzStudentPage(props: { params: Promise<{ student
   if (!h) notFound();
   const canWrite = can(actor.role, "hifz:write");
   const maxPage = h.settings.pagesPerPara;
+  const ranges = (r: Array<{ para: number; from: number; to: number }>) =>
+    r.length ? r.map((x) => (x.from === x.to ? t("hzParaPage", { para: x.para, page: x.from }) : t("hzParaPages", { para: x.para, from: x.from, to: x.to }))).join(" · ") : t("hzNothingDue");
+  const rating = (r: string) => t(`hzRating_${r}`);
 
   return (
     <>
-      <PageHeading title={h.student.name} description={`Roll ${h.student.number} · ${h.progress.pagesMemorized} pages memorized · ${h.progress.completedParas.length} of ${HIFZ_PARAS} paras complete`} />
+      <PageHeading title={h.student.name} description={t("hzStudentDesc", { roll: h.student.number, pages: h.progress.pagesMemorized, done: h.progress.completedParas.length, total: HIFZ_PARAS })} />
       <p className="flex flex-wrap gap-x-4 gap-y-1">
-        <Link href="/admin/hifz">← Hifz</Link>
+        <Link href="/admin/hifz">{t("hzBack")}</Link>
         {can(actor.role, "student:read") ? <Link href={`/admin/students/${studentId}`}>{t("linkStudentProfile")}</Link> : null}
       </p>
 
       <Card className="mb-4">
-        <h2 className="m-0 text-base font-semibold">Due today</h2>
-        <p className="m-0 text-sm"><strong>Sabqi</strong> (last {h.settings.sabqiDays} days, {h.sabqi.pages} pages): {ranges(h.sabqi.ranges)}</p>
-        <p className="m-0 mt-1 text-sm"><strong>Manzil</strong> (day {h.manzil.dayIndex} of {h.manzil.cycleDays}, about {h.manzil.perDay} pages a day of {h.manzil.olderPages}): {ranges(h.manzil.ranges)}</p>
+        <h2 className="m-0 text-base font-semibold">{t("hzDueToday")}</h2>
+        <p className="m-0 text-sm"><strong>{t("hzKind_SABQI")}</strong> {t("hzSabqiDue", { days: h.settings.sabqiDays, pages: h.sabqi.pages, ranges: ranges(h.sabqi.ranges) })}</p>
+        <p className="m-0 mt-1 text-sm"><strong>{t("hzKind_MANZIL")}</strong> {t("hzManzilDue", { day: h.manzil.dayIndex, cycle: h.manzil.cycleDays, perDay: h.manzil.perDay, older: h.manzil.olderPages, ranges: ranges(h.manzil.ranges) })}</p>
       </Card>
 
       {canWrite ? (
         <Card className="mb-4">
-          <h2 className="m-0 text-base font-semibold">Record</h2>
-          <ActionForm action={recordEntryAction} submitLabel="Save">
+          <h2 className="m-0 text-base font-semibold">{t("hzRecord")}</h2>
+          <ActionForm action={recordEntryAction} submitLabel={t("hzSaveEntry")}>
             <input type="hidden" name="studentId" value={h.student.id} />
-            <label>Date<Input type="date" name="date" defaultValue={h.today} max={h.today} required /></label>
-            <label>Kind
-              <Select name="kind" defaultValue="SABAQ">{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+            <label>{t("hzDate")}<Input type="date" name="date" defaultValue={h.today} max={h.today} required /></label>
+            <label>{t("hzKind")}
+              <Select name="kind" defaultValue="SABAQ">{KINDS.map((k) => <option key={k} value={k}>{t(`hzKind_${k}`)}</option>)}</Select>
             </label>
-            <label>Para<Input type="number" name="para" min={1} max={HIFZ_PARAS} defaultValue={h.progress.last?.para ?? 1} required /></label>
-            <label>From page<Input type="number" name="fromPage" min={1} max={maxPage} defaultValue={h.progress.last ? Math.min(h.progress.last.page + 1, maxPage) : 1} required /></label>
-            <label>To page<Input type="number" name="toPage" min={1} max={maxPage} defaultValue={h.progress.last ? Math.min(h.progress.last.page + 1, maxPage) : 1} required /></label>
-            <label>Mistakes (optional)<Input type="number" name="mistakes" min={0} max={200} /></label>
-            <label>Quality (optional)
-              <Select name="rating" defaultValue=""><option value="">—</option>{HIFZ_RATINGS.map((r) => <option key={r} value={r}>{r[0] + r.slice(1).toLowerCase()}</option>)}</Select>
+            <label>{t("hzPara")}<Input type="number" name="para" min={1} max={HIFZ_PARAS} defaultValue={h.progress.last?.para ?? 1} required /></label>
+            <label>{t("hzFromPage")}<Input type="number" name="fromPage" min={1} max={maxPage} defaultValue={h.progress.last ? Math.min(h.progress.last.page + 1, maxPage) : 1} required /></label>
+            <label>{t("hzToPage")}<Input type="number" name="toPage" min={1} max={maxPage} defaultValue={h.progress.last ? Math.min(h.progress.last.page + 1, maxPage) : 1} required /></label>
+            <label>{t("hzMistakes")}<Input type="number" name="mistakes" min={0} max={200} /></label>
+            <label>{t("hzQuality")}
+              <Select name="rating" defaultValue=""><option value="">—</option>{HIFZ_RATINGS.map((r) => <option key={r} value={r}>{rating(r)}</option>)}</Select>
             </label>
-            <label className="wide">Note (optional)<Input name="note" maxLength={300} /></label>
+            <label className="wide">{t("hzNote")}<Input name="note" maxLength={300} /></label>
           </ActionForm>
         </Card>
       ) : null}
 
       <Card>
-        <h2 className="m-0 text-base font-semibold">Recent records</h2>
-        {h.recent.length === 0 ? <p className="m-0 text-sm text-fg-muted">Nothing recorded yet.</p> : (
+        <h2 className="m-0 text-base font-semibold">{t("hzRecent")}</h2>
+        {h.recent.length === 0 ? <p className="m-0 text-sm text-fg-muted">{t("hzNoRecords")}</p> : (
           <div className={tableWrap}>
             <table className={dataTable}>
-              <thead><tr><th scope="col">Date</th><th scope="col">Kind</th><th scope="col">Where</th><th scope="col">Mistakes</th><th scope="col">Quality</th><th scope="col">Note</th>{canWrite ? <th scope="col" /> : null}</tr></thead>
+              <thead><tr><th scope="col">{t("hzDate")}</th><th scope="col">{t("hzKind")}</th><th scope="col">{t("hzWhere")}</th><th scope="col">{t("hzMistakesCol")}</th><th scope="col">{t("hzQualityCol")}</th><th scope="col">{t("hzNoteCol")}</th>{canWrite ? <th scope="col" /> : null}</tr></thead>
               <tbody>
                 {h.recent.map((r) => (
                   <tr key={r.id}>
-                    <td>{r.date}</td><td>{KIND_LABEL[r.kind] ?? r.kind}</td>
-                    <td>Para {r.para}, {r.fromPage === r.toPage ? `p. ${r.fromPage}` : `pp. ${r.fromPage}–${r.toPage}`}</td>
-                    <td>{r.mistakes ?? "—"}</td><td>{r.rating ? r.rating[0] + r.rating.slice(1).toLowerCase() : "—"}</td><td>{r.note || "—"}</td>
-                    {canWrite ? <td><ActionForm action={deleteEntryAction} submitLabel="Delete" confirm={t("confirmDeleteHifz")} className="m-0"><input type="hidden" name="entryId" value={r.id} /></ActionForm></td> : null}
+                    <td>{r.date}</td><td>{t(`hzKind_${r.kind}`)}</td>
+                    <td>{r.fromPage === r.toPage ? t("hzParaPage", { para: r.para, page: r.fromPage }) : t("hzParaPages", { para: r.para, from: r.fromPage, to: r.toPage })}</td>
+                    <td>{r.mistakes ?? "—"}</td><td>{r.rating ? rating(r.rating) : "—"}</td><td>{r.note || "—"}</td>
+                    {canWrite ? <td><ActionForm action={deleteEntryAction} submitLabel={t("hzDelete")} confirm={t("confirmDeleteHifz")} className="m-0"><input type="hidden" name="entryId" value={r.id} /></ActionForm></td> : null}
                   </tr>
                 ))}
               </tbody>

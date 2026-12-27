@@ -7,6 +7,8 @@ import { Notice } from "@/components/ui/notice";
 import { requirePermission } from "@/server/auth";
 import { getDepartmentsPage } from "@/server/departments";
 import { addDepartmentGoalAction, updateProgressAction } from "./actions";
+import { getMessages } from "@/lib/locale";
+import { makeT } from "@/lib/t";
 
 export const dynamic = "force-dynamic";
 
@@ -14,53 +16,54 @@ const Bar = ({ percent }: { percent: number }) => <div className="h-2 w-full ove
 
 export default async function DepartmentsPage(props: { searchParams: Promise<{ year?: string }> }) {
   const sp = await props.searchParams;
+  const t = makeT(await getMessages());
   const actor = await requirePermission("departments:read");
   await connectDb();
   const p = await getDepartmentsPage(actor, sp.year);
-  if (!p) return <><PageHeading title="Departments" description="" /><Card className="mb-4"><Notice tone="error">Create an academic year first (Institution setup).</Notice></Card></>;
+  if (!p) return <><PageHeading title={t("dptTitle")} description="" /><Card className="mb-4"><Notice tone="error">{t("plnNoYear")}</Notice></Card></>;
   return (
     <>
-      <PageHeading title="Departments" description={`Students and academic goals by department, ${p.year.name}. A department is the group set on each class.`} />
-      {p.years.length > 1 ? <form method="get" className="mb-3 flex gap-2 print:hidden"><select name="year" defaultValue={p.year.id}>{p.years.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select><button type="submit" className="rounded-md border px-3 py-1 text-sm">Show</button></form> : null}
-      <Card className="mb-4"><p className="m-0 text-sm"><b>{p.totalStudents}</b> active student(s) in {p.year.name}.</p></Card>
-      {!p.departments.length ? <Card className="mb-4"><Notice tone="error">No class has a department yet. Set one on each class under Institution setup.</Notice></Card> : null}
+      <PageHeading title={t("dptTitle")} description={t("dptDesc", { year: p.year.name })} />
+      {p.years.length > 1 ? <form method="get" className="mb-3 flex gap-2 print:hidden"><select name="year" aria-label={t("plnShowYear")} defaultValue={p.year.id}>{p.years.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select><button type="submit" className="rounded-md border px-3 py-1 text-sm">{t("dptShow")}</button></form> : null}
+      <Card className="mb-4"><p className="m-0 text-sm">{t("dptTotal", { n: p.totalStudents, year: p.year.name })}</p></Card>
+      {!p.departments.length ? <Card className="mb-4"><Notice tone="error">{t("dptNone")}</Notice></Card> : null}
       {p.departments.map((d) => (
         <Card key={d.name} className="mb-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="m-0 text-base font-semibold">{d.name}</h2>
-            <span className="text-sm">{d.total} student(s) · {d.progress === null ? "no goal set" : `${d.progress}% of its goals`}</span>
+            <span className="text-sm">{t("dptSummary", { n: d.total, progress: d.progress === null ? t("dptNoGoal") : t("dptOfGoals", { n: d.progress }) })}</span>
           </div>
-          {d.progress !== null ? <div className="mt-1"><Bar percent={d.progress} /></div> : <p className="mb-0 mt-1 text-xs text-fg-muted">This department has no academic goal yet.</p>}
-          <div className="mt-3 overflow-x-auto"><table><thead><tr><th>Class</th><th>Students</th></tr></thead><tbody>
+          {d.progress !== null ? <div className="mt-1"><Bar percent={d.progress} /></div> : <p className="mb-0 mt-1 text-xs text-fg-muted">{t("dptNoGoalYet")}</p>}
+          <div className="mt-3 overflow-x-auto"><table><thead><tr><th>{t("dptClass")}</th><th>{t("dptStudents")}</th></tr></thead><tbody>
             {d.classes.map((c) => <tr key={c.gradeLevelId}><td>{c.name}</td><td>{c.students}</td></tr>)}
           </tbody></table></div>
           {d.goals.map((g) => (
             <div key={g.id} className="mt-3 rounded-md border p-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm"><b>{g.title}</b><span>{g.current} of {g.target} {g.unit} · {g.remaining} left</span></div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm"><b>{g.title}</b><span>{t("dptGoalLine", { current: g.current, target: g.target, unit: g.unit, remaining: g.remaining })}</span></div>
               <div className="my-1"><Bar percent={g.percent} /></div>
-              {g.lastNote ? <p className="m-0 text-xs text-fg-muted">Last note: {g.lastNote}</p> : null}
-              <ActionForm action={updateProgressAction} submitLabel="Update progress">
+              {g.lastNote ? <p className="m-0 text-xs text-fg-muted">{t("dptLastNote", { note: g.lastNote })}</p> : null}
+              <ActionForm action={updateProgressAction} submitLabel={t("dptUpdate")}>
                 <input type="hidden" name="goalId" value={g.id} /><input type="hidden" name="version" value={g.version} />
-                <Input name="value" type="number" min={0} step="any" defaultValue={g.current} aria-label="Reached so far" required />
-                <Input name="note" placeholder="Note (optional)" maxLength={200} />
+                <Input name="value" type="number" min={0} step="any" defaultValue={g.current} aria-label={t("dptReached")} required />
+                <Input name="note" placeholder={t("dptPhNote")} maxLength={200} />
               </ActionForm>
             </div>
           ))}
           {p.canSet ? (
-            <div className="mt-3"><ActionForm action={addDepartmentGoalAction} submitLabel="Add academic goal">
+            <div className="mt-3"><ActionForm action={addDepartmentGoalAction} submitLabel={t("dptAddGoal")}>
               <input type="hidden" name="yearId" value={p.year.id} /><input type="hidden" name="department" value={d.name} />
-              <Input name="title" placeholder="Academic goal, e.g. Students who finish Para 30" required minLength={3} maxLength={140} />
-              <Input name="target" type="number" min={1} step="any" placeholder="Target number" required />
-              <Input name="unit" placeholder="Unit, e.g. students" maxLength={20} />
+              <Input name="title" placeholder={t("dptPhGoal")} required minLength={3} maxLength={140} />
+              <Input name="target" type="number" min={1} step="any" placeholder={t("dptPhTarget")} required />
+              <Input name="unit" placeholder={t("dptPhUnit")} maxLength={20} />
             </ActionForm></div>
           ) : null}
         </Card>
       ))}
       {p.unassigned.length ? (
         <Card className="mb-4">
-          <h2 className="m-0 mb-1 text-base font-semibold">Classes without a department</h2>
-          <p className="m-0 mb-2 text-xs text-fg-muted">Their students are in the total above but in no department. Set a department on each class under Institution setup.</p>
-          <ul className="m-0 pl-5 text-sm">{p.unassigned.map((c) => <li key={c.gradeLevelId}>{c.name}: {c.students} student(s)</li>)}</ul>
+          <h2 className="m-0 mb-1 text-base font-semibold">{t("dptUnassigned")}</h2>
+          <p className="m-0 mb-2 text-xs text-fg-muted">{t("dptUnassignedHelp")}</p>
+          <ul className="m-0 pl-5 text-sm">{p.unassigned.map((c) => <li key={c.gradeLevelId}>{t("dptClassStudents", { name: c.name, n: c.students })}</li>)}</ul>
         </Card>
       ) : null}
     </>

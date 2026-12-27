@@ -8,13 +8,7 @@ import { describe, expect, it } from "vitest";
  * delete a file from the list when it is done. New files must not add English literals.
  */
 const NOT_MIGRATED: string[] = [
-  "app/admin/campuses/page.tsx",
-  "app/admin/departments/page.tsx",
   "app/admin/exams/[examId]/report/[studentId]/page.tsx",
-  "app/admin/goals/page.tsx",
-  "app/admin/hifz/[studentId]/page.tsx",
-  "app/admin/hifz/page.tsx",
-  "app/admin/hifz/page.tsx",
   "app/admin/papers/[paperId]/page.tsx",
   "app/admin/loading.tsx",
   "app/admin/not-found.tsx",
@@ -22,9 +16,7 @@ const NOT_MIGRATED: string[] = [
   "app/admin/papers/bank/page.tsx",
   "app/admin/papers/page.tsx",
   "app/admin/plans/[planId]/page.tsx",
-  "app/admin/plans/page.tsx",
   "app/admin/promotion/[sectionId]/page.tsx",
-  "app/admin/promotion/page.tsx",
   "app/admin/reports/page.tsx",
   "app/admin/reports/page.tsx",
   "app/admin/settings/page.tsx",

@@ -35,7 +35,7 @@ beforeAll(async () => {
   const made = await Student.create(
     ["consent", "noconsent", "present", "retry", "permanent"].map((n, i) => ({ institutionId: schoolA, studentNumber: String(i + 1), firstName: n, sectionId: sec._id })),
   );
-  kids = Object.fromEntries(made.map((s) => [s.firstName, String(s._id)]));
+  kids = Object.fromEntries(made.map((s: { firstName: string; _id: unknown }) => [s.firstName, String(s._id)]));
   await guardianFor(kids.consent, "01711111111", true);
   await guardianFor(kids.noconsent, "01722222222", false);
   await guardianFor(kids.present, "01733333333", true);

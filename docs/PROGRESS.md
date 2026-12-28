@@ -2,7 +2,13 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-24 (performance branch; not yet verified).
+Last updated: 2026-12-27 (question paper workspace; proposed, CI/browser evidence pending).
+
+## Proposed: mobile question-paper entry
+
+Branch `ux/paper-workspace` (based on the translated paper workspace). The recent-papers list is the default focus for returning users, with create and school-template management collapsed. A single starting-structure choice replaces competing pattern/template selectors; only settings that affect the new paper are shown. Class and subject selectors are shared with question bank and limited to the same active teaching assignments as `mayWrite` (unrestricted roles keep all school choices). List queries project metadata rather than full question content; paper links do not speculatively prefetch every editor, and bank choices and rows load in parallel. EN/BN/AR strings included. No change to server approval, template precedence, versioning, printing or AI.
+
+Verification: added unit tests for dependent selectors and DB tests for class/subject pairs, ended and section-wide assignments, role denial and cross-school references. CI and signed-in 360px browser verification still required. Next: structured question cards, marks and unsaved-edit workflow, and genuine PDF preview after save; keep the existing bulk entry path. No offline exam-content cache.
 
 ## Verification state (be honest)
 

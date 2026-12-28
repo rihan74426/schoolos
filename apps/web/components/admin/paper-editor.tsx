@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { checkPaper, pagePrefs, PAGE_ORIENTATIONS, PAGE_SIZES, parseMarkup, QUESTION_KINDS, stripMarkup, toggleMarker } from "@schoolos/core";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { suggestRemakeAction } from "@/app/admin/papers/actions";
 import { formatItems, parseItems, type EditItem, type Kind } from "@/lib/paper-text";
 import { makeClientT, type ClientT, type Labels } from "@/lib/client-t";
+import { DirtyStatus, usePaperDirty } from "@/components/admin/paper-dirty";
 
 type Content = {
   lang: string; layout: string; header: { schoolName: string; examName: string; className: string; subjectName: string };
@@ -87,6 +88,13 @@ export function PaperEditor({ initial, id, version, writable, bank = [], canAi =
   }), [initial, meta, pg, secs]);
   const check = useMemo(() => { try { return checkPaper(content as never); } catch { return null; } }, [content]);
   const dis = !writable;
+  // Unsaved edits: compare with what the page last saved. A save bumps `version`, which resets the baseline (adjusting state during render).
+  const json = JSON.stringify(content);
+  const [baseline, setBaseline] = useState({ version, json });
+  if (baseline.version !== version) setBaseline({ version, json });
+  const dirty = writable && json !== baseline.json;
+  const { setDirty } = usePaperDirty();
+  useEffect(() => { setDirty(dirty); return () => setDirty(false); }, [dirty, setDirty]);
   const areas = useRef<Array<HTMLTextAreaElement | null>>([]);
   // Wrap the selected words in **bold** or ++underline++ (or unwrap them). The PDF prints them as real bold and underline.
   const format = (i: number, marker: "**" | "++") => {
@@ -179,6 +187,7 @@ export function PaperEditor({ initial, id, version, writable, bank = [], canAi =
       <div role="status" className={`rounded-[10px] px-3 py-2 text-sm ${check?.ok ? "bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] text-ok" : "bg-[color-mix(in_srgb,var(--err)_12%,transparent)] text-err"}`}>
         {check ? <>{t("peTotal", { total: check.total, full: content.fullMarks })}{check.ok ? t("pePassed") : ` ${[...check.issues].slice(0, 4).join(" · ") || t("peNoAdd")}`}</> : t("peInvalid")}
       </div>
+      {writable ? <DirtyStatus /> : null}
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="body" value={JSON.stringify(content)} />

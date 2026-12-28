@@ -1759,6 +1759,9 @@ const en = {
   osRejected: "Attendance for {date} was not accepted: {error}. Open the register to check it.",
   osDismiss: "Dismiss",
   osRefused: "The server refused this attendance",
+  pwUnsaved: "Unsaved changes. Save the draft before you preview, copy, send for review or approve.",
+  pwSaved: "All changes saved.",
+  pwSaveFirst: "Save the draft first",
 };
 
 const bn = {
@@ -3523,6 +3526,9 @@ const bn = {
   osRejected: "{date} তারিখের হাজিরা গ্রহণ করা হয়নি: {error}। খাতা খুলে যাচাই করুন।",
   osDismiss: "বন্ধ করুন",
   osRefused: "সার্ভার এই হাজিরা গ্রহণ করেনি",
+  pwUnsaved: "অসংরক্ষিত পরিবর্তন আছে। প্রিভিউ, কপি, পর্যালোচনায় পাঠানো বা অনুমোদনের আগে খসড়া সংরক্ষণ করুন।",
+  pwSaved: "সব পরিবর্তন সংরক্ষিত।",
+  pwSaveFirst: "আগে খসড়া সংরক্ষণ করুন",
 };
 
 const ar = {
@@ -5286,6 +5292,9 @@ const ar = {
   osRejected: "لم يُقبل حضور {date}: {error}. افتح السجل للتحقق.",
   osDismiss: "إغلاق",
   osRefused: "رفض الخادم هذا الحضور",
+  pwUnsaved: "توجد تغييرات غير محفوظة. احفظ المسودة قبل المعاينة أو النسخ أو الإرسال للمراجعة أو الاعتماد.",
+  pwSaved: "تم حفظ كل التغييرات.",
+  pwSaveFirst: "احفظ المسودة أولًا",
 };
 
 export const locales = { en, bn, ar };

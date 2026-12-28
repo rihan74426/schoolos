@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 
 type State = { ok: boolean; message: string } | null;
 
-function Submit({ label, pendingLabel, variant }: { label: string; pendingLabel: string; variant?: "primary" | "secondary" | "ghost" | "danger" }) {
+function Submit({ label, pendingLabel, variant, disabled, hint }: { label: string; pendingLabel: string; variant?: "primary" | "secondary" | "ghost" | "danger"; disabled?: boolean; hint?: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant={variant} disabled={pending} className="justify-self-start">
+    <Button type="submit" variant={variant} disabled={pending || disabled} title={disabled ? hint : undefined} className="justify-self-start">
       {pending ? pendingLabel : label}
     </Button>
   );
@@ -26,6 +26,8 @@ export function ActionForm({
   pendingLabel,
   variant,
   confirm,
+  disabled,
+  hint,
 }: {
   action: (state: State, formData: FormData) => Promise<State>;
   submitLabel: string;
@@ -36,12 +38,15 @@ export function ActionForm({
   variant?: "primary" | "secondary" | "ghost" | "danger";
   /** Ask before submitting (hard-to-undo changes). Cancel leaves the form untouched. */
   confirm?: string;
+  /** Disables the button (for example while the page has unsaved edits). `hint` explains why. */
+  disabled?: boolean;
+  hint?: string;
 }) {
   const [state, formAction] = useActionState(action, null);
   return (
     <form action={formAction} className={className} onSubmit={confirm ? (e) => { if (!window.confirm(confirm)) e.preventDefault(); } : undefined}>
       {children}
-      <Submit label={submitLabel} pendingLabel={pendingLabel ?? submitLabel} variant={variant} />
+      <Submit label={submitLabel} pendingLabel={pendingLabel ?? submitLabel} variant={variant} disabled={disabled} hint={hint} />
       {state ? (
         <p role={state.ok ? "status" : "alert"} className={cn("m-0 rounded-[10px] px-3 py-2 text-sm", state.ok ? "bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] text-ok" : "bg-[color-mix(in_srgb,var(--err)_12%,transparent)] text-err")}>
           {state.message}

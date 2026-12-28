@@ -5,7 +5,27 @@ describe("paper quick entry", () => {
   it("MCQ round trip with correct option", () => {
     const items = parseItems("MCQ", "Q? | a | b | c | d | 2");
     expect(items[0]).toMatchObject({ text: "Q?", options: ["a", "b", "c", "d"], correctIndex: 1 });
-    expect(formatItems("MCQ", items)).toBe("Q? | a | b | c | d | 2");
+    expect(formatItems("MCQ", items)).toBe("Q? | a | b | c | d | #2");
+  });
+  it("#n marks the key, so numeric options are never taken for it", () => {
+    const keyed = parseItems("MCQ", "12 x 4? | 36 | 48 | 52 | 64 | #2")[0];
+    expect(keyed).toMatchObject({ options: ["36", "48", "52", "64"], correctIndex: 1 });
+    const unkeyed = parseItems("MCQ", "Pick | 1 | 2 | 3 | 4")[0];
+    expect(unkeyed.options).toEqual(["1", "2", "3", "4"]);
+    expect(unkeyed.correctIndex).toBeUndefined();
+  });
+  it("numeric options without a key survive a save and reload", () => {
+    for (const src of ["Pick | 1 | 2 | 3 | 4", "Pick | 1 | 2 | 3 | 3", "Pick | 5 | 6 | 7 | 8 | #1", "Pick | 5 | 6 | 7 | 8 | #4"]) {
+      const once = parseItems("MCQ", src);
+      expect(parseItems("MCQ", formatItems("MCQ", once))).toEqual(once);
+    }
+    expect(parseItems("MCQ", "Pick | 1 | 2 | 3 | 3 | #0")[0]).toMatchObject({ options: ["1", "2", "3", "3"] });
+  });
+  it("a key outside the options is ignored", () => {
+    expect(parseItems("MCQ", "Q | a | b | #9")[0].correctIndex).toBeUndefined();
+  });
+  it("the old bare trailing digit still sets the key", () => {
+    expect(parseItems("MCQ", "Q? | a | b | c | d | 3")[0]).toMatchObject({ options: ["a", "b", "c", "d"], correctIndex: 2 });
   });
   it("MCQ without a key has no correctIndex", () => {
     expect(parseItems("MCQ", "Q? | a | b")[0].correctIndex).toBeUndefined();

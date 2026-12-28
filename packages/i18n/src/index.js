@@ -1779,6 +1779,19 @@ const en = {
   qsRemove: "Remove",
   qsEmpty: "No questions yet.",
   qsFormatNote: "For bold or underline, switch to Text.",
+  qsStem: "Passage or stem (one line)",
+  qsPart: "Part {n}",
+  qsPartText: "Part {n} text",
+  qsPartMarks: "Part {n} marks",
+  qsAddPart: "Add part",
+  qsRemovePart: "Remove part {n}",
+  qsTotalMarks: "Total marks: {n}",
+  qsMarks: "Marks (optional)",
+  qsInstruction: "Instruction",
+  qsLetters: "Letters in the boxes",
+  qsLettersHint: "Example A,,C,,E: an empty entry is an empty box. Leave blank to use a number of empty boxes.",
+  qsBoxCount: "Number of empty boxes (1 to 20)",
+  qsNeedsText: "Not saved until the question is written.",
 };
 
 const bn = {
@@ -3563,6 +3576,19 @@ const bn = {
   qsRemove: "সরান",
   qsEmpty: "এখনো কোনো প্রশ্ন নেই।",
   qsFormatNote: "বোল্ড বা আন্ডারলাইনের জন্য লেখা মোডে যান।",
+  qsStem: "উদ্দীপক (এক লাইন)",
+  qsPart: "অংশ {n}",
+  qsPartText: "অংশ {n}-এর লেখা",
+  qsPartMarks: "অংশ {n}-এর নম্বর",
+  qsAddPart: "অংশ যোগ করুন",
+  qsRemovePart: "অংশ {n} সরান",
+  qsTotalMarks: "মোট নম্বর: {n}",
+  qsMarks: "নম্বর (ঐচ্ছিক)",
+  qsInstruction: "নির্দেশনা",
+  qsLetters: "বক্সে অক্ষর",
+  qsLettersHint: "উদাহরণ A,,C,,E: ফাঁকা ঘর = খালি বক্স। খালি বক্সের সংখ্যা দিতে এটি ফাঁকা রাখুন।",
+  qsBoxCount: "খালি বক্সের সংখ্যা (১ থেকে ২০)",
+  qsNeedsText: "প্রশ্ন লেখার আগে সংরক্ষিত হবে না।",
 };
 
 const ar = {
@@ -5346,6 +5372,19 @@ const ar = {
   qsRemove: "إزالة",
   qsEmpty: "لا أسئلة بعد.",
   qsFormatNote: "للخط الغامق أو التسطير انتقل إلى النص.",
+  qsStem: "النص أو المقدمة (سطر واحد)",
+  qsPart: "الجزء {n}",
+  qsPartText: "نص الجزء {n}",
+  qsPartMarks: "درجة الجزء {n}",
+  qsAddPart: "إضافة جزء",
+  qsRemovePart: "إزالة الجزء {n}",
+  qsTotalMarks: "مجموع الدرجات: {n}",
+  qsMarks: "الدرجات (اختياري)",
+  qsInstruction: "التعليمات",
+  qsLetters: "الحروف في المربعات",
+  qsLettersHint: "مثال A,,C,,E: الإدخال الفارغ مربع فارغ. اتركه فارغًا لاستخدام عدد من المربعات الفارغة.",
+  qsBoxCount: "عدد المربعات الفارغة (من 1 إلى 20)",
+  qsNeedsText: "لن يُحفظ حتى تُكتب صياغة السؤال.",
 };
 
 export const locales = { en, bn, ar };

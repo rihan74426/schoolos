@@ -9,6 +9,7 @@ import { suggestRemakeAction } from "@/app/admin/papers/actions";
 import { formatItems, parseItems, type EditItem, type Kind } from "@/lib/paper-text";
 import { makeClientT, type ClientT, type Labels } from "@/lib/client-t";
 import { DirtyStatus, usePaperDirty } from "@/components/admin/paper-dirty";
+import { CARD_KINDS, QuestionCards } from "@/components/admin/question-cards";
 
 type Content = {
   lang: string; layout: string; header: { schoolName: string; examName: string; className: string; subjectName: string };
@@ -89,6 +90,9 @@ type SectionCardProps = {
 
 /** One section. Memoized, so typing in one section does not re-render the others. */
 const SectionCard = memo(function SectionCard({ s, i, writable, bank, canAi, paperId, lang, t, onChange, onRemove, onFormat, registerArea }: SectionCardProps) {
+  const [mode, setMode] = useState<"cards" | "text">("cards");
+  const canCards = CARD_KINDS.includes(s.kind);
+  const cards = canCards && mode === "cards";
   return (
     <fieldset className="grid gap-3 rounded-xl border border-border p-3" disabled={!writable}>
       <legend className="px-1 text-sm font-semibold">{t("peSection", { n: i + 1 })}</legend>
@@ -115,7 +119,22 @@ const SectionCard = memo(function SectionCard({ s, i, writable, bank, canAi, pap
         </label>
       ) : null}
       <div className="grid gap-1 text-sm font-medium">
-        <label htmlFor={`q-${i}`}>{t("peQuestions")}</label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor={`q-${i}`}>{t("peQuestions")}</label>
+          {canCards ? (
+            <div role="group" aria-label={t("qsMode")} className="flex gap-1">
+              <button type="button" aria-pressed={cards} className={`min-h-11 rounded-[10px] border px-3 text-sm font-semibold ${cards ? "border-brand bg-brand text-white" : "border-border"}`} onClick={() => setMode("cards")}>{t("qsModeCards")}</button>
+              <button type="button" aria-pressed={!cards} className={`min-h-11 rounded-[10px] border px-3 text-sm font-semibold ${!cards ? "border-brand bg-brand text-white" : "border-border"}`} onClick={() => setMode("text")}>{t("qsModeText")}</button>
+            </div>
+          ) : null}
+        </div>
+        {cards ? (
+          <>
+            <QuestionCards kind={s.kind} text={s.text} onText={(text) => onChange(i, { text })} t={t} />
+            <span className="text-xs font-normal text-fg-muted">{t("qsFormatNote")}</span>
+          </>
+        ) : (
+          <>
         {writable ? (
           <div role="toolbar" aria-label={t("peFormatting")} className="flex gap-2">
             <button type="button" aria-label={t("peBold")} title={t("peBold")} onClick={() => onFormat(i, "**")} className="min-h-11 min-w-11 rounded-[10px] border border-border text-sm font-bold">B</button>
@@ -130,6 +149,8 @@ const SectionCard = memo(function SectionCard({ s, i, writable, bank, canAi, pap
             {s.text.split(/\r?\n/).map((line, k) => <p key={k} className="m-0">{parseMarkup(line).map((seg, n) => <span key={n} className={`${seg.bold ? "font-bold" : ""} ${seg.underline ? "underline" : ""}`}>{seg.text}</span>)}</p>)}
           </div>
         ) : null}
+        </>
+        )}
       </div>
       {writable && canAi && s.kind !== "BOX" ? <RemakePanel paperId={paperId} lang={lang} kind={s.kind} text={s.text} onReplace={(text) => onChange(i, { text })} t={t} /> : null}
       <button type="button" className="justify-self-start text-sm font-semibold text-err" onClick={() => onRemove(i)}>{t("peRemoveSection")}</button>

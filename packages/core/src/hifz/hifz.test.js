@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, compressPages, hifzEntryInputSchema, hifzPolicySchema, hifzProgress, manzilPlan, pageKey, sabqiPlan } from './hifz.js';
+import { addDays, compressPages, hifzEntryInputSchema, hifzPolicySchema, hifzProgress, manzilPlan, pageKey, sabqiPlan, schoolDayIndex } from './hifz.js';
 
 const hex = 'a'.repeat(24);
 const sabaq = (date, para, fromPage, toPage) => ({ date, para, fromPage, toPage });
@@ -43,5 +43,27 @@ describe('hifz', () => {
     expect(covered).toBe(21); // one full cycle touches every older page exactly once
     expect(manzilPlan(s, '2026-12-08', base).ranges.every((r) => r.para !== 3)).toBe(true); // recent pages are Sabqi, not Manzil
     expect(manzilPlan([], '2026-12-08', base)).toMatchObject({ olderPages: 0, perDay: 0, ranges: [] });
+  });
+  it('closed days are not counted, so every slice is still reached on school days', () => {
+    const s = [sabaq('2026-10-01', 1, 1, 20), sabaq('2026-10-02', 2, 1, 1)];
+    const base = { sabqiDays: 7, manzilCycleDays: 7 };
+    const weekend = [5, 6]; // Friday and Saturday closed
+    const dow = (d) => new Date(`${d}T00:00:00Z`).getUTCDay();
+    // With the old calendar-day rotation, 14 consecutive days leave two of the seven slices only on closed days.
+    const seen = new Set();
+    for (let i = 0; i < 28; i++) { const d = addDays('2026-12-06', i); if (weekend.includes(dow(d))) continue; seen.add(manzilPlan(s, d, base, weekend).dayIndex); }
+    expect([...seen].sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    const oldWay = new Set();
+    for (let i = 0; i < 28; i++) { const d = addDays('2026-12-06', i); if (weekend.includes(dow(d))) continue; oldWay.add(manzilPlan(s, d, base).dayIndex); }
+    expect(oldWay.size).toBe(5);
+  });
+  it('a closed day repeats the last school day slice, and no weekend means the old rotation', () => {
+    const s = [sabaq('2026-10-01', 1, 1, 20)];
+    const base = { sabqiDays: 7, manzilCycleDays: 7 };
+    expect(manzilPlan(s, '2026-12-11', base, [5, 6]).dayIndex).toBe(manzilPlan(s, '2026-12-10', base, [5, 6]).dayIndex); // Friday = Thursday's slice
+    expect(manzilPlan(s, '2026-12-12', base, [5, 6]).dayIndex).toBe(manzilPlan(s, '2026-12-10', base, [5, 6]).dayIndex);
+    expect(manzilPlan(s, '2026-12-13', base, [5, 6]).dayIndex).not.toBe(manzilPlan(s, '2026-12-10', base, [5, 6]).dayIndex);
+    for (const d of [0, 1, 20000, 20800]) expect(schoolDayIndex(d, 7, [])).toBe(d % 7);
+    expect(schoolDayIndex(20800, 7, [0, 1, 2, 3, 4, 5, 6])).toBe(20800 % 7);
   });
 });

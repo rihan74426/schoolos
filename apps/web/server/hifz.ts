@@ -17,6 +17,12 @@ type Sabaq = { date: string; para: number; fromPage: number; toPage: number };
 type StudentDoc = { _id: unknown; studentNumber: string; firstName: string; lastName?: string; sectionId?: unknown };
 
 /** School settings with safe defaults when the policy predates the hifz block. */
+/** Weekdays the school is closed (0 = Sunday ... 6 = Saturday), from the calendar policy. */
+async function closedWeekdays(institutionId: unknown): Promise<number[]> {
+  const p = (await getInstitutionPolicy(institutionId))?.policy as { calendar?: { weekendDays?: number[] } } | undefined;
+  return p?.calendar?.weekendDays ?? [];
+}
+
 export async function hifzSettings(institutionId: unknown) {
   const raw = (await getInstitutionPolicy(institutionId))?.policy as { hifz?: unknown } | undefined;
   const parsed = hifzPolicySchema.safeParse(raw?.hifz ?? {});
@@ -77,8 +83,9 @@ export async function getStudentHifz(actor: Actor, studentId: string) {
   if (!student) return null;
   const { institutionId } = actor;
   const today = todayInDhaka();
-  const [settings, sabaq, recent] = await Promise.all([
+  const [settings, weekendDays, sabaq, recent] = await Promise.all([
     hifzSettings(institutionId),
+    closedWeekdays(institutionId),
     lean<Sabaq[]>(HifzEntry.find({ institutionId, studentId, kind: "SABAQ" }, "date para fromPage toPage").limit(3000).lean()),
     lean<Array<{ _id: unknown; date: string; kind: string; para: number; fromPage: number; toPage: number; mistakes?: number; rating?: string; note?: string }>>(
       HifzEntry.find({ institutionId, studentId }).sort({ date: -1, createdAt: -1 }).limit(40).lean(),
@@ -90,7 +97,7 @@ export async function getStudentHifz(actor: Actor, studentId: string) {
     today,
     progress: hifzProgress(sabaq, settings.pagesPerPara),
     sabqi: sabqiPlan(sabaq, today, settings.sabqiDays),
-    manzil: manzilPlan(sabaq, today, settings),
+    manzil: manzilPlan(sabaq, today, settings, weekendDays),
     recent: recent.map((r) => ({ id: String(r._id), date: r.date, kind: r.kind, para: r.para, fromPage: r.fromPage, toPage: r.toPage, mistakes: r.mistakes ?? null, rating: r.rating ?? "", note: r.note ?? "" })),
   };
 }

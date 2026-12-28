@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { AuditEvent, GradeLevel, Institution, InstitutionPolicy, Paper, PaperTemplate, Section, Subject, TeachingAssignment } from "@schoolos/db";
-import { approvePaper, archiveTemplate, clonePaper, createPaper, createTemplateFromPaper, listTemplates, deletePaper, exportPaperPdf, getPaper, listPapers, returnPaper, savePaper, submitPaper } from "@/server/papers";
+import { approvePaper, archiveTemplate, clonePaper, createPaper, createTemplateFromPaper, listTemplates, paperChoices, deletePaper, exportPaperPdf, getPaper, listPapers, returnPaper, savePaper, submitPaper } from "@/server/papers";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -34,6 +34,41 @@ const input = (over = {}) => ({ gradeLevelId: String(level), subjectId: String(s
 const make = async (who = teacher) => { const r = await createPaper(who, input()); if (!r.ok) throw new Error(r.error); return r.id; };
 
 describe("papers", () => {
+  it("creation and bank choices are scoped to valid assigned class/subject pairs", async () => {
+    const secondLevel = oid(), secondSection = oid(), otherLevel = oid(), otherSection = oid(), outsideSubject = oid();
+    await GradeLevel.collection.insertMany([
+      { _id: secondLevel, institutionId: school, name: "Six", sortOrder: 2 },
+      { _id: otherLevel, institutionId: other, name: "Foreign class", sortOrder: 1 },
+    ]);
+    await Subject.collection.insertOne({ _id: outsideSubject, institutionId: other, name: "Foreign subject", code: "FOREIGN" });
+    await Section.collection.insertMany([
+      { _id: secondSection, institutionId: school, gradeLevelId: secondLevel, name: "B", status: "ACTIVE" },
+      { _id: otherSection, institutionId: other, gradeLevelId: otherLevel, name: "B", status: "ACTIVE" },
+    ]);
+    await TeachingAssignment.collection.insertMany([
+      { institutionId: school, membershipId: teacher.membershipId, sectionId: secondSection, subjectId: otherSubject, status: "ACTIVE" },
+      { institutionId: school, membershipId: teacher.membershipId, sectionId: secondSection, subjectId: subject, status: "ENDED" },
+      // A section-wide assignment does not confer permission to write every subject.
+      { institutionId: school, membershipId: stranger.membershipId, sectionId: secondSection, status: "ACTIVE" },
+      // Broken legacy references must never expose another school's records.
+      { institutionId: school, membershipId: stranger.membershipId, sectionId: otherSection, subjectId: outsideSubject, status: "ACTIVE" },
+    ]);
+    const scoped = await paperChoices(teacher);
+    expect(scoped.levels.map((l) => l.id)).toEqual([String(level), String(secondLevel)]);
+    expect(scoped.subjects).toEqual([
+      { id: String(subject), name: "Fiqh", levelIds: [String(level)] },
+      { id: String(otherSubject), name: "Hadith", levelIds: [String(secondLevel)] },
+    ]);
+    expect(await paperChoices(stranger)).toEqual({ levels: [], subjects: [] });
+    expect(await paperChoices(guardian)).toEqual({ levels: [], subjects: [] });
+    const unrestricted = await paperChoices(admin);
+    expect(unrestricted.subjects).toEqual([
+      { id: String(subject), name: "Fiqh", levelIds: null },
+      { id: String(otherSubject), name: "Hadith", levelIds: null },
+    ]);
+    expect(unrestricted.levels.map((l) => l.id)).not.toContain(String(otherLevel));
+    expect(await createPaper(teacher, input({ gradeLevelId: String(secondLevel), subjectId: String(subject) }))).toMatchObject({ ok: false });
+  });
   it("teacher writes only for an assigned subject; admin for any", async () => {
     expect(await createPaper(teacher, input({ subjectId: String(otherSubject) }))).toMatchObject({ ok: false });
     expect(await createPaper(stranger, input())).toMatchObject({ ok: false });
@@ -53,9 +88,9 @@ describe("papers", () => {
     expect(await getPaper(admin, "bad")).toBeNull();
   });
   it("a teacher sees only own papers; admin sees all", async () => {
-    await make();
+    const id = await make();
     expect((await listPapers(stranger)).length).toBe(0);
-    expect((await listPapers(admin)).length).toBeGreaterThan(0);
+    expect(await listPapers(admin)).toEqual(expect.arrayContaining([expect.objectContaining({ id, className: "Five", subjectName: "Fiqh", examName: "E", fullMarks: 4, status: "DRAFT" })]));
   });
   it("save is guarded by version; stale save fails", async () => {
     const id = await make();

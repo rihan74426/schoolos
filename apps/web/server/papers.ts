@@ -5,6 +5,7 @@ import type { ClientSession } from "mongoose";
 import { can, checkPaper, paperContentSchema, PAPER_LANGS, PAPER_LAYOUTS, patternContent, suggestPattern } from "@schoolos/core";
 import { AuditEvent, GradeLevel, Institution, Paper, PaperTemplate, Section, Subject, TeachingAssignment, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
+import type { PaperChoices } from "@/lib/paper-choices";
 import { resolveLogo } from "./logo";
 import { renderPaper, type PaperDoc } from "./pdf/paper";
 
@@ -38,6 +39,7 @@ async function audit(actor: Actor, action: string, id: unknown, metadata: Record
 }
 
 async function names(institutionId: unknown, rows: Array<{ gradeLevelId: unknown; subjectId: unknown }>) {
+  if (!rows.length) return { level: new Map<string, string>(), subject: new Map<string, string>() };
   const [levels, subjects] = await Promise.all([
     GradeLevel.find({ institutionId, _id: { $in: [...new Set(rows.map((r) => String(r.gradeLevelId)))] } }, "name").lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
     Subject.find({ institutionId, _id: { $in: [...new Set(rows.map((r) => String(r.subjectId)))] } }, "name").lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
@@ -47,7 +49,7 @@ async function names(institutionId: unknown, rows: Array<{ gradeLevelId: unknown
 
 export async function listPapers(actor: Actor) {
   if (!can(actor.role, "papers:read")) return [];
-  const rows = (await Paper.find({ institutionId: actor.institutionId, ...(anySubject(actor) ? {} : { createdByMembershipId: actor.membershipId }) }).sort({ updatedAt: -1 }).limit(200).lean()) as unknown as PaperRow[];
+  const rows = (await Paper.find({ institutionId: actor.institutionId, ...(anySubject(actor) ? {} : { createdByMembershipId: actor.membershipId }) }, "gradeLevelId subjectId status updatedAt content.lang content.layout content.header.examName content.fullMarks").sort({ updatedAt: -1 }).limit(200).lean()) as unknown as PaperRow[];
   const n = await names(actor.institutionId, rows);
   return rows.map((p) => ({
     id: String(p._id), status: p.status, lang: p.content.lang, layout: p.content.layout, examName: p.content.header.examName, fullMarks: p.content.fullMarks,
@@ -190,14 +192,45 @@ export async function exportPaperPdf(actor: Actor, id: string, o: { logo?: strin
   return { ok: true, pdf, name: `${p.content.header.className}-${p.content.header.subjectName}`.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60) };
 }
 
-/** Class and subject choices for the create form. Teachers see only classes and subjects they are assigned to. */
-export async function paperChoices(actor: Actor) {
+/** Same class/subject scope as mayWrite, batched rather than one permission query per pair. */
+export async function paperChoices(actor: Actor): Promise<PaperChoices> {
+  if (!can(actor.role, "papers:write")) return { levels: [], subjects: [] };
   const { institutionId } = actor;
-  const [levels, subjects] = await Promise.all([
-    GradeLevel.find({ institutionId }, "name sortOrder").sort({ sortOrder: 1, name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
-    Subject.find({ institutionId }, "name").sort({ name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
+  const levelsQuery = () => GradeLevel.find({ institutionId }, "name sortOrder").sort({ sortOrder: 1, name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>;
+  if (anySubject(actor)) {
+    const [levels, subjects] = await Promise.all([
+      levelsQuery(),
+      Subject.find({ institutionId }, "name").sort({ name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
+    ]);
+    return { levels: levels.map((l) => ({ id: String(l._id), name: l.name })), subjects: subjects.map((s) => ({ id: String(s._id), name: s.name, levelIds: null })) };
+  }
+  const [levels, assignments] = await Promise.all([
+    levelsQuery(),
+    TeachingAssignment.find({ institutionId, membershipId: actor.membershipId, status: "ACTIVE", subjectId: { $exists: true } }, "sectionId subjectId").lean() as unknown as Promise<Array<{ sectionId: unknown; subjectId?: unknown }>>,
   ]);
-  return { levels: levels.map((l) => ({ id: String(l._id), name: l.name })), subjects: subjects.map((s) => ({ id: String(s._id), name: s.name })) };
+  const assigned = assignments.filter((a) => a.subjectId != null);
+  if (!assigned.length) return { levels: [], subjects: [] };
+  const [sections, subjects] = await Promise.all([
+    Section.find({ institutionId, _id: { $in: assigned.map((a) => a.sectionId) } }, "gradeLevelId").lean() as unknown as Promise<Array<{ _id: unknown; gradeLevelId: unknown }>>,
+    Subject.find({ institutionId, _id: { $in: assigned.map((a) => a.subjectId) } }, "name").sort({ name: 1 }).lean() as unknown as Promise<Array<{ _id: unknown; name: string }>>,
+  ]);
+  const sectionLevels = new Map(sections.map((s) => [String(s._id), String(s.gradeLevelId)]));
+  const validLevels = new Set(levels.map((l) => String(l._id)));
+  const subjectLevels = new Map<string, Set<string>>();
+  for (const a of assigned) {
+    const level = sectionLevels.get(String(a.sectionId));
+    if (!level || !validLevels.has(level)) continue;
+    const subject = String(a.subjectId);
+    const set = subjectLevels.get(subject) ?? new Set<string>();
+    set.add(level);
+    subjectLevels.set(subject, set);
+  }
+  const availableSubjects = subjects.flatMap((s) => {
+    const levelIds = subjectLevels.get(String(s._id));
+    return levelIds?.size ? [{ id: String(s._id), name: s.name, levelIds: [...levelIds] }] : [];
+  });
+  const availableLevels = new Set(availableSubjects.flatMap((s) => s.levelIds));
+  return { levels: levels.filter((l) => availableLevels.has(String(l._id))).map((l) => ({ id: String(l._id), name: l.name })), subjects: availableSubjects };
 }
 
 const emptied = (c: ReturnType<typeof paperContentSchema.parse>) => ({ ...c, header: { ...c.header, examName: "", className: "", subjectName: "", schoolName: "" }, sections: c.sections.map((x) => ({ ...x, items: [] })) });

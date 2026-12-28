@@ -2,7 +2,13 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-24 (performance branch; not yet verified).
+Last updated: 2026-12-27 (question paper workspace; proposed, CI/browser evidence pending).
+
+## Proposed: mobile question-paper entry
+
+Branch `ux/paper-workspace` (based on the translated paper workspace). The recent-papers list is the default focus for returning users, with create and school-template management collapsed. A single starting-structure choice replaces competing pattern/template selectors; only settings that affect the new paper are shown. Class and subject selectors are shared with question bank and limited to the same active teaching assignments as `mayWrite` (unrestricted roles keep all school choices). List queries project metadata rather than full question content; paper links do not speculatively prefetch every editor, and bank choices and rows load in parallel. EN/BN/AR strings included. No change to server approval, template precedence, versioning, printing or AI.
+
+Verification: added unit tests for dependent selectors and DB tests for class/subject pairs, ended and section-wide assignments, role denial and cross-school references. CI and signed-in 360px browser verification still required. Next: structured question cards, marks and unsaved-edit workflow, and genuine PDF preview after save; keep the existing bulk entry path. No offline exam-content cache.
 
 ## Verification state (be honest)
 
@@ -147,6 +153,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 ## Changelog
 
 - Papers: saved/unsaved state (review Critical #2). The editor compares its content with the last saved version and shows "Unsaved changes" or "All changes saved". While there are unsaved edits, PDF preview, Copy as new draft, Save as template, Send for review and Approve are disabled (they act on the saved version), and closing the tab warns. New `components/admin/paper-dirty.tsx` (context, `GuardedActionForm`, `PaperPreviewForm`); `ActionForm` gains `disabled`/`hint`. A save bumps `version`, which resets the baseline. Not browser-tested: needs a signed-in session.
+- Fix: MCQ quick entry no longer mistakes numeric options for the answer key. The key is now written `#n` (`#0` = no key); a bare trailing digit still works when it is a valid option number. Before, `Q | 1 | 2 | 3 | 4` saved as three options with key 4, and any numeric last option was lost on save and reload. Found in the 27 December review (Critical #1). Still open from that review: saved/unsaved state for PDF preview and review (Critical #2), structured question cards (Question Studio), typing performance, live speed measurements.
 - English sweep, last components: offline attendance banner (`OfflineSync labels`), the install button (`PwaRegister label`, keys `os*`, `pwaInstall`) and the brand lockup. The English-literals allowlist is now only `app/offline/page.tsx` (cached by the service worker, static EN+BN on purpose) and `app/page.tsx` (landing page keeps its own EN/BN copy in `lib/landing-copy.ts`, no Arabic yet). Left English: server action messages, core validation text, fee CSV headers.
 - English sweep: the paper editor (page layout, sections, question help, AI remake panel, marks check) uses EN/BN/AR keys (`pe*`, plus `ppKind_*`); `PaperEditor` takes a `labels` prop. Marks-check issue text from core and AI error text stay English.
 - English sweep: papers list, question bank, paper view (not the editor), reports, student import (+ `ImportClient labels`), the shared `Pager` (now async, reads the locale) and the report-card page chrome use EN/BN/AR keys (`pg*`, `rp*`, `im*`, `ppl*`, `bk*`, `pv*`, `rc*`, `ppSt_*`, `ppKind_*`). Report card body still follows the student's own language via `reportLabels`. Left: paper editor, landing page, offline page, brand mark, PWA register, offline-sync, coming-soon, settings pages that still hold English, server action messages and CSV headers.

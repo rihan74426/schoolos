@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import type { Viewport } from "next";
 import { Hind_Siliguri, Josefin_Sans, Noto_Kufi_Arabic } from "next/font/google";
 import { localeDirections, locales } from "@schoolos/i18n";
+import { ActionMessages } from "@/components/action-messages";
+import { messagePairs } from "@/lib/action-msg";
 
 const latin = Josefin_Sans({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-latin", display: "swap" });
 const bengali = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "600", "700"], variable: "--font-bengali", display: "swap", preload: false });
@@ -40,12 +42,14 @@ export default async function RootLayout({
   const themeCookie = cookieStore.get("schoolos-theme")?.value;
   const theme = themeCookie === "light" || themeCookie === "dark" ? themeCookie : undefined;
 
+  const pairs = messagePairs(locales.en as Record<string, string>, locales[locale] as Record<string, string>);
+
   return (
     <ClerkProvider>
       <html lang={locale} dir={localeDirections[locale]} data-theme={theme}>
         <body
           className={`locale-${locale} ${latin.variable} ${bengali.variable} ${arabic.variable}`}
-        >{children}</body>
+        ><ActionMessages pairs={pairs}>{children}</ActionMessages></body>
       </html>
     </ClerkProvider>
   );

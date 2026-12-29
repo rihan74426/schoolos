@@ -57,6 +57,8 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Admissions (lite) | `admissions` | Application | `admissions.ts` | `/admin/admissions` |
 | Attendance | `attendance` | AttendanceSession | `attendance.ts` | `/admin/academics/attendance` |
 
+Server action messages: services and actions still return English text. `msg_*` keys in `packages/i18n` hold the translations; the root layout passes the (English, local) pairs to `ActionMessages` (`components/action-messages.tsx`) and `ActionForm`, the invite form, notice composer and onboarding form translate what they show (`lib/action-msg.ts`: exact match ignoring a trailing full stop, or a template with `{name}` values). Unknown text shows as written. To cover a new message add a `msg_` key (English text must equal the string in code; `tests/action-msg.test.ts` checks it still appears in the source). English sends no pairs.
+
 Tour text: stops from `packages/core/src/tour/tour.js`, translated by `apps/web/lib/tour-text.ts` from `tour*` keys in `packages/i18n/src/index.js`, labels passed to `components/admin/tour.tsx` by `admin-shell.tsx`. A new stop or role note needs its keys in all three languages (`tests/tour-text.test.ts` enforces it).
 
 Offline attendance: queue logic `packages/core/src/attendance/offline-queue.js`, browser storage `apps/web/lib/offline-attendance.ts`, sender `components/admin/offline-sync.tsx` (mounted in `admin-shell.tsx`), roster fallback in `roster-client.tsx`.

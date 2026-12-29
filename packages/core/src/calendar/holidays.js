@@ -39,6 +39,13 @@ export const isHoliday = (date, holidays) => holidays.some((h) => date >= h.from
 /** Closed for the weekly rule (0 = Sunday ... 6 = Saturday) or because of a dated holiday. */
 export const isClosedDay = (date, weekendDays = [], holidays = []) => weekendDays.includes(new Date(`${date}T00:00:00Z`).getUTCDay()) || isHoliday(date, holidays);
 
+/** Why a day is closed: a dated holiday wins (it has a title), then the weekly rule. `null` for an open day. */
+export function closedReason(date, weekendDays = [], holidays = []) {
+  const h = holidays.find((x) => date >= x.from && date <= x.to);
+  if (h) return { kind: 'HOLIDAY', title: h.title ?? '' };
+  return weekendDays.includes(new Date(`${date}T00:00:00Z`).getUTCDay()) ? { kind: 'WEEKEND', title: '' } : null;
+}
+
 /** How many holiday days up to and including `day` (days since epoch) fall on a normally open weekday. */
 export function holidayDaysUntil(day, weekendDays = [], holidays = []) {
   let n = 0;

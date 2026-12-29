@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { AuditEvent, SchoolHoliday } from "@schoolos/db";
-import { addHoliday, getCalendarPage, listHolidayRanges, removeHoliday } from "@/server/holidays";
+import { addHoliday, getCalendarPage, getDayStatus, listHolidayRanges, removeHoliday } from "@/server/holidays";
 
 type A = Parameters<typeof addHoliday>[0];
 let mongod: MongoMemoryServer;
@@ -27,6 +27,13 @@ describe("school holidays", () => {
     expect(await SchoolHoliday.countDocuments({ institutionId: A_ID })).toBe(0);
     expect(await getCalendarPage(actor("TEACHER"))).not.toBeNull();
     expect(await getCalendarPage(actor("GUARDIAN"))).toBeNull();
+  });
+
+  it("reports a holiday day status for this school only", async () => {
+    await addHoliday(actor("ADMIN"), { title: "Eid", from: "2027-03-10", to: "2027-03-12" });
+    expect(await getDayStatus(A_ID, "2027-03-11")).toEqual({ kind: "HOLIDAY", title: "Eid" });
+    expect(await getDayStatus(A_ID, "2027-03-13")).toBeNull();
+    expect(await getDayStatus(B_ID, "2027-03-11")).toBeNull();
   });
 
   it("rejects bad dates and ranges", async () => {

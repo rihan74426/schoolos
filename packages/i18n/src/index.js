@@ -1820,6 +1820,8 @@ const en = {
   calThu: "Thu",
   calFri: "Fri",
   calSat: "Sat",
+  attClosedHoliday: "This date is a school holiday ({title}). You can still take attendance, for example for a make-up class.",
+  attClosedWeekend: "This date is a weekly closed day. You can still take attendance, for example for a make-up class.",
 };
 
 const bn = {
@@ -3645,6 +3647,8 @@ const bn = {
   calThu: "বৃহ",
   calFri: "শুক্র",
   calSat: "শনি",
+  attClosedHoliday: "এই তারিখে স্কুল ছুটি ({title})। তবু উপস্থিতি নেওয়া যায়, যেমন অতিরিক্ত ক্লাসের জন্য।",
+  attClosedWeekend: "এই তারিখ সাপ্তাহিক ছুটির দিন। তবু উপস্থিতি নেওয়া যায়, যেমন অতিরিক্ত ক্লাসের জন্য।",
 };
 
 const ar = {
@@ -5469,6 +5473,8 @@ const ar = {
   calThu: "الخميس",
   calFri: "الجمعة",
   calSat: "السبت",
+  attClosedHoliday: "هذا التاريخ عطلة مدرسية ({title}). يمكنك مع ذلك أخذ الحضور، مثلاً لحصة تعويضية.",
+  attClosedWeekend: "هذا التاريخ يوم إغلاق أسبوعي. يمكنك مع ذلك أخذ الحضور، مثلاً لحصة تعويضية.",
 };
 
 export const locales = { en, bn, ar };

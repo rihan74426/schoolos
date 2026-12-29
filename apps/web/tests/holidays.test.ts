@@ -24,7 +24,7 @@ describe("school holidays", () => {
   it("denies teachers, accepts leaders to read", async () => {
     const r = await addHoliday(actor("TEACHER"), { title: "Eid", from: "2027-03-10", to: "2027-03-10" });
     expect(r.ok).toBe(false);
-    expect(await SchoolHoliday.countDocuments({})).toBe(0);
+    expect(await SchoolHoliday.countDocuments({ institutionId: A_ID })).toBe(0);
     expect(await getCalendarPage(actor("TEACHER"))).not.toBeNull();
     expect(await getCalendarPage(actor("GUARDIAN"))).toBeNull();
   });
@@ -51,7 +51,7 @@ describe("school holidays", () => {
     expect((await removeHoliday(actor("ADMIN"), { $ne: null })).ok).toBe(false);
     expect(await removeHoliday(actor("ADMIN"), id)).toEqual({ ok: true });
     expect((await removeHoliday(actor("ADMIN"), id)).ok).toBe(false);
-    expect(await AuditEvent.countDocuments({ action: "HOLIDAY_REMOVED" })).toBe(1);
+    expect(await AuditEvent.countDocuments({ institutionId: A_ID, action: "HOLIDAY_REMOVED" })).toBe(1);
   });
 
   it("allows one row when the same holiday is added twice at once", async () => {

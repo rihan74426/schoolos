@@ -66,6 +66,7 @@ export default async function FeesPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         <Link className={buttonVariants()} href="/admin/finance/fees/invoices">{t("feeLinkInvoices")}</Link>
         <Link className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/plans">{t("feeLinkPlans")}</Link>
+        <Link className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/cash-book">{t("cbLink")}</Link>
         <a className={buttonVariants({ variant: "secondary" })} href="/admin/finance/fees/arrears" download>{t("feeArrearsCsv")}</a>
       </div>
       <Card className="mb-4">

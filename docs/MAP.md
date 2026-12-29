@@ -76,6 +76,7 @@ Offline attendance: queue logic `packages/core/src/attendance/offline-queue.js`,
 | Student export | `student` | | `student-export.ts` | `/admin/students/export` |
 | Attendance report | `attendance` | | `attendance-report.ts` | `/admin/reports`, `/admin/reports/attendance` |
 | Fee collection report | `fees` | | `fee-report.ts` | `/admin/finance/fees/collection` |
+| Daily cash book | `fees` | Payment (reads Invoice, Student) | `cash-book.ts` | `/admin/finance/fees/cash-book` |
 | Private files | `files` | StoredFile | `files.ts`, `storage/s3.ts` | `/api/files` (POST), `/api/files/[fileId]` (GET 302, DELETE) |
 | Public admission | `admissions` | Application (`source`), RateLimit | `public-admission.ts`, `rate-limit.ts` | `/apply/[slug]` (public) |
 | Hifz | `hifz` | HifzEntry | `hifz.ts` | `/admin/hifz/**` |

@@ -68,6 +68,8 @@ export const permissionMatrix = {
   'departments:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'departments:update': [...LEADERSHIP, 'ACADEMIC_COORDINATOR'],
   'departments:set': ['OWNER', 'ADMIN', 'PRINCIPAL'],
+  'calendar:read': [...LEADERSHIP, 'ACADEMIC_COORDINATOR', 'TEACHER', 'ACCOUNTS'],
+  'calendar:set': ['OWNER', 'ADMIN', 'PRINCIPAL'],
   'campuses:read': [...LEADERSHIP],
   'campuses:set': ['OWNER', 'ADMIN', 'PRINCIPAL'],
   // Preview the workspace of a lower-ranked role (presentation only, never a login as someone else). See roles/preview.js.

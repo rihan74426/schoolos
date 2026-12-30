@@ -1,7 +1,7 @@
 import "server-only";
 import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
-import { can, holidayInputSchema, isHoliday } from "@schoolos/core";
+import { can, closedReason, holidayInputSchema, isHoliday } from "@schoolos/core";
 import { AuditEvent, SchoolHoliday, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { getInstitutionPolicy } from "./policy";
@@ -17,6 +17,16 @@ export type HolidayRange = { from: string; to: string };
 export async function listHolidayRanges(institutionId: unknown): Promise<HolidayRange[]> {
   const rows = (await SchoolHoliday.find({ institutionId }, "from to").limit(2000).lean()) as unknown as HolidayDoc[];
   return rows.map((r) => ({ from: r.from, to: r.to }));
+}
+
+/** Why a school day is closed (weekly rule or a dated holiday), or null when it is open. Informational: nothing is blocked. */
+export async function getDayStatus(institutionId: unknown, date: string): Promise<{ kind: "HOLIDAY" | "WEEKEND"; title: string } | null> {
+  const [policy, hit] = await Promise.all([
+    getInstitutionPolicy(institutionId),
+    SchoolHoliday.findOne({ institutionId, from: { $lte: date }, to: { $gte: date } }, "title from to").lean() as unknown as Promise<HolidayDoc | null>,
+  ]);
+  const weekendDays = (policy?.policy as { calendar?: { weekendDays?: number[] } } | undefined)?.calendar?.weekendDays ?? [];
+  return closedReason(date, weekendDays, hit ? [hit] : []) as { kind: "HOLIDAY" | "WEEKEND"; title: string } | null;
 }
 
 export type CalendarPage = {

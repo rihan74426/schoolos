@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayNumber, holidayDaysUntil, holidayInputSchema, isClosedDay, isHoliday, mergeHolidays } from './holidays.js';
+import { closedReason, dayNumber, holidayDaysUntil, holidayInputSchema, isClosedDay, isHoliday, mergeHolidays } from './holidays.js';
 
 describe('holiday input', () => {
   it('accepts a real range and trims the name', () => {
@@ -43,5 +43,16 @@ describe('closed days', () => {
     expect(holidayDaysUntil(dayNumber('2027-03-08'), [5, 6], week)).toBe(0);
     expect(holidayDaysUntil(dayNumber('2027-03-31'), [5, 6], [...week, { from: '2027-03-12', to: '2027-03-20' }])).toBe(holidayDaysUntil(dayNumber('2027-03-31'), [5, 6], [{ from: '2027-03-09', to: '2027-03-20' }]));
     expect(holidayDaysUntil(dayNumber('2027-03-31'), [5, 6], [])).toBe(0);
+  });
+});
+
+describe('closed reason', () => {
+  const hs = [{ title: 'Eid', from: '2027-03-09', to: '2027-03-14' }];
+  it('names the holiday first, then the weekly rule, else null', () => {
+    expect(closedReason('2027-03-10', [5, 6], hs)).toEqual({ kind: 'HOLIDAY', title: 'Eid' });
+    expect(closedReason('2027-03-12', [5, 6], hs)).toEqual({ kind: 'HOLIDAY', title: 'Eid' });
+    expect(closedReason('2027-03-19', [5, 6], hs)).toEqual({ kind: 'WEEKEND', title: '' });
+    expect(closedReason('2027-03-16', [5, 6], hs)).toBeNull();
+    expect(closedReason('2027-03-16')).toBeNull();
   });
 });

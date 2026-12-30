@@ -68,6 +68,8 @@ export const ACTION_BN = {
   'See departments and progress': 'বিভাগ ও অগ্রগতি দেখা',
   'Record department progress': 'বিভাগের অগ্রগতি লেখা',
   'Set department academic goals': 'বিভাগের একাডেমিক লক্ষ্য ঠিক করা',
+  'See the school holidays': 'স্কুলের ছুটির তালিকা দেখা',
+  'Add and remove school holidays': 'স্কুলের ছুটি যোগ ও মুছে ফেলা',
   'See campuses and the expansion plan': 'ক্যাম্পাস ও প্রসার পরিকল্পনা দেখা',
   'Manage campuses and the expansion plan': 'ক্যাম্পাস ও প্রসার পরিকল্পনা পরিচালনা',
   'Send notices to guardians': 'অভিভাবকদের নোটিশ পাঠানো',

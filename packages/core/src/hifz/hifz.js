@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { holidayDaysUntil } from '../calendar/holidays.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v, 'Not a real calendar date');
@@ -86,26 +87,28 @@ export function sabqiPlan(sabaq, today, sabqiDays) {
 }
 
 /** 0-based position of a day in a cycle that only counts school days. `day` = whole days since 1970-01-01 (a Thursday). */
-export function schoolDayIndex(day, cycle, weekendDays = []) {
+export function schoolDayIndex(day, cycle, weekendDays = [], holidayDays = 0) {
   const open = [0, 1, 2, 3, 4, 5, 6].filter((d) => !weekendDays.includes(d));
   if (open.length === 0) return ((day % cycle) + cycle) % cycle; // a misconfigured policy must not stop the rotation
   const weeks = Math.floor((day + 1) / 7);
   let count = weeks * open.length;
   for (let k = weeks * 7; k <= day; k++) if (open.includes((k + 4) % 7)) count++;
-  return (((count - 1) % cycle) + cycle) % cycle;
+  return (((count - 1 - holidayDays) % cycle) + cycle) % cycle;
 }
 
 /**
  * Manzil due today: every page learned before the Sabqi window, spread evenly over `manzilCycleDays`.
  * Stateless rotation: today's slice comes from the school-day count, so a missed day does not shift the others.
  * Days the school is closed (`weekendDays`, 0 = Sunday ... 6 = Saturday) are not counted, otherwise the slices that
- * land on a closed weekday would never be revised. On a closed day the last school day's slice is shown again.
+ * land on a closed weekday would never be revised. Dated `holidays` ({from,to}) are not counted either. On a closed day
+ * the last school day's slice is shown again.
  */
-export function manzilPlan(sabaq, today, { sabqiDays, manzilCycleDays }, weekendDays = []) {
+export function manzilPlan(sabaq, today, { sabqiDays, manzilCycleDays }, weekendDays = [], holidays = []) {
   const cutoff = addDays(today, -sabqiDays);
   const older = [...firstLearned(sabaq)].filter(([, d]) => d < cutoff).map(([k]) => k).sort((a, b) => a - b);
   const perDay = older.length ? Math.ceil(older.length / manzilCycleDays) : 0;
-  const dayIndex = schoolDayIndex(Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000), manzilCycleDays, weekendDays);
+  const day = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
+  const dayIndex = schoolDayIndex(day, manzilCycleDays, weekendDays, holidayDaysUntil(day, weekendDays, holidays));
   const slice = older.slice(dayIndex * perDay, (dayIndex + 1) * perDay);
   return { olderPages: older.length, perDay, cycleDays: manzilCycleDays, dayIndex: dayIndex + 1, ranges: compressPages(slice), pages: slice.length };
 }

@@ -6,6 +6,7 @@ import { AuditEvent, HifzEntry, Section, Student, withOptionalTransaction } from
 import type { Actor } from "./auth";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
+import { listHolidayRanges } from "./holidays";
 import { studentScope } from "./students";
 
 type Fail = { ok: false; error: string };
@@ -83,9 +84,10 @@ export async function getStudentHifz(actor: Actor, studentId: string) {
   if (!student) return null;
   const { institutionId } = actor;
   const today = todayInDhaka();
-  const [settings, weekendDays, sabaq, recent] = await Promise.all([
+  const [settings, weekendDays, holidays, sabaq, recent] = await Promise.all([
     hifzSettings(institutionId),
     closedWeekdays(institutionId),
+    listHolidayRanges(institutionId),
     lean<Sabaq[]>(HifzEntry.find({ institutionId, studentId, kind: "SABAQ" }, "date para fromPage toPage").limit(3000).lean()),
     lean<Array<{ _id: unknown; date: string; kind: string; para: number; fromPage: number; toPage: number; mistakes?: number; rating?: string; note?: string }>>(
       HifzEntry.find({ institutionId, studentId }).sort({ date: -1, createdAt: -1 }).limit(40).lean(),
@@ -97,7 +99,7 @@ export async function getStudentHifz(actor: Actor, studentId: string) {
     today,
     progress: hifzProgress(sabaq, settings.pagesPerPara),
     sabqi: sabqiPlan(sabaq, today, settings.sabqiDays),
-    manzil: manzilPlan(sabaq, today, settings, weekendDays),
+    manzil: manzilPlan(sabaq, today, settings, weekendDays, holidays),
     recent: recent.map((r) => ({ id: String(r._id), date: r.date, kind: r.kind, para: r.para, fromPage: r.fromPage, toPage: r.toPage, mistakes: r.mistakes ?? null, rating: r.rating ?? "", note: r.note ?? "" })),
   };
 }

@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { resolveActiveMembership } from "@/server/auth";
 import { attendanceSections, getRoster } from "@/server/attendance";
+import { Notice } from "@/components/ui/notice";
 import { todayInDhaka } from "@/server/dates";
+import { getDayStatus } from "@/server/holidays";
 import { getMessages } from "@/lib/locale";
 import { pick } from "@/lib/client-t";
 import { makeT } from "@/lib/t";
@@ -29,6 +31,7 @@ export default async function AttendancePage(props: { searchParams: Promise<{ se
   const today = todayInDhaka();
   const date = searchParams.date && searchParams.date <= today ? searchParams.date : today;
   const sections = await attendanceSections(actor);
+  const closed = await getDayStatus(actor.institutionId, date);
   const sectionId = searchParams.section ?? (sections.length === 1 ? sections[0].id : "");
   const roster = sectionId ? await getRoster(actor, sectionId, date) : null;
 
@@ -51,6 +54,7 @@ export default async function AttendancePage(props: { searchParams: Promise<{ se
           </form>
         )}
       </Card>
+      {closed ? <Notice tone="hint">{closed.kind === "HOLIDAY" ? t("attClosedHoliday", { title: closed.title }) : t("attClosedWeekend")}</Notice> : null}
       {sectionId && !roster ? <Card><p className="m-0 text-sm text-err" role="alert">{t("attUnavailable")}</p></Card> : null}
       {roster ? (
         <Card>

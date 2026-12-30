@@ -33,6 +33,7 @@ export const ACCESS_AREAS = [
     ['goals:own', 'Keep their own weekly goals'], ['goals:assign', 'Set goals for others'],
     ['plans:set', 'Set yearly goals and monthly plans'], ['plans:work', 'Work on plans pushed to the board'],
     ['departments:read', 'See departments and progress'], ['departments:update', 'Record department progress'], ['departments:set', 'Set department academic goals'],
+    ['calendar:read', 'See the school holidays'], ['calendar:set', 'Add and remove school holidays'],
     ['campuses:read', 'See campuses and the expansion plan'], ['campuses:set', 'Manage campuses and the expansion plan'],
   ] },
   { id: 'messages', title: 'Messages', actions: [['notices:send', 'Send notices to guardians']] },

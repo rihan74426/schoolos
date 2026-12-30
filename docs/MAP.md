@@ -44,6 +44,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Promotion undo | `promotion-undo` | Enrollment, Student (reads AuditEvent, AttendanceSession) | `promotion-undo.ts`, `packages/core/src/promotion/promotion.js` | `/admin/promotion` (bottom card) |
 | Year rollover | `rollover` | Section, TeachingAssignment, TimetableSlot (reads AcademicYear, Membership, Subject) | `rollover.ts`, `packages/core/src/promotion/rollover.js` | `/admin/promotion` (step 1) |
 | Roles page | (none) | reads `permissionMatrix` only | `packages/core/src/roles/access.js` (labels, `ROLE_INFO`, `roleAccess`, `accessGrid`) | `/roles` (public) |
+| Holidays | `holidays` | SchoolHoliday | `holidays.ts`, `packages/core/src/calendar/holidays.js` | `/admin/calendar` |
 | Campuses | `campuses` | Campus, ExpansionMilestone (reads Section, Enrollment, GradeLevel) | `campuses.ts`, `packages/core/src/campuses/campuses.js` | `/admin/campuses` |
 | Departments | `departments` | DepartmentGoal (reads Enrollment, Section, GradeLevel) | `departments.ts`, `packages/core/src/departments/departments.js` | `/admin/departments` |
 | Year-end promotion | `promotion` | Enrollment, Student | `promotion.ts`, `packages/core/src/promotion/promotion.js` | `/admin/promotion`, `/admin/promotion/<sectionId>` |
@@ -78,6 +79,7 @@ Offline attendance: queue logic `packages/core/src/attendance/offline-queue.js`,
 | Student export | `student` | | `student-export.ts` | `/admin/students/export` |
 | Attendance report | `attendance` | | `attendance-report.ts` | `/admin/reports`, `/admin/reports/attendance` |
 | Fee collection report | `fees` | | `fee-report.ts` | `/admin/finance/fees/collection` |
+| Daily cash book | `fees` | Payment (reads Invoice, Student) | `cash-book.ts` | `/admin/finance/fees/cash-book` |
 | Private files | `files` | StoredFile | `files.ts`, `storage/s3.ts` | `/api/files` (POST), `/api/files/[fileId]` (GET 302, DELETE) |
 | Public admission | `admissions` | Application (`source`), RateLimit | `public-admission.ts`, `rate-limit.ts` | `/apply/[slug]` (public) |
 | Hifz | `hifz` | HifzEntry | `hifz.ts` | `/admin/hifz/**` |

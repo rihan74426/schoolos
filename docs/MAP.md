@@ -44,6 +44,7 @@ Core path = `packages/core/src/<dir>/`; model = `packages/db/src/models/<Name>.j
 | Promotion undo | `promotion-undo` | Enrollment, Student (reads AuditEvent, AttendanceSession) | `promotion-undo.ts`, `packages/core/src/promotion/promotion.js` | `/admin/promotion` (bottom card) |
 | Year rollover | `rollover` | Section, TeachingAssignment, TimetableSlot (reads AcademicYear, Membership, Subject) | `rollover.ts`, `packages/core/src/promotion/rollover.js` | `/admin/promotion` (step 1) |
 | Roles page | (none) | reads `permissionMatrix` only | `packages/core/src/roles/access.js` (labels, `ROLE_INFO`, `roleAccess`, `accessGrid`) | `/roles` (public) |
+| Holidays | `holidays` | SchoolHoliday | `holidays.ts`, `packages/core/src/calendar/holidays.js` | `/admin/calendar` |
 | Campuses | `campuses` | Campus, ExpansionMilestone (reads Section, Enrollment, GradeLevel) | `campuses.ts`, `packages/core/src/campuses/campuses.js` | `/admin/campuses` |
 | Departments | `departments` | DepartmentGoal (reads Enrollment, Section, GradeLevel) | `departments.ts`, `packages/core/src/departments/departments.js` | `/admin/departments` |
 | Year-end promotion | `promotion` | Enrollment, Student | `promotion.ts`, `packages/core/src/promotion/promotion.js` | `/admin/promotion`, `/admin/promotion/<sectionId>` |

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { Invoice, Payment, Student } from "@schoolos/db";
+import { Invoice, Payment, Staff, Student } from "@schoolos/db";
 import { getCashBook } from "@/server/cash-book";
 
 let mongo: MongoMemoryServer;
@@ -13,7 +13,7 @@ const pay = (o: Record<string, unknown>) => ({ institutionId: school, invoiceId:
 beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([Payment, Invoice, Student].map((m) => m.collection.deleteMany({})));
+  await Promise.all([Payment, Invoice, Student, Staff].map((m) => m.collection.deleteMany({})));
   await Student.collection.insertOne({ _id: stu, institutionId: school, studentNumber: "S-1", firstName: "Test", lastName: "Child" });
   await Invoice.collection.insertOne({ _id: inv, institutionId: school, invoiceNumber: "INV-1", period: "2027-01" });
   await Payment.collection.insertMany([
@@ -23,6 +23,24 @@ beforeEach(async () => {
     pay({ receiptNumber: "R4", amountMinor: 99900, paidOn: "2027-01-06" }),
     pay({ institutionId: other, receiptNumber: "R1", amountMinor: 77700 }),
   ]);
+});
+
+describe("cash book by receiver", () => {
+  it("totals each receiver, names them from the staff profile and keeps schools apart", async () => {
+    const m1 = oid(), m2 = oid();
+    await Staff.collection.insertMany([
+      { institutionId: school, membershipId: m1, fullName: "Rahim Uddin", phone: "+8801700000001" },
+      { institutionId: other, membershipId: m2, fullName: "Other School Person", phone: "+8801700000002" },
+    ]);
+    await Payment.collection.updateOne({ institutionId: school, receiptNumber: "R1" }, { $set: { receivedByMembershipId: m1 } });
+    await Payment.collection.updateOne({ institutionId: school, receiptNumber: "R2" }, { $set: { receivedByMembershipId: m2 } });
+    const b = (await getCashBook(as("ACCOUNTS"), "2027-01-05"))!;
+    expect(b.receivers).toEqual([
+      { name: "Rahim Uddin", count: 1, cashMinor: 50000, netMinor: 50000 },
+      { name: "", count: 1, cashMinor: 0, netMinor: 30000 },
+    ]);
+    expect(JSON.stringify(b.receivers)).not.toContain("Other School Person");
+  });
 });
 
 describe("daily cash book", () => {

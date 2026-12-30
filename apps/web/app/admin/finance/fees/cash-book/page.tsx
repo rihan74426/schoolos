@@ -62,6 +62,16 @@ export default async function CashBookPage({ searchParams }: { searchParams: Pro
           </>
         ) : <p className="m-0 text-sm text-fg-muted">{t("cbNotClosed")}</p>}
       </Card>
+      {book.receivers.length ? (
+        <Card className="mb-4">
+          <CardTitle>{t("cbByReceiver")}</CardTitle>
+          <div className="mt-2 overflow-x-auto"><table><thead><tr><th>{t("cbReceiver")}</th><th className="text-end">{t("cbCount")}</th><th className="text-end">{t("cbCashCol")}</th><th className="text-end">{t("cbAmount")}</th></tr></thead><tbody>
+            {book.receivers.map((r, i) => (
+              <tr key={i}><td>{r.name || t("cbUnknownReceiver")}</td><td className="text-end">{r.count}</td><td className="text-end">{money(r.cashMinor)}</td><td className="text-end">{money(r.netMinor)}</td></tr>
+            ))}
+          </tbody></table></div>
+        </Card>
+      ) : null}
       {book.truncated ? <p className="mb-3 text-sm text-warn">{t("cbTrunc")}</p> : null}
       {!book.groups.length ? <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">{t("cbEmpty")}</p></Card> : null}
       {book.groups.map((g) => (

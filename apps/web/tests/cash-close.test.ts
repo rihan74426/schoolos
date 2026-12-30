@@ -9,7 +9,7 @@ let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
 const school = oid(), other = oid(), stu = oid(), inv = oid();
 const as = (role: string, institutionId = school) => ({ institutionId, membershipId: oid(), role }) as never;
-const pay = (o: Record<string, unknown>) => ({ institutionId: school, invoiceId: inv, studentId: stu, kind: "PAYMENT", method: "CASH", paidOn: "2027-01-05", ...o });
+const pay = (o: Record<string, unknown>) => ({ institutionId: school, invoiceId: inv, studentId: stu, kind: "PAYMENT", method: "CASH", paidOn: "2026-01-05", ...o });
 
 beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await CashClose.syncIndexes(); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
@@ -20,17 +20,17 @@ beforeEach(async () => {
 
 describe("cash day close", () => {
   it("stores server-computed totals and audits", async () => {
-    expect(await closeCashDay(as("ACCOUNTS"), "2027-01-05")).toEqual({ ok: true });
-    const row = await CashClose.findOne({ institutionId: school, date: "2027-01-05" }).lean();
+    expect(await closeCashDay(as("ACCOUNTS"), "2026-01-05")).toEqual({ ok: true });
+    const row = await CashClose.findOne({ institutionId: school, date: "2026-01-05" }).lean();
     expect(row).toMatchObject({ netMinor: 80000, cashMinor: 50000, paymentCount: 2 });
-    expect(await isCashDayClosed(school, "2027-01-05")).toBe(true);
-    expect(await isCashDayClosed(school, "2027-01-06")).toBe(false);
-    expect(await isCashDayClosed(other, "2027-01-05")).toBe(false);
+    expect(await isCashDayClosed(school, "2026-01-05")).toBe(true);
+    expect(await isCashDayClosed(school, "2026-01-06")).toBe(false);
+    expect(await isCashDayClosed(other, "2026-01-05")).toBe(false);
     expect(await AuditEvent.countDocuments({ institutionId: school, action: "CASH_DAY_CLOSED" })).toBe(1);
   });
 
   it("denies other roles, bad and future dates", async () => {
-    expect((await closeCashDay(as("TEACHER"), "2027-01-05")).ok).toBe(false);
+    expect((await closeCashDay(as("TEACHER"), "2026-01-05")).ok).toBe(false);
     expect((await closeCashDay(as("ACCOUNTS"), "2027-02-30")).ok).toBe(false);
     expect((await closeCashDay(as("ACCOUNTS"), { $ne: null })).ok).toBe(false);
     expect((await closeCashDay(as("ACCOUNTS"), "2999-01-01")).ok).toBe(false);
@@ -38,28 +38,28 @@ describe("cash day close", () => {
   });
 
   it("closes a day once even when two people click at the same time", async () => {
-    const rs = await Promise.all(Array.from({ length: 4 }, () => closeCashDay(as("ACCOUNTS"), "2027-01-05")));
+    const rs = await Promise.all(Array.from({ length: 4 }, () => closeCashDay(as("ACCOUNTS"), "2026-01-05")));
     expect(rs.filter((r) => r.ok)).toHaveLength(1);
     expect(await CashClose.countDocuments({ institutionId: school })).toBe(1);
     expect(await AuditEvent.countDocuments({ institutionId: school, action: "CASH_DAY_CLOSED" })).toBe(1);
   });
 
   it("flags a closed day whose figures later changed", async () => {
-    await closeCashDay(as("ACCOUNTS"), "2027-01-05");
-    expect((await getCashBook(as("ACCOUNTS"), "2027-01-05"))!.closed).toMatchObject({ changed: false });
+    await closeCashDay(as("ACCOUNTS"), "2026-01-05");
+    expect((await getCashBook(as("ACCOUNTS"), "2026-01-05"))!.closed).toMatchObject({ changed: false });
     await Payment.collection.insertOne(pay({ receiptNumber: "R9", amountMinor: 100 }));
-    expect((await getCashBook(as("ACCOUNTS"), "2027-01-05"))!.closed).toMatchObject({ changed: true });
+    expect((await getCashBook(as("ACCOUNTS"), "2026-01-05"))!.closed).toMatchObject({ changed: true });
   });
 
   it("reopens only for leaders with a reason, only in this school", async () => {
-    await closeCashDay(as("ACCOUNTS"), "2027-01-05");
-    expect((await reopenCashDay(as("ACCOUNTS"), { date: "2027-01-05", reason: "recount needed today" })).ok).toBe(false);
-    expect((await reopenCashDay(as("ADMIN"), { date: "2027-01-05", reason: "short" })).ok).toBe(false);
-    expect((await reopenCashDay(as("ADMIN", other), { date: "2027-01-05", reason: "recount needed today" })).ok).toBe(false);
-    expect(await isCashDayClosed(school, "2027-01-05")).toBe(true);
-    expect(await reopenCashDay(as("ADMIN"), { date: "2027-01-05", reason: "recount needed today" })).toEqual({ ok: true });
-    expect(await isCashDayClosed(school, "2027-01-05")).toBe(false);
-    expect((await reopenCashDay(as("ADMIN"), { date: "2027-01-05", reason: "recount needed today" })).ok).toBe(false);
+    await closeCashDay(as("ACCOUNTS"), "2026-01-05");
+    expect((await reopenCashDay(as("ACCOUNTS"), { date: "2026-01-05", reason: "recount needed today" })).ok).toBe(false);
+    expect((await reopenCashDay(as("ADMIN"), { date: "2026-01-05", reason: "short" })).ok).toBe(false);
+    expect((await reopenCashDay(as("ADMIN", other), { date: "2026-01-05", reason: "recount needed today" })).ok).toBe(false);
+    expect(await isCashDayClosed(school, "2026-01-05")).toBe(true);
+    expect(await reopenCashDay(as("ADMIN"), { date: "2026-01-05", reason: "recount needed today" })).toEqual({ ok: true });
+    expect(await isCashDayClosed(school, "2026-01-05")).toBe(false);
+    expect((await reopenCashDay(as("ADMIN"), { date: "2026-01-05", reason: "recount needed today" })).ok).toBe(false);
     const a = await AuditEvent.findOne({ institutionId: school, action: "CASH_DAY_REOPENED" }).lean();
     expect(JSON.stringify(a?.metadata)).toContain("recount needed today");
   });

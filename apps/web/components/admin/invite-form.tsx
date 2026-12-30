@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/select";
 
 import { useState } from "react";
 import { useActionState } from "react";
+import { useActionMessage } from "@/components/action-messages";
 import { useFormStatus } from "react-dom";
 import type { InviteState } from "@/app/admin/settings/actions";
 import type { InviteLabels } from "@/lib/invite-labels";
@@ -31,6 +32,7 @@ export function InviteForm({
   labels: InviteLabels;
 }) {
   const [state, formAction] = useActionState(action, null);
+  const tr = useActionMessage();
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
@@ -59,7 +61,7 @@ export function InviteForm({
         </>
       )}
       <Submit label={submitLabel} creating={labels.creating} />
-      {state ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
+      {state ? <Notice tone={state.ok ? "ok" : "error"}>{tr(state.message)}</Notice> : null}
       {state?.ok && state.link ? (
         <div className="wide grid gap-2">
           <Input readOnly value={state.link} aria-label={labels.link} onFocus={(e) => e.currentTarget.select()} />

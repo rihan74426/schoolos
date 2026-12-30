@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatMinor } from "@schoolos/core";
 import { connectDb } from "@schoolos/db";
+import { ActionForm } from "@/components/admin/action-form";
 import { PageHeading } from "@/components/admin/page-heading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { requirePermission } from "@/server/auth";
 import { getCashBook } from "@/server/cash-book";
 import { getMessages } from "@/lib/locale";
 import { makeT } from "@/lib/t";
+import { closeCashDayAction, reopenCashDayAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,27 @@ export default async function CashBookPage({ searchParams }: { searchParams: Pro
         <div className="grid gap-1 rounded-card border border-line bg-surface p-4 shadow-card"><span className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("cbCash")}</span><span className="text-xl font-bold tracking-tight text-ok">{money(book.cashMinor)}</span><span className="text-xs text-fg-muted">{t("cbCashHint")}</span></div>
         <div className="grid gap-1 rounded-card border border-line bg-surface p-4 shadow-card"><span className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("cbNet")}</span><span className="text-xl font-bold tracking-tight">{money(book.netMinor)}</span><span className="text-xs text-fg-muted">{book.date}</span></div>
       </section>
+      <Card className="mb-4">
+        {book.closed ? (
+          <>
+            <p className="m-0 text-sm font-semibold">{t("cbClosed", { net: money(book.closed.netMinor), cash: money(book.closed.cashMinor) })}</p>
+            {book.closed.changed ? <p className="m-0 mt-1 text-sm text-err">{t("cbChanged")}</p> : null}
+            {book.canReopen ? (
+              <ActionForm action={reopenCashDayAction} submitLabel={t("cbReopen")} confirm={t("cbConfirmReopen")}>
+                <input type="hidden" name="date" value={book.date} />
+                <Input name="reason" placeholder={t("cbReason")} aria-label={t("cbReason")} required minLength={10} maxLength={200} />
+              </ActionForm>
+            ) : null}
+          </>
+        ) : book.canClose && !book.truncated ? (
+          <>
+            <p className="m-0 mb-2 text-sm text-fg-muted">{t("cbOpenHint")}</p>
+            <ActionForm action={closeCashDayAction} submitLabel={t("cbClose")} confirm={t("cbConfirmClose", { date: book.date })}>
+              <input type="hidden" name="date" value={book.date} />
+            </ActionForm>
+          </>
+        ) : <p className="m-0 text-sm text-fg-muted">{t("cbNotClosed")}</p>}
+      </Card>
       {book.truncated ? <p className="mb-3 text-sm text-warn">{t("cbTrunc")}</p> : null}
       {!book.groups.length ? <Card className="mb-4"><p className="m-0 text-sm text-fg-muted">{t("cbEmpty")}</p></Card> : null}
       {book.groups.map((g) => (

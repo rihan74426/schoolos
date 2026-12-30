@@ -7,6 +7,7 @@ import {
 import { AcademicYear, AuditEvent, Counter, FeePlan, GradeLevel, Invoice, Payment, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { todayInDhaka } from "./dates";
+import { CLOSED_DAY_ERROR, isCashDayClosed } from "./cash-close";
 import { getInstitutionPolicy } from "./policy";
 
 type Fail = { ok: false; error: string };
@@ -147,6 +148,7 @@ export async function recordPayment(input: unknown, actor: Actor): Promise<Fail 
   const { institutionId } = actor;
   const { invoiceId, amountMinor, method, reference, paidOn } = parsed.data;
   if (paidOn > todayInDhaka()) return { ok: false, error: "Payment date cannot be in the future" };
+  if (await isCashDayClosed(institutionId, paidOn)) return { ok: false, error: CLOSED_DAY_ERROR };
   const rules = await feeRules(institutionId);
   if (!rules) return { ok: false, error: "Fee rules are not set up" };
 
@@ -255,6 +257,7 @@ export async function reversePayment(input: unknown, actor: Actor): Promise<Fail
   const pay = (await Payment.findOne({ _id: paymentId, institutionId }).lean()) as unknown as PaymentDoc | null;
   if (!pay) return { ok: false, error: "Payment not found" };
   if (pay.kind === "REVERSAL") return { ok: false, error: "A reversal cannot be reversed" };
+  if (await isCashDayClosed(institutionId, todayInDhaka())) return { ok: false, error: CLOSED_DAY_ERROR };
   if (await Payment.exists({ institutionId, reversesPaymentId: pay._id })) return { ok: false, error: "This payment was already reversed" };
   const inv = (await Invoice.findOne({ _id: pay.invoiceId, institutionId }).lean()) as unknown as InvoiceDoc | null;
   if (!inv || inv.status === "VOID" || inv.paidMinor < pay.amountMinor) return { ok: false, error: "This payment cannot be reversed" };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { useActionMessage } from "@/components/action-messages";
 import { NOTICE_SMS_DEFAULT, NOTICE_SMS_MAX_SEGMENTS, NOTICE_STARTERS, renderTemplate, smsSegments } from "@schoolos/core";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export function NoticeComposer({
   labels: Labels;
 }) {
   const t = makeClientT(labels);
+  const tr = useActionMessage();
   const [sent, sendAction] = useActionState(send, null);
   const [previewed, previewAction] = useActionState(preview, null);
   // Controlled, because React resets uncontrolled fields after every action, which would erase a draft on an error.
@@ -108,8 +110,8 @@ export function NoticeComposer({
         <SendButton t={t} />
         <PreviewButton formAction={previewAction} t={t} />
       </div>
-      {previewed ? <p role="status" className={box(previewed)}>{previewed.message}</p> : null}
-      {sent ? <p role={sent.ok ? "status" : "alert"} className={box(sent)}>{sent.message}</p> : null}
+      {previewed ? <p role="status" className={box(previewed)}>{tr(previewed.message)}</p> : null}
+      {sent ? <p role={sent.ok ? "status" : "alert"} className={box(sent)}>{tr(sent.message)}</p> : null}
     </form>
   );
 }

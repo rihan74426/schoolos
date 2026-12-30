@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useActionMessage } from "@/components/action-messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -10,6 +11,7 @@ type Labels = { name: string; locale: string; preset: string; school: string; ma
 
 export function OnboardingForm({ labels }: { labels: Labels }) {
   const [state, formAction, pending] = useActionState(createFirstInstitutionAction, null);
+  const tr = useActionMessage();
 
   return (
     <form action={formAction} className="mt-6 grid gap-4">
@@ -33,7 +35,7 @@ export function OnboardingForm({ labels }: { labels: Labels }) {
         </Select>
       </label>
       <p className="m-0 text-xs text-fg-muted">{labels.hint}</p>
-      {state?.error ? <p role="alert" className="m-0 rounded-[10px] bg-[color-mix(in_srgb,var(--err)_12%,transparent)] px-3 py-2 text-sm text-err">{state.error}</p> : null}
+      {state?.error ? <p role="alert" className="m-0 rounded-[10px] bg-[color-mix(in_srgb,var(--err)_12%,transparent)] px-3 py-2 text-sm text-err">{tr(state.error)}</p> : null}
       <Button type="submit" disabled={pending} className="w-full">{pending ? labels.creating : labels.create}</Button>
     </form>
   );

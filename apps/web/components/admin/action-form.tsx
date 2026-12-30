@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
+import { useActionMessage } from "@/components/action-messages";
 import { Button } from "@/components/ui/button";
 import { formGrid } from "@/lib/form-classes";
 import { cn } from "@/lib/utils";
@@ -43,13 +44,14 @@ export function ActionForm({
   hint?: string;
 }) {
   const [state, formAction] = useActionState(action, null);
+  const tr = useActionMessage();
   return (
     <form action={formAction} className={className} onSubmit={confirm ? (e) => { if (!window.confirm(confirm)) e.preventDefault(); } : undefined}>
       {children}
       <Submit label={submitLabel} pendingLabel={pendingLabel ?? submitLabel} variant={variant} disabled={disabled} hint={hint} />
       {state ? (
         <p role={state.ok ? "status" : "alert"} className={cn("m-0 rounded-[10px] px-3 py-2 text-sm", state.ok ? "bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] text-ok" : "bg-[color-mix(in_srgb,var(--err)_12%,transparent)] text-err")}>
-          {state.message}
+          {tr(state.message)}
         </p>
       ) : null}
     </form>

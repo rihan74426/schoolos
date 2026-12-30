@@ -53,7 +53,8 @@ export async function getCashBook(actor: Actor, dateInput?: string): Promise<Cas
   const staffName = new Map(staff.map((s) => [String(s.membershipId), s.fullName]));
   const byRecv = new Map<string, { name: string; count: number; cashMinor: number; netMinor: number }>();
   for (const p of rows) {
-    const id = p.receivedByMembershipId ? String(p.receivedByMembershipId) : "";
+    const raw = p.receivedByMembershipId ? String(p.receivedByMembershipId) : "";
+    const id = staffName.has(raw) ? raw : ""; // everyone without a staff profile in this school is one "not recorded" row
     const r = byRecv.get(id) ?? { name: staffName.get(id) ?? "", count: 0, cashMinor: 0, netMinor: 0 };
     r.count += 1;
     r.netMinor += p.amountMinor;

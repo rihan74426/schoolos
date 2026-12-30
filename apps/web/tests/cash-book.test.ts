@@ -37,7 +37,7 @@ describe("cash book by receiver", () => {
     const b = (await getCashBook(as("ACCOUNTS"), "2027-01-05"))!;
     expect(b.receivers).toEqual([
       { name: "Rahim Uddin", count: 1, cashMinor: 50000, netMinor: 50000 },
-      { name: "", count: 1, cashMinor: 0, netMinor: 30000 },
+      { name: "", count: 2, cashMinor: -10000, netMinor: 20000 },
     ]);
     expect(JSON.stringify(b.receivers)).not.toContain("Other School Person");
   });

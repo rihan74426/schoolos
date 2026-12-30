@@ -39,13 +39,13 @@ function sources(dir: string, out: string[] = []): string[] {
     if (n === "node_modules" || n === ".next" || n === "tests") continue;
     const p = join(dir, n);
     if (statSync(p).isDirectory()) sources(p, out);
-    else if (/\.tsx?$/.test(n)) out.push(readFileSync(p, "utf8"));
+    else if (/\.(tsx?|js)$/.test(n) && !/\.test\./.test(n)) out.push(readFileSync(p, "utf8"));
   }
   return out;
 }
 
 describe("msg_ keys stay tied to real messages", () => {
-  const code = ["server", "app", "lib", "components"].flatMap((d) => sources(join(__dirname, "..", d))).join("\n");
+  const code = [...["server", "app", "lib", "components"].map((d) => join(__dirname, "..", d)), join(__dirname, "..", "..", "..", "packages", "core", "src")].flatMap((d) => sources(d)).join("\n");
   const stripped = (s: string) => s.trim().replace(/\.$/, "");
   it("every msg_ English text still appears in the source", () => {
     const missing = Object.entries(en).filter(([k]) => k.startsWith("msg_")).flatMap(([k, v]) => stripped(v).split(/\{\w+\}|\. /).filter((p) => p.trim().length >= 4 && !code.includes(p)).map(() => k));

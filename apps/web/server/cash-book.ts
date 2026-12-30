@@ -1,6 +1,6 @@
 import "server-only";
 import { can } from "@schoolos/core";
-import { Invoice, Payment, Student } from "@schoolos/db";
+import { CashClose, Invoice, Payment, Student } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { isRealSchoolDate, todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
@@ -15,6 +15,10 @@ export type CashBook = {
   netMinor: number;
   cashMinor: number;
   truncated: boolean;
+  /** Set when the day was closed. `changed` = live totals no longer equal the totals at closing. */
+  closed: { netMinor: number; cashMinor: number; paymentCount: number; changed: boolean } | null;
+  canClose: boolean;
+  canReopen: boolean;
   groups: Array<{
     method: string;
     netMinor: number;
@@ -27,7 +31,8 @@ export async function getCashBook(actor: Actor, dateInput?: string): Promise<Cas
   if (!can(actor.role, "fees:read")) return null;
   const date = dateInput && isRealSchoolDate(dateInput) ? dateInput : todayInDhaka();
   const { institutionId } = actor;
-  const [policy, pays] = await Promise.all([
+  const [closeRow, policy, pays] = await Promise.all([
+    CashClose.findOne({ institutionId, date }).lean() as unknown as Promise<{ netMinor: number; cashMinor: number; paymentCount: number } | null>,
     getInstitutionPolicy(institutionId),
     Payment.find({ institutionId, paidOn: date }).sort({ receiptNumber: 1 }).limit(MAX_LINES + 1).lean() as unknown as Promise<Pay[]>,
   ]);
@@ -48,12 +53,18 @@ export async function getCashBook(actor: Actor, dateInput?: string): Promise<Cas
     }));
     return { method, lines, netMinor: lines.reduce((n, l) => n + l.amountMinor, 0) };
   }).filter((g) => g.lines.length);
+  const netMinor = groups.reduce((n, g) => n + g.netMinor, 0);
+  const cashMinor = groups.find((g) => g.method === "CASH")?.netMinor ?? 0;
+  const count = groups.reduce((n, g) => n + g.lines.length, 0);
   return {
     date,
     currency: (policy?.policy as { fees?: { currency?: string } } | undefined)?.fees?.currency ?? "BDT",
-    netMinor: groups.reduce((n, g) => n + g.netMinor, 0),
-    cashMinor: groups.find((g) => g.method === "CASH")?.netMinor ?? 0,
+    netMinor,
+    cashMinor,
     truncated,
+    closed: closeRow ? { netMinor: closeRow.netMinor, cashMinor: closeRow.cashMinor, paymentCount: closeRow.paymentCount, changed: closeRow.netMinor !== netMinor || closeRow.cashMinor !== cashMinor || closeRow.paymentCount !== count } : null,
+    canClose: can(actor.role, "fees:write"),
+    canReopen: can(actor.role, "fees:reverse"),
     groups,
   };
 }

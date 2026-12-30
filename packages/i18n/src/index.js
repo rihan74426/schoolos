@@ -2105,6 +2105,11 @@ const en = {
   msg_DayClosed: "Day closed",
   msg_DayReopened: "Day reopened",
   msg_GiveAReasonOfAtLeast10Characters: "Give a reason of at least 10 characters",
+  cbByReceiver: "By receiver",
+  cbReceiver: "Received by",
+  cbCount: "Entries",
+  cbCashCol: "Cash",
+  cbUnknownReceiver: "Not recorded",
 };
 
 const bn = {
@@ -4215,6 +4220,11 @@ const bn = {
   msg_DayClosed: "দিন বন্ধ করা হয়েছে",
   msg_DayReopened: "দিন আবার খোলা হয়েছে",
   msg_GiveAReasonOfAtLeast10Characters: "অন্তত ১০ অক্ষরের একটি কারণ দিন",
+  cbByReceiver: "গ্রহণকারী অনুযায়ী",
+  cbReceiver: "গ্রহণ করেছেন",
+  cbCount: "এন্ট্রি",
+  cbCashCol: "নগদ",
+  cbUnknownReceiver: "নথিভুক্ত নেই",
 };
 
 const ar = {
@@ -6324,6 +6334,11 @@ const ar = {
   msg_DayClosed: "تم إغلاق اليوم",
   msg_DayReopened: "تمت إعادة فتح اليوم",
   msg_GiveAReasonOfAtLeast10Characters: "اكتب سبباً لا يقل عن 10 أحرف",
+  cbByReceiver: "حسب المستلم",
+  cbReceiver: "استلمه",
+  cbCount: "الإدخالات",
+  cbCashCol: "نقد",
+  cbUnknownReceiver: "غير مسجّل",
 };
 
 export const locales = { en, bn, ar };

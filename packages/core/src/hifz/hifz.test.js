@@ -64,6 +64,17 @@ describe('hifz', () => {
     expect(manzilPlan(s, '2026-12-12', base, [5, 6]).dayIndex).toBe(manzilPlan(s, '2026-12-10', base, [5, 6]).dayIndex);
     expect(manzilPlan(s, '2026-12-13', base, [5, 6]).dayIndex).not.toBe(manzilPlan(s, '2026-12-10', base, [5, 6]).dayIndex);
     for (const d of [0, 1, 20000, 20800]) expect(schoolDayIndex(d, 7, [])).toBe(d % 7);
+  });
+  it('dated holidays are not counted: the day after a holiday continues the rotation', () => {
+    const s = [sabaq('2026-10-01', 1, 1, 20)];
+    const base = { sabqiDays: 7, manzilCycleDays: 7 };
+    const eid = [{ from: '2026-12-14', to: '2026-12-16' }]; // Mon-Wed, school week Sun-Thu (Fri, Sat closed)
+    const dow = (d) => new Date(`${d}T00:00:00Z`).getUTCDay();
+    const open = [];
+    for (let i = 0; i < 14; i++) { const d = addDays('2026-12-06', i); if ([5, 6].includes(dow(d)) || (d >= '2026-12-14' && d <= '2026-12-16')) continue; open.push(manzilPlan(s, d, base, [5, 6], eid).dayIndex); }
+    for (let i = 1; i < open.length; i++) expect(open[i]).toBe((open[i - 1] % 7) + 1); // each school day follows the one before
+    expect(manzilPlan(s, '2026-12-15', base, [5, 6], eid).dayIndex).toBe(manzilPlan(s, '2026-12-13', base, [5, 6], eid).dayIndex); // inside the holiday: last school day's slice
+    expect(manzilPlan(s, '2026-12-17', base, [5, 6], []).dayIndex).not.toBe(manzilPlan(s, '2026-12-17', base, [5, 6], eid).dayIndex);
     expect(schoolDayIndex(20800, 7, [0, 1, 2, 3, 4, 5, 6])).toBe(20800 % 7);
   });
 });

@@ -1,5 +1,6 @@
 export { Institution } from './Institution.js';
 export { Campus } from './Campus.js';
+export { SchoolHoliday } from './SchoolHoliday.js';
 export { AcademicYear } from './AcademicYear.js';
 export { GradeLevel } from './GradeLevel.js';
 export { Section } from './Section.js';

@@ -52,7 +52,7 @@ describe("arrears export", () => {
     expect(rows).toBe(2);
     expect(truncated).toBe(false);
     const lines = csv.trim().split("\r\n");
-    expect(lines[0]).toBe("Student no.,Student,Class,Invoice,Period,Due date,Days overdue,Total (BDT),Paid (BDT),Balance (BDT)");
+    expect(lines[0]).toBe("Student no.,Student,Class,Invoice,Period,Due date,Effective due date,Days overdue,Total (BDT),Paid (BDT),Balance (BDT)");
     expect(lines).toHaveLength(3);
     expect(lines[1]).toContain("'=HYPERLINK"); // formula neutralised
     expect(lines[1]).not.toMatch(/,=HYPERLINK|,"=HYPERLINK/);

@@ -14,6 +14,9 @@ const addDays = (date: string, days: number) => new Date(new Date(`${date}T00:00
  * school switched reminders on (policy.messaging.feeReminder) and has an active SMS channel. The idempotency key is
  * per invoice and guardian, so reruns, missed days and overlapping windows never send twice.
  */
+/** A due date can move past at most this many closed days (a holiday is at most 60 days), so older written dates cannot still be upcoming. */
+const MAX_CLOSED_RUN = 60;
+
 export async function enqueueFeeReminders(institutionId: unknown, today: string = todayInDhaka(), deadline?: number) {
   const doc = await getInstitutionPolicy(institutionId);
   if (!doc) return { queued: 0 };
@@ -24,7 +27,7 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
 
   const cal = await loadFeeCalendar(institutionId);
   const page = async (after: unknown) => {
-    const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $gte: today, $lte: addDays(today, cfg.daysBefore) }, ...(after ? { _id: { $gt: after } } : {}) })
+    const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $gte: addDays(today, -MAX_CLOSED_RUN), $lte: addDays(today, cfg.daysBefore) }, ...(after ? { _id: { $gt: after } } : {}) })
       .sort({ _id: 1 })
       .limit(BATCH)
       .lean()) as unknown as Array<Record<string, unknown> & { _id: unknown; studentId: unknown; dueDate: string }>;
@@ -47,12 +50,14 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
       const sid = String(invoice.studentId);
       const student = studentById.get(sid);
       if (!student) continue; // withdrawn: no reminders
-      const { balanceMinor } = invoiceSummary(invoice, policy.fees.lateFee, today, cal);
+      const { balanceMinor, effectiveDueDate: dueOn } = invoiceSummary(invoice, policy.fees.lateFee, today, cal);
       if (balanceMinor <= 0) continue;
+      // The reminder goes by the date the fee is really due (a due date on a closed day moves to the next open day).
+      if (dueOn < today || dueOn > addDays(today, cfg.daysBefore)) continue;
       const text = renderTemplate(template, {
         student: [student.firstName, student.lastName].filter(Boolean).join(" "),
         amount: formatMinor(balanceMinor, currency),
-        date: invoice.dueDate,
+        date: dueOn,
         school: school?.name ?? "",
       }).trim();
       const segments = smsSegments(text).segments;

@@ -501,13 +501,13 @@ export async function exportArrearsCsv(actor: Actor): Promise<{ csv: string; row
     const st = byStudent.get(String(inv.studentId));
     out.push([
       st?.studentNumber ?? "", st ? [st.firstName, st.lastName].filter(Boolean).join(" ") : "", st?.sectionId ? sectionLabel.get(String(st.sectionId)) ?? "" : "",
-      inv.invoiceNumber, inv.period, inv.dueDate, daysBetween(sum.effectiveDueDate, today),
+      inv.invoiceNumber, inv.period, inv.dueDate, sum.effectiveDueDate, daysBetween(sum.effectiveDueDate, today),
       minorToDecimal(sum.totalMinor), minorToDecimal(inv.paidMinor ?? 0), minorToDecimal(sum.balanceMinor),
     ]);
   }
   await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "ARREARS_EXPORTED", entityType: "Invoice", entityId: today, metadata: { rows: out.length, truncated } });
   const csv = toCsv(
-    ["Student no.", "Student", "Class", "Invoice", "Period", "Due date", "Days overdue", `Total (${rules.currency})`, `Paid (${rules.currency})`, `Balance (${rules.currency})`],
+    ["Student no.", "Student", "Class", "Invoice", "Period", "Due date", "Effective due date", "Days overdue", `Total (${rules.currency})`, `Paid (${rules.currency})`, `Balance (${rules.currency})`],
     out,
   );
   return { csv, rows: out.length, truncated, today };

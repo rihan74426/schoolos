@@ -6,7 +6,7 @@ import { AcademicYear, AttendanceSession, AuditEvent, GradeLevel, Guardian, Inst
 import { submitAttendance } from "@/server/attendance";
 import { saveChannel, setAlertLocale } from "@/server/messaging";
 import { enqueueAbsenceAlerts, enqueueResultAlerts, listNotifications, processInstitutionQueue, resolveUncertain } from "@/server/notifications";
-import { setGuardianConsent } from "@/server/students";
+import { setGuardianAlertLocale, setGuardianConsent } from "@/server/students";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -77,6 +77,24 @@ describe("absence alerts", () => {
     expect(job.text).toContain("Nur Madrasa");
     expect(job.segments).toBeGreaterThanOrEqual(1);
     await setAlertLocale("en", as(schoolA));
+  });
+
+  it("a guardian's own language beats the school language, and bad input is refused", async () => {
+    const g = (await Guardian.findOne({ institutionId: schoolA, phone: "01711111111" }).lean()) as unknown as { _id: unknown };
+    const input = (locale: string) => ({ studentId: kids.consent, guardianId: String(g._id), locale });
+    const teacher = as(schoolA, "TEACHER");
+    expect(await setGuardianAlertLocale(input("fr"), as(schoolA))).toMatchObject({ ok: false });
+    expect(await setGuardianAlertLocale({ ...input("bn"), guardianId: "nope" }, as(schoolA))).toMatchObject({ ok: false });
+    expect(await setGuardianAlertLocale({ ...input("bn"), guardianId: { $ne: null } as unknown as string }, as(schoolA))).toMatchObject({ ok: false });
+    expect(await setGuardianAlertLocale(input("bn"), as(schoolB))).toMatchObject({ ok: false }); // other school: not found
+    expect(await setGuardianAlertLocale(input("bn"), teacher)).toMatchObject({ ok: false }); // no teaching assignment
+    expect(await setGuardianAlertLocale(input("bn"), as(schoolA))).toEqual({ ok: true });
+    expect(await AuditEvent.countDocuments({ institutionId: schoolA, action: "GUARDIAN_ALERT_LOCALE_UPDATED" })).toBe(1);
+    await enqueueAbsenceAlerts(schoolA, { sessionId: "guardian-bn", date: yesterday, absentStudentIds: [kids.consent] }); // school language is English
+    const job = (await NotificationJob.findOne({ institutionId: schoolA, idempotencyKey: { $regex: "^absence:guardian-bn" } }).lean()) as unknown as { text: string };
+    expect(job.text).toContain("অনুপস্থিত");
+    expect(await setGuardianAlertLocale(input(""), as(schoolA))).toEqual({ ok: true }); // back to the school default
+    expect(((await Guardian.findOne({ _id: g._id, institutionId: schoolA }).lean()) as unknown as { alertLocale?: string }).alertLocale).toBeUndefined();
   });
 
   it("does not re-send when attendance is corrected", async () => {

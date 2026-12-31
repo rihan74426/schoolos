@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, messagingChannelInputSchema, renderTemplate, smsSegments } from './sms.js';
+import { alertLocale, DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, messagingChannelInputSchema, renderTemplate, smsSegments } from './sms.js';
 
 describe('smsSegments', () => {
   it('counts GSM-7 at 160 / 153', () => {
@@ -52,5 +52,16 @@ describe('result template', () => {
       'Dear guardian, Mid Term results for Abu Bakr are now available from Nur Madrasa.',
     );
     for (const t of Object.values(DEFAULT_RESULT_TEMPLATES)) expect(t).not.toMatch(/\{(marks|grade|gpa|percent)\}/);
+  });
+});
+
+describe('alertLocale', () => {
+  it('uses the guardian choice, else the school, and only en or bn', () => {
+    expect(alertLocale('bn', 'en')).toBe('bn');
+    expect(alertLocale('en', 'bn')).toBe('en');
+    expect(alertLocale(undefined, 'bn')).toBe('bn');
+    expect(alertLocale('', 'bn')).toBe('bn');
+    expect(alertLocale('ar', 'ar')).toBe('en');
+    expect(alertLocale(undefined, undefined)).toBe('en');
   });
 });

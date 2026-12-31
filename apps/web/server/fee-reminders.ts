@@ -1,5 +1,5 @@
 import "server-only";
-import { DEFAULT_FEE_REMINDER_TEMPLATES, formatMinor, institutionPolicySchema, invoiceSummary, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
+import { alertLocale, DEFAULT_FEE_REMINDER_TEMPLATES, formatMinor, institutionPolicySchema, invoiceSummary, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
 import { AuditEvent, Guardian, Institution, Invoice, MessagingChannel, NotificationJob, Student, tenantBulkWrite } from "@schoolos/db";
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
@@ -38,11 +38,11 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
       Institution.findOne({ _id: institutionId }).select("name defaultLocale").lean() as unknown as Promise<{ name: string; defaultLocale?: string } | null>,
       Student.find({ institutionId, _id: { $in: studentIds }, status: "ACTIVE" }).lean() as unknown as Promise<Array<{ _id: unknown; firstName: string; lastName?: string }>>,
       Guardian.find({ institutionId, "consent.sms": true, "studentLinks.studentId": { $in: studentIds } }).lean() as unknown as Promise<
-        Array<{ _id: unknown; phone?: string; studentLinks: Array<{ studentId: unknown }> }>
+        Array<{ _id: unknown; phone?: string; alertLocale?: string; studentLinks: Array<{ studentId: unknown }> }>
       >,
     ]);
     const studentById = new Map(students.map((s) => [String(s._id), s]));
-    const template = school?.defaultLocale === "bn" ? DEFAULT_FEE_REMINDER_TEMPLATES.bn : DEFAULT_FEE_REMINDER_TEMPLATES.en;
+    const templateFor = (g: { alertLocale?: string }) => (alertLocale(g.alertLocale, school?.defaultLocale) === "bn" ? DEFAULT_FEE_REMINDER_TEMPLATES.bn : DEFAULT_FEE_REMINDER_TEMPLATES.en);
     const currency = policy.fees.currency ?? "BDT";
 
     const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: true } }> = [];
@@ -54,19 +54,19 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
       if (balanceMinor <= 0) continue;
       // The reminder goes by the date the fee is really due (a due date on a closed day moves to the next open day).
       if (dueOn < today || dueOn > addDays(today, cfg.daysBefore)) continue;
-      const text = renderTemplate(template, {
-        student: [student.firstName, student.lastName].filter(Boolean).join(" "),
-        amount: formatMinor(balanceMinor, currency),
-        date: dueOn,
-        school: school?.name ?? "",
-      }).trim();
-      const segments = smsSegments(text).segments;
       const seen = new Set<string>();
       for (const guardian of guardians) {
         if (!guardian.studentLinks.some((l) => String(l.studentId) === sid)) continue;
         const to = guardian.phone ? normalizeBdPhone(guardian.phone) : null;
         if (!to || seen.has(to)) continue;
         seen.add(to);
+        const text = renderTemplate(templateFor(guardian), {
+          student: [student.firstName, student.lastName].filter(Boolean).join(" "),
+          amount: formatMinor(balanceMinor, currency),
+          date: dueOn,
+          school: school?.name ?? "",
+        }).trim();
+        const segments = smsSegments(text).segments;
         const key = `feeremind:${String(invoice._id)}:${String(guardian._id)}`;
         ops.push({
           updateOne: {

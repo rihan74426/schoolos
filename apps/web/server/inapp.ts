@@ -1,10 +1,11 @@
 import "server-only";
 import mongoose from "mongoose";
 import type { ClientSession } from "mongoose";
-import { InAppNotice } from "@schoolos/db";
+import { can } from "@schoolos/core";
+import { InAppNotice, Membership } from "@schoolos/db";
 import type { Actor } from "./auth";
 
-export type NoticeKind = "TASK_INVITED" | "TASK_WITHDRAWN" | "TASK_ACCEPTED" | "TASK_DECLINED" | "TASK_RELEASED" | "TASK_COMPLETED" | "TASK_CANCELLED" | "TASK_DUE";
+export type NoticeKind = "TASK_INVITED" | "TASK_WITHDRAWN" | "TASK_ACCEPTED" | "TASK_DECLINED" | "TASK_RELEASED" | "TASK_COMPLETED" | "TASK_CANCELLED" | "TASK_DUE" | "APPLICATION_RECEIVED";
 export type Notice = { id: string; kind: string; taskId: string; title: string; read: boolean; at: string };
 
 /**
@@ -19,6 +20,26 @@ export async function addNotice(txn: ClientSession | null, actor: Actor, recipie
 /** Same, with no acting person (the daily reminder job). */
 export async function insertNotice(txn: ClientSession | null, institutionId: unknown, recipient: unknown, kind: NoticeKind, taskId: unknown, title: string): Promise<void> {
   await InAppNotice.create([{ institutionId, recipientMembershipId: recipient, kind, entityId: taskId, title: title.slice(0, 120) }], txn ? { session: txn } : {});
+}
+
+/**
+ * Tell the admissions staff that a public application arrived. Best effort and capped; one note per person per application
+ * (a retry never doubles it). Never throws: the applicant's submission must not fail because a note could not be written.
+ */
+export async function notifyApplicationReceived(institutionId: unknown, applicationId: unknown, applicant: string): Promise<void> {
+  try {
+    const members = (await Membership.find({ institutionId, active: true }, "_id role").limit(200).lean()) as unknown as Array<{ _id: unknown; role: string }>;
+    const to = members.filter((m) => can(m.role, "admissions:write")).slice(0, 50);
+    for (const m of to) {
+      await InAppNotice.updateOne(
+        { institutionId, recipientMembershipId: m._id, kind: "APPLICATION_RECEIVED", entityId: applicationId },
+        { $setOnInsert: { institutionId, recipientMembershipId: m._id, kind: "APPLICATION_RECEIVED", entityId: applicationId, title: applicant.slice(0, 120) } },
+        { upsert: true },
+      );
+    }
+  } catch {
+    /* a missed note is acceptable; the Home tile still counts the application */
+  }
 }
 
 /** Unread count for the header bell. Only the person's own notes. */

@@ -80,7 +80,7 @@ CI test `perf-baseline.test.ts` (PR #160): 600 students, 24 sections, 3,600 invo
 - Holidays only move the hifz Manzil rotation and the attendance hint; attendance reports and fee dates ignore them.
 - SMS is at-least-once. A worker that dies after the provider accepts can send twice after the 5-minute recovery.
 - Private files have no UI, no malware scan, no quota and no orphan sweep. Do not open uploads to guardians or the public.
-- The public admission form has no CAPTCHA and no staff notification, and trusts `x-forwarded-for`.
+- The public admission form has no CAPTCHA (staff get an in-app note per new application), and trusts `x-forwarded-for`.
 - Fee reminders restart from the first invoice after an incomplete run (safe, the writes are idempotent).
 - Cron school rotation follows the clock, not saved progress.
 

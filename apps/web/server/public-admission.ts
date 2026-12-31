@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { applicantKey, institutionPolicySchema, publicApplicationSchema } from "@schoolos/core";
 import { AcademicYear, Application, AuditEvent, GradeLevel, Institution, InstitutionPolicy } from "@schoolos/db";
+import { notifyApplicationReceived } from "./inapp";
 import { withinLimit } from "./rate-limit";
 
 const MIN_FILL_MS = 3_000; // a human needs a few seconds; scripts post instantly
@@ -72,5 +73,6 @@ export async function submitPublicApplication(slug: string, raw: Record<string, 
     { upsert: true },
   ).catch((e: { code?: number }) => { if (e.code === 11000) return null; throw e; });
   if (res?.upsertedId) await AuditEvent.create({ institutionId: inst._id, action: "APPLICATION_SUBMITTED_PUBLIC", entityType: "Application", entityId: String(res.upsertedId), metadata: { gradeLevelId } });
+  if (res?.upsertedId) await notifyApplicationReceived(inst._id, res.upsertedId, [rest.firstName, rest.lastName].filter(Boolean).join(" "));
   return SAME;
 }

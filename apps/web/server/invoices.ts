@@ -2,12 +2,13 @@ import "server-only";
 import { Types, isObjectIdOrHexString } from "mongoose";
 import type { ClientSession } from "mongoose";
 import {
-  adjustmentInputSchema, feePlanInputSchema, formatMinor, invoiceGenerationSchema, invoiceSummary, minorToDecimal, paymentInputSchema, remainingDiscountMinor, reversalInputSchema, toCsv, voidInvoiceSchema,
+  adjustmentInputSchema, feePlanInputSchema, formatMinor, invoiceGenerationSchema, invoiceSummary, minorToDecimal, overdueCutoff, paymentInputSchema, remainingDiscountMinor, reversalInputSchema, toCsv, voidInvoiceSchema,
 } from "@schoolos/core";
 import { AcademicYear, AuditEvent, Counter, FeePlan, GradeLevel, Invoice, Payment, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { todayInDhaka } from "./dates";
 import { CLOSED_DAY_ERROR, isCashDayClosed } from "./cash-close";
+import { loadFeeCalendar } from "./fee-calendar";
 import { getInstitutionPolicy } from "./policy";
 
 type Fail = { ok: false; error: string };
@@ -150,6 +151,7 @@ export async function recordPayment(input: unknown, actor: Actor): Promise<Fail 
   if (paidOn > todayInDhaka()) return { ok: false, error: "Payment date cannot be in the future" };
   if (await isCashDayClosed(institutionId, paidOn)) return { ok: false, error: CLOSED_DAY_ERROR };
   const rules = await feeRules(institutionId);
+  const cal = await loadFeeCalendar(institutionId);
   if (!rules) return { ok: false, error: "Fee rules are not set up" };
 
   const inv = (await Invoice.findOne({ _id: invoiceId, institutionId }).lean()) as unknown as InvoiceDoc | null;
@@ -159,7 +161,7 @@ export async function recordPayment(input: unknown, actor: Actor): Promise<Fail 
   const refKey = method !== "CASH" && reference ? `${method}:${reference.replace(/\s+/g, "").toUpperCase()}` : undefined;
   if (refKey && (await Payment.exists({ institutionId, refKey }))) return { ok: false, error: "This transaction reference was already recorded" };
 
-  const before = invoiceSummary(inv, rules.lateFee, paidOn);
+  const before = invoiceSummary(inv, rules.lateFee, paidOn, cal);
   if (amountMinor > before.balanceMinor) return { ok: false, error: `Amount is more than the balance (${formatMinor(before.balanceMinor, rules.currency)})` };
   const balanceAfter = before.balanceMinor - amountMinor;
   const settle = settleFields(balanceAfter, before.lateFeeMinor, paidOn);
@@ -206,13 +208,14 @@ export async function applyAdjustment(input: unknown, actor: Actor): Promise<Fai
   const { institutionId } = actor;
   const { invoiceId, kind, amountMinor, reason } = parsed.data;
   const rules = await feeRules(institutionId);
+  const cal = await loadFeeCalendar(institutionId);
   if (!rules) return { ok: false, error: "Fee rules are not set up" };
   const inv = (await Invoice.findOne({ _id: invoiceId, institutionId }).lean()) as unknown as InvoiceDoc | null;
   if (!inv) return { ok: false, error: "Invoice not found" };
   if (inv.status !== "OPEN") return { ok: false, error: "Only open invoices can be adjusted" };
 
   const today = todayInDhaka();
-  const now = invoiceSummary(inv, rules.lateFee, today);
+  const now = invoiceSummary(inv, rules.lateFee, today, cal);
   const next = { ...inv };
   if (kind === "DISCOUNT") {
     const room = remainingDiscountMinor(inv.subtotalMinor, inv.discountMinor, rules.scholarshipCapPercent);
@@ -223,7 +226,7 @@ export async function applyAdjustment(input: unknown, actor: Actor): Promise<Fai
     next.lateRemitMinor += amountMinor;
     next.lateFeeFrozenMinor = now.lateFeeMinor; // a remit stops further accrual from today, so it stays permanent
   }
-  const after = invoiceSummary(next, rules.lateFee, today);
+  const after = invoiceSummary(next, rules.lateFee, today, cal);
   if (after.totalMinor < inv.paidMinor) return { ok: false, error: "This is more than the unpaid balance. Money already received would exceed the bill." };
   const settle = { ...settleFields(after.balanceMinor, after.lateFeeMinor, today), ...(kind === "LATE_FEE_REMIT" ? { lateFeeFrozenMinor: now.lateFeeMinor } : {}) };
 
@@ -339,11 +342,12 @@ type Filter = { status?: string; q?: string; page?: number };
 export async function listInvoices(actor: Actor, filter: Filter = {}) {
   const { institutionId } = actor;
   const rules = await feeRules(institutionId);
+  const cal = await loadFeeCalendar(institutionId);
   const today = todayInDhaka();
   const query: Record<string, unknown> = { institutionId, status: { $ne: "VOID" } };
   if (filter.status === "PAID") query.status = "PAID";
   if (filter.status === "OPEN") query.status = "OPEN";
-  if (filter.status === "OVERDUE") Object.assign(query, { status: "OPEN", dueDate: { $lt: today } });
+  if (filter.status === "OVERDUE") Object.assign(query, { status: "OPEN", dueDate: { $lt: overdueCutoff(today, cal) } });
   const q = filter.q?.trim();
   if (q) {
     const re = new RegExp(`^${escapeRe(q)}`, "i"); // prefix, so the indexes can serve it
@@ -362,7 +366,7 @@ export async function listInvoices(actor: Actor, filter: Filter = {}) {
   return {
     total, pageSize: size, currency: rules?.currency ?? "BDT",
     rows: rows.map((r) => {
-      const s = rules ? invoiceSummary(r, rules.lateFee, today) : null;
+      const s = rules ? invoiceSummary(r, rules.lateFee, today, cal) : null;
       return { id: String(r._id), studentId: String(r.studentId), number: r.invoiceNumber, period: r.period, dueDate: r.dueDate, status: r.status, student: names.get(String(r.studentId)) ?? { number: "?", name: "—" }, totalMinor: s?.totalMinor ?? r.subtotalMinor, balanceMinor: s?.balanceMinor ?? r.subtotalMinor, overdue: s?.overdue ?? false };
     }),
   };
@@ -373,6 +377,7 @@ export async function getInvoiceDetail(actor: Actor, invoiceId: string) {
   const { institutionId } = actor;
   const inv = (await Invoice.findOne({ _id: invoiceId, institutionId }).lean()) as unknown as InvoiceDoc | null;
   const rules = await feeRules(institutionId);
+  const cal = await loadFeeCalendar(institutionId);
   if (!inv || !rules) return null;
   const [student, payments] = await Promise.all([
     Student.findOne({ _id: inv.studentId, institutionId }).lean() as unknown as Promise<{ studentNumber: string; firstName: string; lastName?: string } | null>,
@@ -382,7 +387,7 @@ export async function getInvoiceDetail(actor: Actor, invoiceId: string) {
   const today = todayInDhaka();
   return {
     invoice: { id: String(inv._id), number: inv.invoiceNumber, period: inv.period, dueDate: inv.dueDate, status: inv.status, settledOn: inv.settledOn, lines: inv.lines, subtotalMinor: inv.subtotalMinor, discountMinor: inv.discountMinor, paidMinor: inv.paidMinor, voidReason: inv.voidReason, adjustments: inv.adjustments.map((a) => ({ ...a, at: a.at.toISOString() })) },
-    summary: invoiceSummary(inv, rules.lateFee, today),
+    summary: invoiceSummary(inv, rules.lateFee, today, cal),
     currency: rules.currency,
     scholarshipCapPercent: rules.scholarshipCapPercent,
     student: student ? { id: String(inv.studentId), number: student.studentNumber, name: [student.firstName, student.lastName].filter(Boolean).join(" ") } : { id: "", number: "?", name: "—" },
@@ -414,7 +419,9 @@ export async function overdueInvoiceCount(actor: Actor): Promise<number> {
 async function summarizeCollections(actor: Actor, overdueOnly: boolean) {
   const { institutionId } = actor;
   const rules = await feeRules(institutionId);
+  const cal = await loadFeeCalendar(institutionId);
   const today = todayInDhaka();
+  const cutoff = overdueCutoff(today, cal);
   const out = { currency: rules?.currency ?? "BDT", invoices: 0, billedMinor: 0, collectedMinor: 0, outstandingMinor: 0, overdueCount: 0, overdueMinor: 0 };
   if (!rules) return out;
   const accrual = rules.lateFee.mode !== "NONE";
@@ -422,11 +429,11 @@ async function summarizeCollections(actor: Actor, overdueOnly: boolean) {
   // Late fee already fixed (settled or remitted); 0 when none has accrued.
   const fixedLate = { $max: [0, { $subtract: [{ $ifNull: ["$lateFeeFrozenMinor", 0] }, "$lateRemitMinor"] }] };
   // Open, past due, unfrozen invoices with a late-fee rule still accrue: those are summed in code below.
-  const accruing = { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", today] }, { $eq: [{ $type: "$lateFeeFrozenMinor" }, "missing"] }, accrual] };
+  const accruing = { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", cutoff] }, { $eq: [{ $type: "$lateFeeFrozenMinor" }, "missing"] }, accrual] };
   const aggregated = Invoice.aggregate([
-    { $match: { institutionId: new Types.ObjectId(String(institutionId)), ...(overdueOnly ? { status: "OPEN", dueDate: { $lt: today } } : { status: { $ne: "VOID" } }) } },
+    { $match: { institutionId: new Types.ObjectId(String(institutionId)), ...(overdueOnly ? { status: "OPEN", dueDate: { $lt: cutoff } } : { status: { $ne: "VOID" } }) } },
     { $addFields: { accruing, total: { $add: [principal, fixedLate] } } },
-    { $addFields: { balance: { $max: [0, { $subtract: ["$total", "$paidMinor"] }] }, overdue: { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", today] }] } } },
+    { $addFields: { balance: { $max: [0, { $subtract: ["$total", "$paidMinor"] }] }, overdue: { $and: [{ $eq: ["$status", "OPEN"] }, { $lt: ["$dueDate", cutoff] }] } } },
     { $group: {
       _id: "$accruing", n: { $sum: 1 }, billed: { $sum: "$total" }, collected: { $sum: "$paidMinor" }, outstanding: { $sum: "$balance" },
       overdueCount: { $sum: { $cond: [{ $and: ["$overdue", { $gt: ["$balance", 0] }] }, 1, 0] } },
@@ -437,9 +444,9 @@ async function summarizeCollections(actor: Actor, overdueOnly: boolean) {
   const accruedPass = async () => {
     const acc = { billed: 0, outstanding: 0, overdueCount: 0, overdueMinor: 0 };
     if (!accrual) return acc;
-    const cursor = Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: today }, lateFeeFrozenMinor: { $exists: false } }).select("subtotalMinor discountMinor lateFeeFrozenMinor lateRemitMinor paidMinor dueDate status").lean().cursor();
+    const cursor = Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: cutoff }, lateFeeFrozenMinor: { $exists: false } }).select("subtotalMinor discountMinor lateFeeFrozenMinor lateRemitMinor paidMinor dueDate status").lean().cursor();
     for await (const doc of cursor) {
-      const s = invoiceSummary(doc as unknown as InvoiceDoc, rules.lateFee, today);
+      const s = invoiceSummary(doc as unknown as InvoiceDoc, rules.lateFee, today, cal);
       acc.billed += s.totalMinor; acc.outstanding += s.balanceMinor;
       if (s.overdue) { acc.overdueCount += 1; acc.overdueMinor += s.balanceMinor; }
     }
@@ -466,9 +473,10 @@ const daysBetween = (from: string, to: string) => Math.max(0, Math.round((Date.p
 export async function exportArrearsCsv(actor: Actor): Promise<{ csv: string; rows: number; truncated: boolean; today: string }> {
   const { institutionId } = actor;
   const rules = await feeRules(institutionId);
+  const cal = await loadFeeCalendar(institutionId);
   const today = todayInDhaka();
   if (!rules) return { csv: toCsv(["Message"], [["Fee rules not set up"]]), rows: 0, truncated: false, today };
-  const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: today } })
+  const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $lt: overdueCutoff(today, cal) } })
     .sort({ dueDate: 1, invoiceNumber: 1 })
     .limit(MAX_ARREARS_ROWS + 1)
     .lean()) as unknown as InvoiceDoc[];
@@ -488,12 +496,12 @@ export async function exportArrearsCsv(actor: Actor): Promise<{ csv: string; row
 
   const out: unknown[][] = [];
   for (const inv of rowsIn) {
-    const sum = invoiceSummary(inv, rules.lateFee, today);
+    const sum = invoiceSummary(inv, rules.lateFee, today, cal);
     if (sum.balanceMinor <= 0) continue;
     const st = byStudent.get(String(inv.studentId));
     out.push([
       st?.studentNumber ?? "", st ? [st.firstName, st.lastName].filter(Boolean).join(" ") : "", st?.sectionId ? sectionLabel.get(String(st.sectionId)) ?? "" : "",
-      inv.invoiceNumber, inv.period, inv.dueDate, daysBetween(inv.dueDate, today),
+      inv.invoiceNumber, inv.period, inv.dueDate, daysBetween(sum.effectiveDueDate, today),
       minorToDecimal(sum.totalMinor), minorToDecimal(inv.paidMinor ?? 0), minorToDecimal(sum.balanceMinor),
     ]);
   }
@@ -509,8 +517,9 @@ export async function exportArrearsCsv(actor: Actor): Promise<{ csv: string; row
 export async function studentStatement(actor: Actor, studentId: string) {
   if (!idOk(studentId)) return null;
   const { institutionId } = actor;
-  const [rules, student] = await Promise.all([
+  const [rules, cal, student] = await Promise.all([
     feeRules(institutionId),
+    loadFeeCalendar(institutionId),
     Student.findOne({ _id: studentId, institutionId }).lean() as unknown as Promise<{ studentNumber: string; firstName: string; lastName?: string; status?: string } | null>,
   ]);
   if (!student || !rules) return null;
@@ -521,7 +530,7 @@ export async function studentStatement(actor: Actor, studentId: string) {
     : [];
   const totals = { totalMinor: 0, paidMinor: 0, balanceMinor: 0, overdueMinor: 0 };
   const rows = invoices.map((inv) => {
-    const sum = invoiceSummary(inv, rules.lateFee, today);
+    const sum = invoiceSummary(inv, rules.lateFee, today, cal);
     totals.totalMinor += sum.totalMinor;
     totals.paidMinor += inv.paidMinor ?? 0;
     totals.balanceMinor += sum.balanceMinor;

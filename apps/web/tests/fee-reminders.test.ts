@@ -28,7 +28,7 @@ beforeAll(async () => {
   schoolA = (await Institution.create({ name: "Nur Madrasa", slug: "nur-fr" }))._id;
   schoolB = (await Institution.create({ name: "Other School", slug: "other-fr" }))._id;
   for (const id of [schoolA, schoolB]) {
-    const policy = buildInitialPolicy("bd-school");
+    const policy = buildInitialPolicy("bd-school", { calendar: { termsPerYear: 3, weekendDays: [] } }); // weekly closed days would make late days depend on the weekday the test runs
     // updateInstitutionPolicy requires the policy's grading scheme to exist and be ACTIVE.
     await GradingScheme.create({ institutionId: id, key: policy.gradingSchemeKey, name: "GPA", status: "ACTIVE", passPercent: 33, bands: [{ label: "A", minPercent: 0, gradePoint: 5 }] });
     await InstitutionPolicy.create({ institutionId: id, policy });

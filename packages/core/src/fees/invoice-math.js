@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { lateFeeFromPolicy } from '../policy/institution-policy.js';
 import { takaToMinor } from './money.js';
+import { effectiveDueDate, lateOpenDays } from '../calendar/holidays.js';
 
 const DAY_MS = 86_400_000;
 const dayNumber = (isoDate) => Math.floor(Date.parse(`${isoDate}T00:00:00Z`) / DAY_MS);
@@ -16,11 +17,15 @@ export function daysLate(dueDate, asOf) {
  * Money picture of one invoice on a given day. All amounts are integer paisa.
  * Late fee accrues on the net principal per the school's policy until the invoice is settled,
  * after which `lateFeeFrozenMinor` (set at settlement) is used so it never grows again.
+ * With a school `calendar` (makeCalendar) the due date moves to the next open day and closed days add no late days.
+ * Pass the same calendar everywhere an invoice is priced, or two screens will disagree.
  */
-export function invoiceSummary(invoice, lateFeePolicy, asOf) {
+export function invoiceSummary(invoice, lateFeePolicy, asOf, calendar) {
+  const effectiveDue = calendar ? effectiveDueDate(invoice.dueDate, calendar) : invoice.dueDate;
+  const lateDays = calendar ? lateOpenDays(invoice.dueDate, asOf, calendar) : daysLate(invoice.dueDate, asOf);
   const principal = Math.max(0, invoice.subtotalMinor - (invoice.discountMinor ?? 0));
   const frozen = invoice.lateFeeFrozenMinor;
-  const lateFee = frozen != null ? frozen : lateFeeFromPolicy(principal, daysLate(invoice.dueDate, asOf), lateFeePolicy);
+  const lateFee = frozen != null ? frozen : lateFeeFromPolicy(principal, lateDays, lateFeePolicy);
   const lateDue = Math.max(0, lateFee - (invoice.lateRemitMinor ?? 0));
   const total = principal + lateDue;
   const balance = Math.max(0, total - (invoice.paidMinor ?? 0));
@@ -30,7 +35,8 @@ export function invoiceSummary(invoice, lateFeePolicy, asOf) {
     lateDueMinor: lateDue,
     totalMinor: total,
     balanceMinor: balance,
-    overdue: invoice.status === 'OPEN' && balance > 0 && asOf > invoice.dueDate,
+    overdue: invoice.status === 'OPEN' && balance > 0 && asOf > effectiveDue,
+    effectiveDueDate: effectiveDue,
   };
 }
 

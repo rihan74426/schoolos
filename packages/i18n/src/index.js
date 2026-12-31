@@ -2277,6 +2277,7 @@ const en = {
   cbCount: "Entries",
   cbCashCol: "Cash",
   cbUnknownReceiver: "Not recorded",
+  feeDueMoved: "The due date falls on a closed day. The fee is due on {date}, the next open day. Closed days add no late fee.",
 };
 
 const bn = {
@@ -4559,6 +4560,7 @@ const bn = {
   cbCount: "এন্ট্রি",
   cbCashCol: "নগদ",
   cbUnknownReceiver: "নথিভুক্ত নেই",
+  feeDueMoved: "নির্ধারিত তারিখ ছুটির দিনে পড়েছে। ফি দেওয়ার শেষ তারিখ {date}, পরের খোলা দিন। ছুটির দিনে বিলম্ব ফি যোগ হয় না।",
 };
 
 const ar = {
@@ -6840,6 +6842,7 @@ const ar = {
   cbCount: "الإدخالات",
   cbCashCol: "نقد",
   cbUnknownReceiver: "غير مسجّل",
+  feeDueMoved: "يصادف تاريخ الاستحقاق يوم إغلاق. موعد الرسوم هو {date}، أول يوم دراسة بعده. أيام الإغلاق لا تضيف غرامة تأخير.",
 };
 
 export const locales = { en, bn, ar };

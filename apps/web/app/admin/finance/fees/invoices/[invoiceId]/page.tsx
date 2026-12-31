@@ -34,6 +34,7 @@ export default async function InvoicePage(props: { params: Promise<{ invoiceId: 
   return (
     <>
       <PageHeading title={t("feeInvoiceTitle", { number: inv.number })} description={t("feeInvoiceDesc", { name: d.student.name, number: d.student.number, period: inv.period, due: inv.dueDate })} />
+      {s.effectiveDueDate !== inv.dueDate ? <Notice tone="hint">{t("feeDueMoved", { date: s.effectiveDueDate })}</Notice> : null}
       <p className="flex flex-wrap gap-x-4 gap-y-1">
         <Link className="font-semibold text-brand" href="/admin/finance/fees/invoices">{t("feeBack")}</Link>
         {d.student.id ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${d.student.id}`}>{t("linkFeeStatement")}</Link> : null}

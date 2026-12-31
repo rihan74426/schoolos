@@ -29,7 +29,7 @@ beforeAll(async () => {
   await mongoose.connect(mongo.getUri());
   await Promise.all([FeePlan, Invoice, Payment, Counter, Student, Section, AcademicYear, GradeLevel, InstitutionPolicy, AuditEvent].map((m) => m.syncIndexes()));
   const fees = { currency: "BDT", lateFee: { mode: "FLAT", flatMinor: 10000, graceDays: 2 }, scholarshipCapPercent: 50 };
-  for (const id of [A, B]) await InstitutionPolicy.create({ institutionId: id, policy: buildInitialPolicy("bd-school", { fees }), version: 1 });
+  for (const id of [A, B]) await InstitutionPolicy.create({ institutionId: id, policy: buildInitialPolicy("bd-school", { fees, calendar: { termsPerYear: 3, weekendDays: [] } }), version: 1 });
   yearId = oid();
   await AcademicYear.create({ _id: yearId, institutionId: A, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true });
   class5 = (await GradeLevel.create({ institutionId: A, name: "Class 5", order: 5 }))._id;

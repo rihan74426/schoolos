@@ -4,6 +4,7 @@ import { AuditEvent, Guardian, Institution, Invoice, MessagingChannel, Notificat
 import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
 import { rotate } from "./rotate";
+import { loadFeeCalendar } from "./fee-calendar";
 
 const BATCH = 500; // invoices per page; a run keeps paging until none are left (or the caller's budget ends)
 const addDays = (date: string, days: number) => new Date(new Date(`${date}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
@@ -21,6 +22,7 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
   if (!cfg.enabled) return { queued: 0 };
   if (!(await MessagingChannel.exists({ institutionId, kind: "SMS", active: true }))) return { queued: 0 };
 
+  const cal = await loadFeeCalendar(institutionId);
   const page = async (after: unknown) => {
     const invoices = (await Invoice.find({ institutionId, status: "OPEN", dueDate: { $gte: today, $lte: addDays(today, cfg.daysBefore) }, ...(after ? { _id: { $gt: after } } : {}) })
       .sort({ _id: 1 })
@@ -45,7 +47,7 @@ export async function enqueueFeeReminders(institutionId: unknown, today: string 
       const sid = String(invoice.studentId);
       const student = studentById.get(sid);
       if (!student) continue; // withdrawn: no reminders
-      const { balanceMinor } = invoiceSummary(invoice, policy.fees.lateFee, today);
+      const { balanceMinor } = invoiceSummary(invoice, policy.fees.lateFee, today, cal);
       if (balanceMinor <= 0) continue;
       const text = renderTemplate(template, {
         student: [student.firstName, student.lastName].filter(Boolean).join(" "),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjustmentInputSchema, daysLate, invoiceGenerationSchema, invoiceSummary, parseFeeLines, paymentInputSchema, remainingDiscountMinor, reversalInputSchema, voidInvoiceSchema } from '../index.js';
+import { adjustmentInputSchema, daysLate, invoiceGenerationSchema, invoiceSummary, makeCalendar, parseFeeLines, paymentInputSchema, remainingDiscountMinor, reversalInputSchema, voidInvoiceSchema } from '../index.js';
 
 const none = { mode: 'NONE' };
 const flat = { mode: 'FLAT', flatMinor: 10000, graceDays: 2 };
@@ -86,5 +86,27 @@ describe('input schemas', () => {
     expect(reversalInputSchema.safeParse({ paymentId: id, reason: 'oops' }).success).toBe(false);
     expect(voidInvoiceSchema.safeParse({ invoiceId: id, reason: 'Billed to wrong class' }).success).toBe(true);
     expect(voidInvoiceSchema.safeParse({ invoiceId: id, reason: '' }).success).toBe(false);
+  });
+});
+
+describe('invoiceSummary with a school calendar', () => {
+  const cal = makeCalendar([5, 6], []);
+  const flatPolicy = { mode: 'FLAT', flatMinor: 5000, graceDays: 0 };
+  const base = { subtotalMinor: 100000, discountMinor: 0, paidMinor: 0, status: 'OPEN', dueDate: '2026-01-02' }; // Friday
+  it('does not charge or flag overdue while the school is closed after the due date', () => {
+    const sun = invoiceSummary(base, flatPolicy, '2026-01-04', cal);
+    expect(sun.lateFeeMinor).toBe(0);
+    expect(sun.overdue).toBe(false);
+    expect(sun.effectiveDueDate).toBe('2026-01-04');
+  });
+  it('charges from the first open day after the effective due date', () => {
+    const mon = invoiceSummary(base, flatPolicy, '2026-01-05', cal);
+    expect(mon.lateFeeMinor).toBe(5000);
+    expect(mon.overdue).toBe(true);
+  });
+  it('without a calendar nothing changes', () => {
+    const sat = invoiceSummary(base, flatPolicy, '2026-01-03');
+    expect(sat.lateFeeMinor).toBe(5000);
+    expect(sat.overdue).toBe(true);
   });
 });

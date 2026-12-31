@@ -54,3 +54,53 @@ export function holidayDaysUntil(day, weekendDays = [], holidays = []) {
   }
   return n;
 }
+
+const SEARCH_DAYS = 400; // a school is never closed for longer; the loops below stop here
+
+const toDate = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+
+/**
+ * A school calendar for fee rules: weekly closed days plus dated holidays, with O(1) lookups.
+ * `holidays` are `{ from, to }` ranges (YYYY-MM-DD).
+ */
+export function makeCalendar(weekendDays = [], holidays = []) {
+  const closedNumbers = new Set();
+  for (const h of holidays) {
+    const from = dayNumber(h.from);
+    const to = Math.min(dayNumber(h.to), from + HOLIDAY_MAX_DAYS);
+    for (let n = from; n <= to; n += 1) closedNumbers.add(n);
+  }
+  const weekly = new Set(weekendDays);
+  const isClosed = (date) => {
+    const n = dayNumber(date);
+    return closedNumbers.has(n) || weekly.has(new Date(n * 86400000).getUTCDay());
+  };
+  return { isClosed };
+}
+
+/** The due date a fee really has: the first open day on or after the written one. */
+export function effectiveDueDate(dueDate, calendar) {
+  let n = dayNumber(dueDate);
+  for (let i = 0; i < SEARCH_DAYS && calendar.isClosed(toDate(n)); i += 1) n += 1;
+  return toDate(n);
+}
+
+/** Late days for a fee: open days after the effective due date, up to and including `asOf`. Closed days add none. */
+export function lateOpenDays(dueDate, asOf, calendar) {
+  const end = dayNumber(asOf);
+  const start = dayNumber(effectiveDueDate(dueDate, calendar));
+  let count = 0;
+  for (let n = start + 1; n <= end && n - start <= SEARCH_DAYS; n += 1) if (!calendar.isClosed(toDate(n))) count += 1;
+  return count;
+}
+
+/**
+ * Written due dates strictly before the returned day are overdue today (their effective due date is before today).
+ * Normally that is `today`; when the days just before today are closed, the invoices due in that closed run are not overdue yet.
+ */
+export function overdueCutoff(today, calendar) {
+  let n = dayNumber(today) - 1;
+  let start = dayNumber(today);
+  for (let i = 0; i < SEARCH_DAYS && calendar.isClosed(toDate(n)); i += 1) { start = n; n -= 1; }
+  return toDate(start);
+}

@@ -7,6 +7,7 @@ import { todayInDhaka } from "./dates";
 import { getInstitutionPolicy } from "./policy";
 import { hifzSettings } from "./hifz";
 import { getTimetableForSection } from "./timetable";
+import { loadFeeCalendar } from "./fee-calendar";
 import type { Actor } from "./auth";
 
 /**
@@ -84,6 +85,7 @@ export async function getChildInvoices(actor: Actor, studentId: string) {
   // No policy on file means no late fee; never let a missing rule crash the parent's page.
   const lateFee = (policy?.policy as { fees?: { lateFee?: unknown } } | undefined)?.fees?.lateFee ?? { mode: "NONE" };
   const today = todayInDhaka();
+  const cal = await loadFeeCalendar(actor.institutionId);
   const rows = (await Invoice.find({ institutionId: actor.institutionId, studentId: id, status: { $ne: "VOID" } })
     .sort({ dueDate: -1 })
     .limit(60)
@@ -95,7 +97,7 @@ export async function getChildInvoices(actor: Actor, studentId: string) {
     dueDate: inv.dueDate,
     status: inv.status,
     lines: inv.lines.map((l) => ({ title: l.title, amountMinor: l.amountMinor })),
-    ...invoiceSummary(inv, lateFee, today),
+    ...invoiceSummary(inv, lateFee, today, cal),
   }));
 }
 

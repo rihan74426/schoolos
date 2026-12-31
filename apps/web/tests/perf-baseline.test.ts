@@ -73,7 +73,7 @@ beforeAll(async () => {
   for (const inst of schools) {
     // Without a policy, collectionSummary exits before it reads any invoices.
     const fees = { currency: "BDT", lateFee: { mode: "FLAT", flatMinor: 10000, graceDays: 2 }, scholarshipCapPercent: 50 };
-    await InstitutionPolicy.create({ institutionId: inst, policy: buildInitialPolicy("bd-school", { fees }), version: 1 });
+    await InstitutionPolicy.create({ institutionId: inst, policy: buildInitialPolicy("bd-school", { fees, calendar: { termsPerYear: 3, weekendDays: [] } }), version: 1 });
     const year = oid(), grade = oid(), plan = oid();
     await AcademicYear.collection.insertOne({ _id: year, institutionId: inst, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true });
     await GradeLevel.collection.insertOne({ _id: grade, institutionId: inst, name: "Class 6", sortOrder: 6 });

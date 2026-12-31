@@ -25,7 +25,7 @@ beforeAll(async () => {
   await Promise.all([Invoice, Payment].map((m) => m.syncIndexes()));
   schoolA = (await Institution.create({ name: "Nur Madrasa", slug: "nur-fs" }))._id;
   schoolB = (await Institution.create({ name: "Other School", slug: "other-fs" }))._id;
-  for (const id of [schoolA, schoolB]) await InstitutionPolicy.create({ institutionId: id, policy: buildInitialPolicy("bd-school") });
+  for (const id of [schoolA, schoolB]) await InstitutionPolicy.create({ institutionId: id, policy: buildInitialPolicy("bd-school", { calendar: { termsPerYear: 3, weekendDays: [] } }) });
   const level = await GradeLevel.create({ institutionId: schoolA, name: "Class 6", order: 6 });
   const section = await Section.create({ institutionId: schoolA, academicYearId: oid(), gradeLevelId: level._id, name: "B" });
   const kids = await Student.create([

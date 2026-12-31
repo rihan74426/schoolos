@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closedReason, dayNumber, holidayDaysUntil, holidayInputSchema, isClosedDay, isHoliday, mergeHolidays } from './holidays.js';
+import { effectiveDueDate, lateOpenDays, makeCalendar, overdueCutoff, closedReason, dayNumber, holidayDaysUntil, holidayInputSchema, isClosedDay, isHoliday, mergeHolidays } from './holidays.js';
 
 describe('holiday input', () => {
   it('accepts a real range and trims the name', () => {
@@ -54,5 +54,41 @@ describe('closed reason', () => {
     expect(closedReason('2027-03-19', [5, 6], hs)).toEqual({ kind: 'WEEKEND', title: '' });
     expect(closedReason('2027-03-16', [5, 6], hs)).toBeNull();
     expect(closedReason('2027-03-16')).toBeNull();
+  });
+});
+
+describe('fee calendar', () => {
+  const cal = makeCalendar([5, 6], [{ from: '2026-01-11', to: '2026-01-12' }]); // Fri+Sat closed; Sun 11 and Mon 12 January are a holiday
+  it('moves a due date on a closed day to the next open day', () => {
+    expect(effectiveDueDate('2026-01-01', cal)).toBe('2026-01-01');
+    expect(effectiveDueDate('2026-01-02', cal)).toBe('2026-01-04');
+    expect(effectiveDueDate('2026-01-09', cal)).toBe('2026-01-13');
+  });
+  it('counts only open days after the effective due date', () => {
+    expect(lateOpenDays('2026-01-01', '2026-01-05', cal)).toBe(2);
+    expect(lateOpenDays('2026-01-02', '2026-01-05', cal)).toBe(1);
+    expect(lateOpenDays('2026-01-02', '2026-01-04', cal)).toBe(0);
+    expect(lateOpenDays('2026-01-09', '2026-01-14', cal)).toBe(1);
+    expect(lateOpenDays('2026-01-05', '2026-01-03', cal)).toBe(0);
+  });
+  it('an empty calendar behaves like plain calendar days', () => {
+    const open = makeCalendar();
+    expect(effectiveDueDate('2026-01-02', open)).toBe('2026-01-02');
+    expect(lateOpenDays('2026-01-02', '2026-01-09', open)).toBe(7);
+  });
+  it('finds the cutoff for overdue lists', () => {
+    expect(overdueCutoff('2026-01-04', cal)).toBe('2026-01-02');
+    expect(overdueCutoff('2026-01-05', cal)).toBe('2026-01-05');
+    expect(overdueCutoff('2026-01-13', cal)).toBe('2026-01-09');
+  });
+  it('cutoff agrees with the effective due date for every day of a month', () => {
+    for (let d = 1; d <= 28; d += 1) {
+      const today = `2026-01-${String(d).padStart(2, '0')}`;
+      const cutoff = overdueCutoff(today, cal);
+      for (let k = 1; k <= 28; k += 1) {
+        const due = `2026-01-${String(k).padStart(2, '0')}`;
+        expect(due < cutoff).toBe(effectiveDueDate(due, cal) < today);
+      }
+    }
   });
 });

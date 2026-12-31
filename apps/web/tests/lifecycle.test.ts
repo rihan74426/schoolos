@@ -28,7 +28,7 @@ beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
   await Promise.all([Student, Enrollment, ExamSeat, Room, Subject, Invoice, Payment].map((m) => m.syncIndexes()));
-  await InstitutionPolicy.create({ institutionId: school, policy: buildInitialPolicy("bd-school", { fees: { currency: "BDT", lateFee: { mode: "FLAT", flatMinor: 10000, graceDays: 2 }, scholarshipCapPercent: 50 } }), version: 1 });
+  await InstitutionPolicy.create({ institutionId: school, policy: buildInitialPolicy("bd-school", { calendar: { termsPerYear: 3, weekendDays: [] }, fees: { currency: "BDT", lateFee: { mode: "FLAT", flatMinor: 10000, graceDays: 2 }, scholarshipCapPercent: 50 } }), version: 1 });
   const year = await AcademicYear.create({ institutionId: school, name: "2026", startsOn: "2026-01-01", endsOn: "2026-12-31", isCurrent: true });
   const level = await GradeLevel.create({ institutionId: school, name: "Class 6" });
   const a = await Section.create({ institutionId: school, academicYearId: year._id, gradeLevelId: level._id, name: "A" });

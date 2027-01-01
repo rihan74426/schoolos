@@ -61,3 +61,9 @@ export const messagingChannelInputSchema = z.object({
   // Omitted on edit = keep the stored key.
   apiKey: z.string().trim().min(8, 'API key looks too short').max(200).optional(),
 });
+
+/** Language of an alert to one guardian: their own choice when set, else the school's. Only English and Bangla have templates. */
+export function alertLocale(guardianLocale, schoolLocale) {
+  const pick = guardianLocale === 'en' || guardianLocale === 'bn' ? guardianLocale : schoolLocale;
+  return pick === 'bn' ? 'bn' : 'en';
+}

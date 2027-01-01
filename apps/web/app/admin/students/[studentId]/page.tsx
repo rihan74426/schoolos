@@ -14,7 +14,7 @@ import { resolveActiveMembership } from "@/server/auth";
 import { getStudentProfile, listCurrentSections } from "@/server/students";
 import { InviteForm } from "@/components/admin/invite-form";
 import { inviteLabels } from "@/lib/invite-labels";
-import { addGuardianAction, createGuardianInviteAction, setGuardianConsentAction, enrollStudentAction, setStudentStatusAction, updateStudentAction } from "../actions";
+import { addGuardianAction, createGuardianInviteAction, setGuardianAlertLocaleAction, setGuardianConsentAction, enrollStudentAction, setStudentStatusAction, updateStudentAction } from "../actions";
 import { getMessages } from "@/lib/locale";
 import { makeT } from "@/lib/t";
 
@@ -92,6 +92,12 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
                       <option value="VERBAL">{t("stpVerbal")}</option><option value="WRITTEN_FORM">{t("stpWritten")}</option><option value="SMS_REPLY">{t("stpSmsReply")}</option><option value="OTHER">{t("stpOther")}</option>
                     </Select>
                   )}
+                </ActionForm>) : null}{canWrite ? (
+                <ActionForm action={setGuardianAlertLocaleAction} submitLabel={t("stpLangSave")} className={inlineForm}>
+                  <input type="hidden" name="studentId" value={String(student._id)} /><input type="hidden" name="guardianId" value={String(g._id)} />
+                  <Select name="locale" defaultValue={(g as { alertLocale?: string }).alertLocale ?? ""} aria-label={t("stpLangLabel")}>
+                    <option value="">{t("stpLangSchool")}</option><option value="en">{t("stpLangEn")}</option><option value="bn">{t("stpLangBn")}</option>
+                  </Select>
                 </ActionForm>) : null}</td>
                 {canInviteGuardian ? <td>{g.loginActive ? <Badge>{t("stpHasLogin")}</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel={t("stpPortalLink")} labels={inviteLabels(t)} />}</td> : null}</tr>;
             })}

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
+import { alertLocale, DEFAULT_ABSENCE_TEMPLATES, DEFAULT_RESULT_TEMPLATES, normalizeBdPhone, renderTemplate, smsSegments } from "@schoolos/core";
 import { AuditEvent, Guardian, Institution, MessagingChannel, NotificationJob, Student, tenantBulkWrite } from "@schoolos/db";
 import { isObjectIdOrHexString } from "mongoose";
 import { loadProvider } from "./messaging";
@@ -29,12 +29,12 @@ export async function enqueueAbsenceAlerts(
     Institution.findOne({ _id: institutionId }).select("name defaultLocale").lean() as unknown as Promise<{ name: string; defaultLocale?: string } | null>,
     Student.find({ institutionId, _id: { $in: input.absentStudentIds } }).lean() as unknown as Promise<Array<{ _id: unknown; firstName: string; lastName?: string }>>,
     Guardian.find({ institutionId, "consent.sms": true, "studentLinks.studentId": { $in: input.absentStudentIds } }).lean() as unknown as Promise<
-      Array<{ _id: unknown; phone?: string; studentLinks: Array<{ studentId: unknown }> }>
+      Array<{ _id: unknown; phone?: string; alertLocale?: string; studentLinks: Array<{ studentId: unknown }> }>
     >,
   ]);
   const schoolName = school?.name ?? "school";
   // Template follows the school's language; Arabic has no template yet, so it falls back to English.
-  const template = school?.defaultLocale === "bn" ? DEFAULT_ABSENCE_TEMPLATES.bn : DEFAULT_ABSENCE_TEMPLATES.en;
+  const templateFor = (g: { alertLocale?: string }) => (alertLocale(g.alertLocale, school?.defaultLocale) === "bn" ? DEFAULT_ABSENCE_TEMPLATES.bn : DEFAULT_ABSENCE_TEMPLATES.en);
   let queued = 0;
   for (const student of students) {
     const sid = String(student._id);
@@ -44,7 +44,7 @@ export async function enqueueAbsenceAlerts(
       const to = guardian.phone ? normalizeBdPhone(guardian.phone) : null;
       if (!to || seenPhones.has(to)) continue;
       seenPhones.add(to);
-      const text = renderTemplate(template, {
+      const text = renderTemplate(templateFor(guardian), {
         student: [student.firstName, student.lastName].filter(Boolean).join(" "),
         school: schoolName,
         date: input.date,
@@ -77,11 +77,11 @@ export async function enqueueResultAlerts(
     Institution.findOne({ _id: institutionId }).select("name defaultLocale").lean() as unknown as Promise<{ name: string; defaultLocale?: string } | null>,
     Student.find({ institutionId, _id: { $in: input.studentIds } }).lean() as unknown as Promise<Array<{ _id: unknown; firstName: string; lastName?: string }>>,
     Guardian.find({ institutionId, "consent.sms": true, "studentLinks.studentId": { $in: input.studentIds } }).lean() as unknown as Promise<
-      Array<{ _id: unknown; phone?: string; studentLinks: Array<{ studentId: unknown }> }>
+      Array<{ _id: unknown; phone?: string; alertLocale?: string; studentLinks: Array<{ studentId: unknown }> }>
     >,
   ]);
   const schoolName = school?.name ?? "school";
-  const template = school?.defaultLocale === "bn" ? DEFAULT_RESULT_TEMPLATES.bn : DEFAULT_RESULT_TEMPLATES.en;
+  const templateFor = (g: { alertLocale?: string }) => (alertLocale(g.alertLocale, school?.defaultLocale) === "bn" ? DEFAULT_RESULT_TEMPLATES.bn : DEFAULT_RESULT_TEMPLATES.en);
   const ops: Array<{ updateOne: { filter: Record<string, unknown>; update: Record<string, unknown>; upsert: true } }> = [];
   for (const student of students) {
     const sid = String(student._id);
@@ -91,7 +91,7 @@ export async function enqueueResultAlerts(
       const to = guardian.phone ? normalizeBdPhone(guardian.phone) : null;
       if (!to || seenPhones.has(to)) continue;
       seenPhones.add(to);
-      const text = renderTemplate(template, {
+      const text = renderTemplate(templateFor(guardian), {
         student: [student.firstName, student.lastName].filter(Boolean).join(" "),
         school: schoolName,
         exam: input.examName,

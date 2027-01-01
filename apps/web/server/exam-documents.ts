@@ -103,3 +103,29 @@ export async function exportAdmitCardsPdf(actor: Actor, examId: string, section?
   await AuditEvent.create({ institutionId, actorMembershipId: actor.membershipId, action: "ADMIT_CARDS_EXPORTED", entityType: "Exam", entityId: examId, metadata: { section: section ?? null, students: students.length } });
   return { ok: true, pdf, students: students.length };
 }
+
+const SERIAL_RE = /^AC-[0-9A-F]{10}$/;
+export type SerialCheck =
+  | { state: "BAD_FORMAT" | "NOT_FOUND" }
+  | { state: "FOUND"; serial: string; exam: string; student: string; studentNumber: string; section: string; studentStatus: string; issueCount: number; firstIssuedAt: string; lastIssuedAt: string };
+
+/**
+ * Check an admit card serial at the exam hall. Scoped to the school; a teacher only sees students of sections they teach
+ * (anything else reads as "not found", never a hint that the serial exists). Read only.
+ */
+export async function verifyAdmitSerial(actor: Actor, raw: unknown): Promise<SerialCheck | Fail> {
+  if (!can(actor.role, "exams:read")) return { ok: false, error: "Your role cannot view exams" };
+  const serial = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  if (!SERIAL_RE.test(serial)) return { state: "BAD_FORMAT" };
+  const { institutionId } = actor;
+  const issue = (await AdmitCardIssue.findOne({ institutionId, serial }).lean()) as unknown as { examId: unknown; studentId: unknown; issueCount: number; firstIssuedAt: Date; lastIssuedAt: Date } | null;
+  if (!issue) return { state: "NOT_FOUND" };
+  const [student, exam, visible] = await Promise.all([
+    Student.findOne({ _id: issue.studentId, institutionId }).lean() as unknown as Promise<{ firstName: string; lastName?: string; studentNumber?: string; sectionId?: unknown; status?: string } | null>,
+    Exam.findOne({ _id: issue.examId, institutionId }, "name").lean() as unknown as Promise<{ name: string } | null>,
+    visibleSectionIds(actor),
+  ]);
+  if (!student || !exam || (visible && !visible.has(String(student.sectionId)))) return { state: "NOT_FOUND" };
+  const section = student.sectionId ? ((await Section.findOne({ _id: student.sectionId, institutionId }, "name").lean()) as unknown as { name: string } | null) : null;
+  return { state: "FOUND", serial, exam: exam.name, student: fullName(student), studentNumber: student.studentNumber ?? "", section: section?.name ?? "", studentStatus: student.status ?? "", issueCount: issue.issueCount, firstIssuedAt: issue.firstIssuedAt.toISOString(), lastIssuedAt: issue.lastIssuedAt.toISOString() };
+}

@@ -2287,6 +2287,16 @@ const en = {
   stpLangBn: "Bangla",
   stpLangSave: "Save language",
   msg_ChooseEnglishBanglaOrTheSchoolDefault: "Choose English, Bangla or the school default",
+  avTitle: "Check an admit card",
+  avSub: "Type the serial printed on the card to see who it was issued to.",
+  avSerial: "Serial",
+  avCheck: "Check",
+  avBad: "That is not a valid serial. It looks like AC-1A2B3C4D5E.",
+  avNotFound: "No admit card with this serial was issued by this school.",
+  avIssued: "Printed {n} time(s). First {first}, last {last}.",
+  avInactive: "This student is no longer active in the school.",
+  avLink: "Check an admit card serial",
+  avPlaceholder: "AC-1234567890",
 };
 
 const bn = {
@@ -4579,6 +4589,16 @@ const bn = {
   stpLangBn: "বাংলা",
   stpLangSave: "ভাষা সংরক্ষণ",
   msg_ChooseEnglishBanglaOrTheSchoolDefault: "ইংরেজি, বাংলা বা স্কুলের ডিফল্ট বেছে নিন",
+  avTitle: "প্রবেশপত্র যাচাই",
+  avSub: "কার্ডে ছাপা সিরিয়াল লিখে দেখুন কার নামে দেওয়া হয়েছে।",
+  avSerial: "সিরিয়াল",
+  avCheck: "যাচাই করুন",
+  avBad: "এটি সঠিক সিরিয়াল নয়। যেমন AC-1A2B3C4D5E।",
+  avNotFound: "এই সিরিয়ালের কোনো প্রবেশপত্র এই প্রতিষ্ঠান দেয়নি।",
+  avIssued: "{n} বার ছাপা হয়েছে। প্রথম {first}, শেষ {last}।",
+  avInactive: "এই শিক্ষার্থী আর সক্রিয় নন।",
+  avLink: "প্রবেশপত্রের সিরিয়াল যাচাই",
+  avPlaceholder: "AC-1234567890",
 };
 
 const ar = {
@@ -6870,6 +6890,16 @@ const ar = {
   stpLangBn: "البنغالية",
   stpLangSave: "حفظ اللغة",
   msg_ChooseEnglishBanglaOrTheSchoolDefault: "اختر الإنجليزية أو البنغالية أو افتراضي المدرسة",
+  avTitle: "التحقق من بطاقة الدخول",
+  avSub: "اكتب الرقم المطبوع على البطاقة لمعرفة لمن صدرت.",
+  avSerial: "الرقم التسلسلي",
+  avCheck: "تحقق",
+  avBad: "الرقم غير صالح. مثال: AC-1A2B3C4D5E.",
+  avNotFound: "لم تصدر هذه المدرسة بطاقة بهذا الرقم.",
+  avIssued: "طُبعت {n} مرة. الأولى {first}، الأخيرة {last}.",
+  avInactive: "هذا الطالب لم يعد نشطاً في المدرسة.",
+  avLink: "التحقق من رقم بطاقة الدخول",
+  avPlaceholder: "AC-1234567890",
 };
 
 export const locales = { en, bn, ar };

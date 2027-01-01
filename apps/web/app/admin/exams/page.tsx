@@ -33,6 +33,7 @@ export default async function ExamsPage() {
           <ul className={plainList}>{mine.map((m) => <li key={m.assessmentId}><Link href={`/admin/exams/sheets/${m.assessmentId}`}>{m.exam} · {m.subject} · {m.section}</Link>{m.returnReason ? <span className="text-err">{" "}{t("exmSentBack", { reason: m.returnReason })}</span> : null} <span className="m-0 text-xs text-fg-muted">{t("exmEntered", { n: m.entered })}</span></li>)}</ul>
         </Card>
       ) : null}
+      <p><Link href="/admin/exams/verify">{t("avLink")}</Link></p>
       {can(actor.role, "exams:approve") ? <p><Link href="/admin/exams/approvals">{t("exmQueueLink")}</Link></p> : null}
       <Card className="mb-4">
         <h2 className="m-0 text-base font-semibold">{t("exmExams")}</h2>

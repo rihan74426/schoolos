@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { AdmitCardIssue, Assessment, AuditEvent, Exam, ExamAccommodation, ExamSeat, Room, GradeLevel, Institution, Section, Student, Subject, TeachingAssignment } from "@schoolos/db";
-import { admitSerial, exportAdmitCardsPdf, exportRoutinePdf } from "@/server/exam-documents";
+import { admitSerial, exportAdmitCardsPdf, exportRoutinePdf, verifyAdmitSerial } from "@/server/exam-documents";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -70,6 +70,22 @@ describe("exam documents", () => {
     expect(new Set(rows.map((r) => r.serial)).size).toBe(2);
     expect(admitSerial(other, String(examId), String(rows[0].studentId))).not.toBe(rows[0].serial);
     expect(await AdmitCardIssue.countDocuments({ institutionId: other })).toBe(0);
+  });
+  it("verifies a printed serial; teachers only see their sections; other schools, guardians and junk get nothing", async () => {
+    const serialOf = async (n: string) => {
+      const st = (await Student.findOne({ institutionId: school, studentNumber: n }).lean()) as unknown as { _id: unknown };
+      return admitSerial(school, String(examId), String(st._id));
+    };
+    const a = await serialOf("1"), b = await serialOf("2");
+    expect(await verifyAdmitSerial(admin, a.toLowerCase() + " ")).toMatchObject({ state: "FOUND", student: "Amin", section: "A", exam: "Mid", issueCount: 2 });
+    const t = { membershipId: teacher, institutionId: school, role: "TEACHER" };
+    expect(await verifyAdmitSerial(t, a)).toMatchObject({ state: "FOUND" });
+    expect(await verifyAdmitSerial(t, b)).toEqual({ state: "NOT_FOUND" }); // section B is not theirs
+    expect(await verifyAdmitSerial({ ...admin, institutionId: other }, a)).toEqual({ state: "NOT_FOUND" });
+    expect(await verifyAdmitSerial({ ...admin, role: "GUARDIAN" }, a)).toMatchObject({ ok: false });
+    expect(await verifyAdmitSerial(admin, "AC-0000000000")).toEqual({ state: "NOT_FOUND" });
+    expect(await verifyAdmitSerial(admin, "junk")).toEqual({ state: "BAD_FORMAT" });
+    expect(await verifyAdmitSerial(admin, { $ne: null })).toEqual({ state: "BAD_FORMAT" });
   });
   it("cards still print when the exam has a seating plan and timed papers", async () => {
     const room = oid();

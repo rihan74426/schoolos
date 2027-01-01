@@ -152,6 +152,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- S2-2 settings read only what the open category shows (structure, policy, grading schemes, subjects, staff names, invitations and logo each load only for the sections that use them; no behaviour change). Source guard `tests/settings-loading.test.ts` keeps section ids and loaders in step. CI verified only.
 - S2-1 trust pages: footer on the landing page and new public `/privacy`, `/terms`, `/data-protection`, `/pilot` (en/bn, `lib/legal-copy.ts`, wording is DRAFT and says so until the legal review). The pilot buttons now go to `/pilot` (contact email shown when `NEXT_PUBLIC_CONTACT_EMAIL` is set). Arabic falls back to English on these pages. CI verified only; legal text needs a lawyer.
 - Docs refresh after two outside reviews: new `docs/PILOT-PLAN.md` (verified findings, Stage 0 owner tasks, S2-1..S2-8, evidence stage, pilot); fixed stale PROGRESS header, PROJECT cash book line, MAP i18n line, UX-REDESIGN settings note.
 - Admit card serial check: `/admin/exams/verify` (link on the exams page, `exams:read`). Type the `AC-` serial printed on a card to see student, exam, section, how many times it was printed and first/last print; flags a student who is no longer active. Scoped to the school; teachers see only their own sections (others read as not found). Read only, no audit. Closes the "page to verify a serial" gap; still no QR. DB test runs in CI only.

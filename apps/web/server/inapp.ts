@@ -5,7 +5,7 @@ import { can } from "@schoolos/core";
 import { InAppNotice, Membership } from "@schoolos/db";
 import type { Actor } from "./auth";
 
-export type NoticeKind = "TASK_INVITED" | "TASK_WITHDRAWN" | "TASK_ACCEPTED" | "TASK_DECLINED" | "TASK_RELEASED" | "TASK_COMPLETED" | "TASK_CANCELLED" | "TASK_DUE" | "APPLICATION_RECEIVED";
+export type NoticeKind = "TASK_INVITED" | "TASK_WITHDRAWN" | "TASK_ACCEPTED" | "TASK_DECLINED" | "TASK_RELEASED" | "TASK_COMPLETED" | "TASK_CANCELLED" | "TASK_DUE" | "APPLICATION_RECEIVED" | "DUTY_ASSIGNED" | "DUTY_REMOVED";
 export type Notice = { id: string; kind: string; taskId: string; title: string; read: boolean; at: string };
 
 /**

@@ -2279,6 +2279,8 @@ const en = {
   cbUnknownReceiver: "Not recorded",
   feeDueMoved: "The due date falls on a closed day. The fee is due on {date}, the next open day. Closed days add no late fee.",
   notice_APPLICATION_RECEIVED: "New admission application received",
+  notice_DUTY_ASSIGNED: "You were given an exam invigilation duty",
+  notice_DUTY_REMOVED: "An exam invigilation duty was taken off you",
 };
 
 const bn = {
@@ -4563,6 +4565,8 @@ const bn = {
   cbUnknownReceiver: "নথিভুক্ত নেই",
   feeDueMoved: "নির্ধারিত তারিখ ছুটির দিনে পড়েছে। ফি দেওয়ার শেষ তারিখ {date}, পরের খোলা দিন। ছুটির দিনে বিলম্ব ফি যোগ হয় না।",
   notice_APPLICATION_RECEIVED: "নতুন ভর্তির আবেদন এসেছে",
+  notice_DUTY_ASSIGNED: "আপনাকে পরীক্ষার পরিদর্শনের দায়িত্ব দেওয়া হয়েছে",
+  notice_DUTY_REMOVED: "আপনার পরীক্ষার পরিদর্শনের দায়িত্ব বাতিল হয়েছে",
 };
 
 const ar = {
@@ -6846,6 +6850,8 @@ const ar = {
   cbUnknownReceiver: "غير مسجّل",
   feeDueMoved: "يصادف تاريخ الاستحقاق يوم إغلاق. موعد الرسوم هو {date}، أول يوم دراسة بعده. أيام الإغلاق لا تضيف غرامة تأخير.",
   notice_APPLICATION_RECEIVED: "وصل طلب التحاق جديد",
+  notice_DUTY_ASSIGNED: "تم تكليفك بمراقبة امتحان",
+  notice_DUTY_REMOVED: "أُلغي تكليفك بمراقبة امتحان",
 };
 
 export const locales = { en, bn, ar };

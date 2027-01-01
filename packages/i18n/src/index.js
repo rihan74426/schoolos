@@ -2278,6 +2278,12 @@ const en = {
   cbCashCol: "Cash",
   cbUnknownReceiver: "Not recorded",
   feeDueMoved: "The due date falls on a closed day. The fee is due on {date}, the next open day. Closed days add no late fee.",
+  stpLangLabel: "SMS language",
+  stpLangSchool: "School default",
+  stpLangEn: "English",
+  stpLangBn: "Bangla",
+  stpLangSave: "Save language",
+  msg_ChooseEnglishBanglaOrTheSchoolDefault: "Choose English, Bangla or the school default",
 };
 
 const bn = {
@@ -4561,6 +4567,12 @@ const bn = {
   cbCashCol: "নগদ",
   cbUnknownReceiver: "নথিভুক্ত নেই",
   feeDueMoved: "নির্ধারিত তারিখ ছুটির দিনে পড়েছে। ফি দেওয়ার শেষ তারিখ {date}, পরের খোলা দিন। ছুটির দিনে বিলম্ব ফি যোগ হয় না।",
+  stpLangLabel: "এসএমএসের ভাষা",
+  stpLangSchool: "স্কুলের ডিফল্ট",
+  stpLangEn: "ইংরেজি",
+  stpLangBn: "বাংলা",
+  stpLangSave: "ভাষা সংরক্ষণ",
+  msg_ChooseEnglishBanglaOrTheSchoolDefault: "ইংরেজি, বাংলা বা স্কুলের ডিফল্ট বেছে নিন",
 };
 
 const ar = {
@@ -6843,6 +6855,12 @@ const ar = {
   cbCashCol: "نقد",
   cbUnknownReceiver: "غير مسجّل",
   feeDueMoved: "يصادف تاريخ الاستحقاق يوم إغلاق. موعد الرسوم هو {date}، أول يوم دراسة بعده. أيام الإغلاق لا تضيف غرامة تأخير.",
+  stpLangLabel: "لغة الرسائل",
+  stpLangSchool: "افتراضي المدرسة",
+  stpLangEn: "الإنجليزية",
+  stpLangBn: "البنغالية",
+  stpLangSave: "حفظ اللغة",
+  msg_ChooseEnglishBanglaOrTheSchoolDefault: "اختر الإنجليزية أو البنغالية أو افتراضي المدرسة",
 };
 
 export const locales = { en, bn, ar };

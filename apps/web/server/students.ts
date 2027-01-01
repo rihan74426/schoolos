@@ -259,6 +259,26 @@ export async function setGuardianConsent(input: { studentId: string; guardianId:
   return { ok: true };
 }
 
+/** Language of SMS alerts to one guardian. Empty means the school's alert language. Same scoping as consent: a teacher only reaches guardians of students they teach. */
+export async function setGuardianAlertLocale(input: { studentId: string; guardianId: string; locale: string }, actor: Actor): Promise<Fail | { ok: true }> {
+  const { institutionId } = actor;
+  if (!isObjectIdOrHexString(input.studentId) || !isObjectIdOrHexString(input.guardianId)) return { ok: false, error: "Guardian not found" };
+  if (input.locale !== "" && input.locale !== "en" && input.locale !== "bn") return { ok: false, error: "Choose English, Bangla or the school default" };
+  const profile = await getStudentProfile(actor, input.studentId);
+  const guardian = profile?.guardians.find((g) => String(g._id) === input.guardianId) as ({ alertLocale?: string } & { _id: unknown }) | undefined;
+  if (!guardian) return { ok: false, error: "Guardian not found" };
+  if ((guardian.alertLocale ?? "") === input.locale) return { ok: true };
+  await withOptionalTransaction(async (txn: ClientSession | null) => {
+    const opts = txn ? { session: txn } : {};
+    await Guardian.updateOne({ _id: input.guardianId, institutionId }, input.locale ? { $set: { alertLocale: input.locale } } : { $unset: { alertLocale: "" } }, opts);
+    await AuditEvent.create(
+      [{ institutionId, actorMembershipId: actor.membershipId, action: "GUARDIAN_ALERT_LOCALE_UPDATED", entityType: "Guardian", entityId: input.guardianId, metadata: { studentId: input.studentId, before: guardian.alertLocale ?? null, after: input.locale || null } }],
+      opts,
+    );
+  });
+  return { ok: true };
+}
+
 export async function updateStudent(input: unknown, actor: Actor): Promise<Fail | { ok: true }> {
   const parsed = studentUpdateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid student" };

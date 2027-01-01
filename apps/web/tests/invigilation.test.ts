@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { Assessment, AuditEvent, Exam, ExamSeat, InvigilationDuty, Membership } from "@schoolos/db";
+import { Assessment, AuditEvent, Exam, ExamSeat, InAppNotice, InvigilationDuty, Membership } from "@schoolos/db";
 import { assignInvigilator, getDuties, removeInvigilator } from "@/server/invigilation";
 
 let mongo: MongoMemoryServer;
@@ -15,7 +15,7 @@ const S = (e: unknown, extra = {}) => ({ examId: String(e), roomId: String(room)
 beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await InvigilationDuty.syncIndexes(); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([Exam, Assessment, ExamSeat, InvigilationDuty, Membership, AuditEvent].map((m) => m.collection.deleteMany({})));
+  await Promise.all([Exam, Assessment, ExamSeat, InvigilationDuty, Membership, AuditEvent, InAppNotice].map((m) => m.collection.deleteMany({})));
   exam = oid(); exam2 = oid(); room = oid(); unseated = oid(); t1 = oid(); t2 = oid(); guardian = oid(); foreignT = oid();
   for (const [id, status] of [[exam, "ENTRY"], [exam2, "ENTRY"]] as const) {
     await Exam.collection.insertOne({ _id: id, institutionId: school, name: `E${String(id).slice(-6)}`, status });
@@ -39,6 +39,20 @@ describe("invigilators", () => {
     expect((await assignInvigilator(foreign, S(exam, { membershipId: String(foreignT) }))).ok).toBe(false);
     expect((await getDuties(teacher, String(exam))).duties).toEqual([]);
     expect((await getDuties(foreign, String(exam))).duties).toEqual([]);
+  });
+  it("tells the person on assign and on removal, never about their own action, and a refused change tells nobody", async () => {
+    expect((await assignInvigilator(principal, S(exam, { membershipId: String(guardian) }))).ok).toBe(false);
+    expect(await InAppNotice.countDocuments({ institutionId: school })).toBe(0);
+    expect((await assignInvigilator(principal, S(exam))).ok).toBe(true);
+    const note = (await InAppNotice.findOne({ institutionId: school, recipientMembershipId: t1 }).lean()) as unknown as { kind: string; title: string; entityId: unknown };
+    expect(note).toMatchObject({ kind: "DUTY_ASSIGNED", title: "2026-12-01 10:00-12:00" });
+    expect(String(note.entityId)).toBe(String(exam));
+    const duty = (await InvigilationDuty.findOne({ institutionId: school }).lean()) as unknown as { _id: unknown };
+    expect((await removeInvigilator(principal, String(exam), String(duty._id))).ok).toBe(true);
+    expect(await InAppNotice.countDocuments({ institutionId: school, recipientMembershipId: t1, kind: "DUTY_REMOVED" })).toBe(1);
+    const self = { institutionId: school, membershipId: t1, role: "PRINCIPAL" };
+    expect((await assignInvigilator(self, S(exam))).ok).toBe(true); // assigns themselves: no note
+    expect(await InAppNotice.countDocuments({ institutionId: school, kind: "DUTY_ASSIGNED" })).toBe(1);
   });
   it("refuses bad ids, guardians, other-school staff, unseated rooms, and slots that are not paper times", async () => {
     expect((await assignInvigilator(principal, S(exam, { roomId: "x" }))).ok).toBe(false);

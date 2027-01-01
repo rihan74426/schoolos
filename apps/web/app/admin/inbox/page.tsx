@@ -14,6 +14,7 @@ import { markAllReadAction, markReadAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 const TAGS: Record<string, string> = { en: "en-GB", bn: "bn-BD", ar: "ar" };
+const noticeHref = (kind: string, id: string) => (kind === "APPLICATION_RECEIVED" ? "/admin/admissions" : kind.startsWith("DUTY_") ? `/admin/exams/${id}` : "/admin/tasks");
 const when = (iso: string, locale: string) => new Intl.DateTimeFormat(TAGS[locale] ?? "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(iso));
 
 export default async function InboxPage() {
@@ -35,7 +36,7 @@ export default async function InboxPage() {
             <li key={n.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface p-3 shadow-card ${n.read ? "text-fg-muted" : "text-fg"}`}>
               <div className="min-w-0">
                 <p className={`m-0 text-sm ${n.read ? "" : "font-semibold"}`}>{n.read ? null : <Badge tone="brand">{t("inboxNew")}</Badge>} {noticeText(n.kind, t)}</p>
-                <p className="m-0 truncate text-sm"><Link href="/admin/tasks" className="font-medium text-brand">{n.title || t("inboxTask")}</Link></p>
+                <p className="m-0 truncate text-sm"><Link href={noticeHref(n.kind, n.taskId)} className="font-medium text-brand">{n.title || t("inboxTask")}</Link></p>
                 <p className="m-0 text-xs text-fg-muted">{when(n.at, locale)}</p>
               </div>
               {n.read ? null : (

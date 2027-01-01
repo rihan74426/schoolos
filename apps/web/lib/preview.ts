@@ -1,6 +1,6 @@
 import { can } from "@schoolos/core";
 import { AREAS, buildNav, type NavGroup } from "@/lib/admin-nav";
-import { quickActions } from "@/lib/home";
+import { priorityActions } from "@/lib/home";
 import type { T } from "@/lib/t";
 
 import { SAMPLE_KPI_DATA, buildKpis, type Kpi } from "@/lib/kpis";
@@ -18,10 +18,6 @@ export function previewModel(viewerRole: string, targetRole: string, t: T): Prev
   const hidden = AREAS.flatMap((a) => a.items)
     .filter((i) => (!i.permission || can(viewerRole, i.permission)) && !seen.has(i.href))
     .map((i) => t(i.labelKey));
-  return {
-    nav,
-    hidden,
-    actions: quickActions((p) => can(targetRole, p), 4, t),
-    kpis: buildKpis(targetRole, SAMPLE_KPI_DATA, t),
-  };
+  const kpis = buildKpis(targetRole, SAMPLE_KPI_DATA, t);
+  return { nav, hidden, actions: priorityActions(kpis, (p) => can(targetRole, p), 4, t), kpis };
 }

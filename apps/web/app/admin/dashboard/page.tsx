@@ -10,7 +10,7 @@ import { DashboardView } from "@/components/admin/dashboard-view";
 import { PageHeading } from "@/components/admin/page-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { timedRead } from "@/server/perf";
-import { quickActions } from "@/lib/home";
+import { priorityActions } from "@/lib/home";
 import { getKpis } from "@/server/dashboard";
 import { resolveActiveMembership, type Actor } from "@/server/auth";
 import { getSetupProgress } from "@/server/setup";
@@ -50,7 +50,7 @@ export default async function DashboardPage() {
 
 async function DashboardBody({ actor, t, data }: { actor: Actor; t: T; data: Promise<[Awaited<ReturnType<typeof getSetupProgress>>, Awaited<ReturnType<typeof getKpis>>]> }) {
   const [progress, kpis] = await data;
-  const actions = quickActions((permission) => can(actor.role, permission), 4, t);
+  const actions = priorityActions(kpis, (permission) => can(actor.role, permission), 4, t);
   return <DashboardView t={t} kpis={kpis} actions={actions} progress={progress} />;
 }
 

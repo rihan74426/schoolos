@@ -152,6 +152,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- S2-3 (first slice) dashboard "Do next" follows the work: every attention tile (errors before warnings) becomes a button to its page, then the usual shortcuts fill the four places (`priorityActions` in `lib/home.ts`, shared with the role preview; two new labels actOverdue, actSmsFailed). The tiles already existed per role, so no new queries. Not yet: age of the oldest waiting item and the owner on each tile; that needs per-tile queries and is the next slice. CLAUDE.md now says Mongoose 9 (it has been 9 since the upgrade). CI verified only.
 - S2-2 settings read only what the open category shows (structure, policy, grading schemes, subjects, staff names, invitations and logo each load only for the sections that use them; no behaviour change). Source guard `tests/settings-loading.test.ts` keeps section ids and loaders in step. CI verified only.
 - S2-1 trust pages: footer on the landing page and new public `/privacy`, `/terms`, `/data-protection`, `/pilot` (en/bn, `lib/legal-copy.ts`, wording is DRAFT and says so until the legal review). The pilot buttons now go to `/pilot` (contact email shown when `NEXT_PUBLIC_CONTACT_EMAIL` is set). Arabic falls back to English on these pages. CI verified only; legal text needs a lawyer.
 - Docs refresh after two outside reviews: new `docs/PILOT-PLAN.md` (verified findings, Stage 0 owner tasks, S2-1..S2-8, evidence stage, pilot); fixed stale PROGRESS header, PROJECT cash book line, MAP i18n line, UX-REDESIGN settings note.

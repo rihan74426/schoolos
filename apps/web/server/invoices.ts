@@ -7,7 +7,7 @@ import {
 import { AcademicYear, AuditEvent, Counter, FeePlan, GradeLevel, Invoice, Payment, Section, Student, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
 import { todayInDhaka } from "./dates";
-import { CLOSED_DAY_ERROR, isCashDayClosed } from "./cash-close";
+import { CLOSED_DAY_ERROR, ensureCashDayGuard, enterCashDay, isCashDayClosed } from "./cash-close";
 import { loadFeeCalendar } from "./fee-calendar";
 import { getInstitutionPolicy } from "./policy";
 
@@ -166,8 +166,10 @@ export async function recordPayment(input: unknown, actor: Actor): Promise<Fail 
   const balanceAfter = before.balanceMinor - amountMinor;
   const settle = settleFields(balanceAfter, before.lateFeeMinor, paidOn);
 
+  await ensureCashDayGuard(institutionId, paidOn);
   const run = async (txn: ClientSession | null) => {
     const opts = txn ? { session: txn } : {};
+    if (!(await enterCashDay(institutionId, paidOn, opts))) return "CLOSED" as const; // a close won the race: write nothing
     // Guard: only succeeds if nobody else changed the invoice since we read it.
     const claimed = await Invoice.updateOne(
       { _id: invoiceId, institutionId, status: "OPEN", paidMinor: inv.paidMinor, discountMinor: inv.discountMinor, lateRemitMinor: inv.lateRemitMinor },
@@ -197,6 +199,7 @@ export async function recordPayment(input: unknown, actor: Actor): Promise<Fail 
     if (isDup(error)) return { ok: false, error: String((error as Error).message).includes("refKey") ? "This transaction reference was already recorded" : "Could not issue a receipt number. Try again." };
     throw error;
   }
+  if (done === "CLOSED") return { ok: false, error: CLOSED_DAY_ERROR };
   if (!done) return { ok: false, error: "The invoice changed while saving. Reload and try again." };
   return { ok: true, ...done, settled: balanceAfter === 0 };
 }
@@ -267,8 +270,10 @@ export async function reversePayment(input: unknown, actor: Actor): Promise<Fail
 
   const keepFrozen = inv.adjustments.some((a) => a.kind === "LATE_FEE_REMIT"); // a remit froze the late fee: keep it frozen on reopen
   const today = todayInDhaka();
+  await ensureCashDayGuard(institutionId, today);
   const run = async (txn: ClientSession | null) => {
     const opts = txn ? { session: txn } : {};
+    if (!(await enterCashDay(institutionId, today, opts))) return "CLOSED" as const;
     const reversalNumber = pad("RV", await reserveSeq(institutionId, "reversal", 1, txn));
     let reversalId: unknown;
     let invoiceChanged = false;
@@ -303,7 +308,9 @@ export async function reversePayment(input: unknown, actor: Actor): Promise<Fail
     }
   };
   try {
-    return { ok: true, reversalNumber: await withOptionalTransaction(run) };
+    const result = await withOptionalTransaction(run);
+    if (result === "CLOSED") return { ok: false, error: CLOSED_DAY_ERROR };
+    return { ok: true, reversalNumber: result };
   } catch (error) {
     if (error instanceof Stale) return { ok: false, error: "The invoice changed while saving. Reload and try again." };
     if (isDup(error)) return { ok: false, error: "This payment was already reversed" };

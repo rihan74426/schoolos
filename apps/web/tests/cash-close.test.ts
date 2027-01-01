@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AuditEvent, CashClose, Payment } from "@schoolos/db";
+import { AuditEvent, CashClose, CashDayGuard, Payment } from "@schoolos/db";
 import { getCashBook } from "@/server/cash-book";
-import { closeCashDay, isCashDayClosed, reopenCashDay } from "@/server/cash-close";
+import { closeCashDay, enterCashDay, ensureCashDayGuard, isCashDayClosed, reopenCashDay } from "@/server/cash-close";
 
 let mongo: MongoMemoryServer;
 const oid = () => new mongoose.Types.ObjectId();
@@ -11,10 +11,10 @@ const school = oid(), other = oid(), stu = oid(), inv = oid();
 const as = (role: string, institutionId = school) => ({ institutionId, membershipId: oid(), role }) as never;
 const pay = (o: Record<string, unknown>) => ({ institutionId: school, invoiceId: inv, studentId: stu, kind: "PAYMENT", method: "CASH", paidOn: "2026-01-05", ...o });
 
-beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await CashClose.syncIndexes(); });
+beforeAll(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); await Promise.all([CashClose, CashDayGuard].map((m) => m.syncIndexes())); });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([Payment, CashClose, AuditEvent].map((m) => m.collection.deleteMany({})));
+  await Promise.all([Payment, CashClose, CashDayGuard, AuditEvent].map((m) => m.collection.deleteMany({})));
   await Payment.collection.insertMany([pay({ receiptNumber: "R1", amountMinor: 50000 }), pay({ receiptNumber: "R2", amountMinor: 30000, method: "BKASH" })]);
 });
 
@@ -62,5 +62,29 @@ describe("cash day close", () => {
     expect((await reopenCashDay(as("ADMIN"), { date: "2026-01-05", reason: "recount needed today" })).ok).toBe(false);
     const a = await AuditEvent.findOne({ institutionId: school, action: "CASH_DAY_REOPENED" }).lean();
     expect(JSON.stringify(a?.metadata)).toContain("recount needed today");
+  });
+
+  it("a closed day takes no more writes, a reopened day takes them again", async () => {
+    await ensureCashDayGuard(school, "2026-01-05");
+    expect(await enterCashDay(school, "2026-01-05", {})).toBe(true);
+    expect((await closeCashDay(as("ACCOUNTS"), "2026-01-05")).ok).toBe(true);
+    expect(await enterCashDay(school, "2026-01-05", {})).toBe(false);
+    expect(await enterCashDay(other, "2026-01-05", {})).toBe(false); // other school has no row for the day: nothing to count, nothing leaks
+    await reopenCashDay(as("ADMIN"), { date: "2026-01-05", reason: "recount needed today" });
+    expect(await enterCashDay(school, "2026-01-05", {})).toBe(true);
+  });
+
+  it("payments racing a close never leave a closed day whose figures moved on", async () => {
+    for (let round = 0; round < 8; round++) {
+      await Promise.all([CashClose, CashDayGuard].map((m) => m.collection.deleteMany({})));
+      await Payment.collection.deleteMany({ receiptNumber: { $regex: "^X" } });
+      const late = async (n: number) => {
+        await ensureCashDayGuard(school, "2026-01-05");
+        if (await enterCashDay(school, "2026-01-05", {})) await Payment.collection.insertOne(pay({ receiptNumber: `X${round}-${n}`, amountMinor: 100 }));
+      };
+      await Promise.all([closeCashDay(as("ACCOUNTS"), "2026-01-05"), late(1), late(2), late(3)]);
+      const closed = await CashClose.findOne({ institutionId: school, date: "2026-01-05" }).lean();
+      if (closed) expect((await getCashBook(as("ACCOUNTS"), "2026-01-05"))!.closed).toMatchObject({ changed: false });
+    }
   });
 });

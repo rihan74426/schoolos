@@ -3,7 +3,7 @@ vi.mock("server-only", () => ({}));
 import mongoose from "mongoose";
 import { buildInitialPolicy } from "@schoolos/core";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { AcademicYear, Application, AuditEvent, GradeLevel, Institution, InstitutionPolicy, RateLimit } from "@schoolos/db";
+import { AcademicYear, Application, AuditEvent, GradeLevel, Institution, InAppNotice, InstitutionPolicy, Membership, RateLimit } from "@schoolos/db";
 import { getPublicForm, issueToken, submitPublicApplication } from "@/server/public-admission";
 import { withinLimit } from "@/server/rate-limit";
 
@@ -15,9 +15,15 @@ const policy = (enabled: boolean, dailyLimit = 50) => ({ ...buildInitialPolicy()
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
-  await Promise.all([Application, RateLimit, AuditEvent, GradeLevel, AcademicYear, Institution, InstitutionPolicy].map((m) => m.syncIndexes()));
+  await Promise.all([Application, RateLimit, AuditEvent, GradeLevel, AcademicYear, Institution, InstitutionPolicy, InAppNotice, Membership].map((m) => m.syncIndexes()));
   await Institution.collection.insertMany([{ _id: school, name: "Open School", slug: "open" }, { _id: closed, name: "Closed School", slug: "closed" }]);
   await InstitutionPolicy.collection.insertMany([{ institutionId: school, version: 1, policy: policy(true) }, { institutionId: closed, version: 1, policy: policy(false) }]);
+  await Membership.collection.insertMany([
+    { institutionId: school, clerkUserId: "u1", role: "ADMIN", active: true },
+    { institutionId: school, clerkUserId: "u2", role: "TEACHER", active: true },
+    { institutionId: school, clerkUserId: "u3", role: "PRINCIPAL", active: false },
+    { institutionId: closed, clerkUserId: "u4", role: "ADMIN", active: true },
+  ]);
   await GradeLevel.collection.insertOne({ _id: level, institutionId: school, name: "Five", sortOrder: 1 });
   await AcademicYear.collection.insertOne({ institutionId: school, name: "2026", isCurrent: true });
 }, 120_000);
@@ -45,6 +51,14 @@ describe("public admission", () => {
     expect(a).toMatchObject({ status: "APPLIED", source: "PUBLIC" });
     expect(a.consentAt).toBeInstanceOf(Date);
     expect(await AuditEvent.countDocuments({ institutionId: school, action: "APPLICATION_SUBMITTED_PUBLIC" })).toBe(1);
+  });
+  it("tells active admissions staff of that school once, not teachers, inactive or other schools", async () => {
+    const notes = (await InAppNotice.find({ institutionId: school, kind: "APPLICATION_RECEIVED" }).lean()) as unknown as Array<{ title: string }>;
+    expect(notes).toHaveLength(1); // only the active ADMIN
+    expect(notes[0].title).toBe("Amina");
+    expect(await InAppNotice.countDocuments({ institutionId: closed })).toBe(0);
+    await submitPublicApplication("open", body(), "1.1.1.9"); // duplicate: no second note
+    expect(await InAppNotice.countDocuments({ institutionId: school, kind: "APPLICATION_RECEIVED" })).toBe(1);
   });
   it("a closed school takes nothing", async () => {
     expect(await submitPublicApplication("closed", body(), "1.1.1.2")).toMatchObject({ ok: false });

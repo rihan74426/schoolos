@@ -22,7 +22,7 @@ Performance diagnostics: `apps/web/server/perf.ts` logs named read durations whe
 | `apps/web` | Next.js 16 App Router, TypeScript. `app/` routes, `server/` services (`server-only`), `components/admin` + `components/ui`, `tests/` service tests |
 | `packages/core` | Plain JS (ESM). zod schemas, permission matrix, pure rules, policy schema. `src/index.js` is the only export surface |
 | `packages/db` | Plain JS. Mongoose models in `src/models`, `tenant-plugin.js`, `connectDb`, `withOptionalTransaction` |
-| `packages/i18n` | en/bn/ar message tables (nav labels only so far) |
+| `packages/i18n` | en/bn/ar message tables: nav, pages, PDFs, tour, notices and server action messages (`msg_*`); all visible text goes through it |
 | `apps/mobile` | Expo scaffold, FROZEN. Do not touch |
 | `docs/` | This map, rules, plan, progress, specs, later-scope notes |
 | `.github/workflows` | `ci.yml`, `notifications-cron.yml`, `fee-reminders-cron.yml`, `task-reminders-cron.yml` |

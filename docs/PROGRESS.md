@@ -2,9 +2,9 @@
 
 Status only. Goals: `docs/PROJECT.md`. Release gate: `docs/RELEASE-CHECKLIST.md`. Update this file at the end of every feature (done, gaps, changelog).
 
-Last updated: 2026-12-27 (question paper workspace; proposed, CI/browser evidence pending).
+Last updated: 2027-01-01. Everything through #229 is merged and CI green; nothing is production-verified yet. Plan and evidence levels: `docs/PILOT-PLAN.md`.
 
-## Proposed: mobile question-paper entry
+## Mobile question-paper entry (merged #205-#210; CI verified, real-phone check still open)
 
 Branch `ux/paper-workspace` (based on the translated paper workspace). The recent-papers list is the default focus for returning users, with create and school-template management collapsed. A single starting-structure choice replaces competing pattern/template selectors; only settings that affect the new paper are shown. Class and subject selectors are shared with question bank and limited to the same active teaching assignments as `mayWrite` (unrestricted roles keep all school choices). List queries project metadata rather than full question content; paper links do not speculatively prefetch every editor, and bank choices and rows load in parallel. EN/BN/AR strings included. No change to server approval, template precedence, versioning, printing or AI.
 
@@ -146,13 +146,16 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Next
 
-1. Requested, in order: pick a real AI provider (user, decide later) and add its adapter in `server/ai/provider.ts`, then the Word-like paper editor with AI re-make of a question, then lifecycle and workflow polish.
-2. Pilot gate in parallel (user). Pilot Release 0.1 comes before new modules.
-3. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, cashbook, offline reading, OCR, hostel and per-campus staff, fees and attendance.
+1. Follow `docs/PILOT-PLAN.md`: Stage 0 production trust (owner), docs, then S2-1 to S2-8, synthetic seed and role QA, then the one-school pilot. No new large module before the pilot gate.
+2. After the pilot: queue and health dashboard, file lifecycle, SMS `UNKNOWN`, offline reading, OCR, AI provider and paper editor with AI, hostel and per-campus staff scope.
+3. Cash book and day close are done (#213, #219, #220).
 
 ## Changelog
 
 - S2-3 (first slice) dashboard "Do next" follows the work: every attention tile (errors before warnings) becomes a button to its page, then the usual shortcuts fill the four places (`priorityActions` in `lib/home.ts`, shared with the role preview; two new labels actOverdue, actSmsFailed). The tiles already existed per role, so no new queries. Not yet: age of the oldest waiting item and the owner on each tile; that needs per-tile queries and is the next slice. CLAUDE.md now says Mongoose 9 (it has been 9 since the upgrade). CI verified only.
+- S2-2 settings read only what the open category shows (structure, policy, grading schemes, subjects, staff names, invitations and logo each load only for the sections that use them; no behaviour change). Source guard `tests/settings-loading.test.ts` keeps section ids and loaders in step. CI verified only.
+- S2-1 trust pages: footer on the landing page and new public `/privacy`, `/terms`, `/data-protection`, `/pilot` (en/bn, `lib/legal-copy.ts`, wording is DRAFT and says so until the legal review). The pilot buttons now go to `/pilot` (contact email shown when `NEXT_PUBLIC_CONTACT_EMAIL` is set). Arabic falls back to English on these pages. CI verified only; legal text needs a lawyer.
+- Docs refresh after two outside reviews: new `docs/PILOT-PLAN.md` (verified findings, Stage 0 owner tasks, S2-1..S2-8, evidence stage, pilot); fixed stale PROGRESS header, PROJECT cash book line, MAP i18n line, UX-REDESIGN settings note.
 - Admit card serial check: `/admin/exams/verify` (link on the exams page, `exams:read`). Type the `AC-` serial printed on a card to see student, exam, section, how many times it was printed and first/last print; flags a student who is no longer active. Scoped to the school; teachers see only their own sections (others read as not found). Read only, no audit. Closes the "page to verify a serial" gap; still no QR. DB test runs in CI only.
 - Invigilation duty notices: the person assigned to (or taken off) an exam duty gets an in-app note (`DUTY_ASSIGNED` / `DUTY_REMOVED`, title = date and time, links to the exam page), written in the same transaction as the change; nobody is told about their own action. No SMS/email. Based on #227 (shared notice plumbing). DB test runs in CI only.
 - New public admission application: active staff with `admissions:write` get an in-app note (bell + inbox, kind `APPLICATION_RECEIVED`, links to /admin/admissions). Best effort, one per person per application, only on a first insert (duplicates add none). No SMS/email to staff. DB test runs in CI only.

@@ -22,7 +22,7 @@ A source review of the current admin workspace found:
 - The desktop sidebar exposes 12 destinations at once.
 - The mobile navigation shows four primary destinations and moves the rest into a "More" sheet.
 - The dashboard combines KPI cards, institution setup progress, a setup checklist, and a separate core-modules grid.
-- The Settings page is a long, single route containing academic years, classes, staff invitations, subjects, teaching assignments, branding, public admissions, school rules, and grading schemes.
+- (Historical; now a settings hub with category routes under `/admin/settings/[category]`.) The Settings page was a long, single route containing academic years, classes, staff invitations, subjects, teaching assignments, branding, public admissions, school rules, and grading schemes.
 - Settings uses an in-page anchor strip, but the page still presents many different tasks and long forms in one continuous experience.
 - The dashboard's setup checklist already has the beginnings of a guided onboarding model; it should become the main entry point for first-time setup rather than competing with a full module directory.
 

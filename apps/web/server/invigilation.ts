@@ -4,6 +4,7 @@ import type { ClientSession } from "mongoose";
 import { can, dutyClash, dutyInputSchema, dutySlots } from "@schoolos/core";
 import { Assessment, AuditEvent, Exam, ExamSeat, InvigilationDuty, Membership, withOptionalTransaction } from "@schoolos/db";
 import type { Actor } from "./auth";
+import { addNotice } from "./inapp";
 import { listCaretakers } from "./rooms";
 
 type Fail = { ok: false; error: string };
@@ -39,6 +40,7 @@ export async function assignInvigilator(actor: Actor, input: unknown): Promise<F
     await withOptionalTransaction(async (txn: ClientSession | null) => {
       await InvigilationDuty.create([{ institutionId, examId: d.examId, roomId: d.roomId, membershipId: d.membershipId, date: d.date, startTime: d.startTime, endTime: d.endTime }], txn ? { session: txn } : {});
       await audit(txn, actor, "INVIGILATOR_ASSIGNED", d.examId, { roomId: d.roomId, membershipId: d.membershipId, date: d.date, startTime: d.startTime, endTime: d.endTime });
+      await addNotice(txn, actor, d.membershipId, "DUTY_ASSIGNED", d.examId, `${d.date} ${d.startTime}-${d.endTime}`);
     });
   } catch (e) {
     if ((e as { code?: number }).code === 11000) return fail("That person is already assigned to this room and time.");
@@ -58,6 +60,7 @@ export async function removeInvigilator(actor: Actor, examId: unknown, dutyId: u
     const gone = (await InvigilationDuty.findOneAndDelete({ _id: dutyId, institutionId, examId }, txn ? { session: txn } : {}).lean()) as unknown as Duty | null;
     if (!gone) return fail("Duty not found");
     await audit(txn, actor, "INVIGILATOR_REMOVED", examId, { roomId: String(gone.roomId), membershipId: String(gone.membershipId), date: gone.date, startTime: gone.startTime, endTime: gone.endTime });
+    await addNotice(txn, actor, gone.membershipId, "DUTY_REMOVED", examId, `${gone.date} ${gone.startTime}-${gone.endTime}`);
     return { ok: true };
   });
 }

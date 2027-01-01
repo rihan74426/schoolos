@@ -152,6 +152,7 @@ Full list with owners and evidence: `docs/RELEASE-CHECKLIST.md`.
 
 ## Changelog
 
+- S2-1 trust pages: footer on the landing page and new public `/privacy`, `/terms`, `/data-protection`, `/pilot` (en/bn, `lib/legal-copy.ts`, wording is DRAFT and says so until the legal review). The pilot buttons now go to `/pilot` (contact email shown when `NEXT_PUBLIC_CONTACT_EMAIL` is set). Arabic falls back to English on these pages. CI verified only; legal text needs a lawyer.
 - Admit card serial check: `/admin/exams/verify` (link on the exams page, `exams:read`). Type the `AC-` serial printed on a card to see student, exam, section, how many times it was printed and first/last print; flags a student who is no longer active. Scoped to the school; teachers see only their own sections (others read as not found). Read only, no audit. Closes the "page to verify a serial" gap; still no QR. DB test runs in CI only.
 - Invigilation duty notices: the person assigned to (or taken off) an exam duty gets an in-app note (`DUTY_ASSIGNED` / `DUTY_REMOVED`, title = date and time, links to the exam page), written in the same transaction as the change; nobody is told about their own action. No SMS/email. Based on #227 (shared notice plumbing). DB test runs in CI only.
 - New public admission application: active staff with `admissions:write` get an in-app note (bell + inbox, kind `APPLICATION_RECEIVED`, links to /admin/admissions). Best effort, one per person per application, only on a first insert (duplicates add none). No SMS/email to staff. DB test runs in CI only.

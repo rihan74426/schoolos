@@ -2297,6 +2297,8 @@ const en = {
   avInactive: "This student is no longer active in the school.",
   avLink: "Check an admit card serial",
   avPlaceholder: "AC-1234567890",
+  actOverdue: "Follow up overdue fees",
+  actSmsFailed: "Check failed messages",
 };
 
 const bn = {
@@ -4599,6 +4601,8 @@ const bn = {
   avInactive: "এই শিক্ষার্থী আর সক্রিয় নন।",
   avLink: "প্রবেশপত্রের সিরিয়াল যাচাই",
   avPlaceholder: "AC-1234567890",
+  actOverdue: "বকেয়া ফি অনুসরণ করুন",
+  actSmsFailed: "ব্যর্থ বার্তা দেখুন",
 };
 
 const ar = {
@@ -6900,6 +6904,8 @@ const ar = {
   avInactive: "هذا الطالب لم يعد نشطاً في المدرسة.",
   avLink: "التحقق من رقم بطاقة الدخول",
   avPlaceholder: "AC-1234567890",
+  actOverdue: "متابعة الرسوم المتأخرة",
+  actSmsFailed: "مراجعة الرسائل الفاشلة",
 };
 
 export const locales = { en, bn, ar };

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { authFailure, requirePermission } from "@/server/auth";
-import { addGuardian, createStudent, setGuardianConsent, enrollStudent, importStudents, setStudentStatus, updateStudent } from "@/server/students";
+import { addGuardian, createStudent, setGuardianAlertLocale, setGuardianConsent, enrollStudent, importStudents, setStudentStatus, updateStudent } from "@/server/students";
 import type { ImportReport } from "@/server/students";
 import { connectDb, Institution } from "@schoolos/db";
 import { createGuardianInvitation } from "@/server/invitations";
@@ -85,6 +85,10 @@ export async function importStudentsAction(csvText: string, sectionId: string, c
 export async function setGuardianConsentAction(_: FormState, fd: FormData) {
   const sms = text(fd, "sms") === "true";
   return run((actor) => setGuardianConsent({ studentId: text(fd, "studentId"), guardianId: text(fd, "guardianId"), sms, source: text(fd, "source") }, actor), sms ? "SMS alerts enabled" : "SMS alerts turned off");
+}
+
+export async function setGuardianAlertLocaleAction(_: FormState, fd: FormData) {
+  return run((actor) => setGuardianAlertLocale({ studentId: text(fd, "studentId"), guardianId: text(fd, "guardianId"), locale: text(fd, "locale") }, actor), "Alert language saved");
 }
 
 export async function createGuardianInviteAction(_: InviteState, fd: FormData): Promise<InviteState> {

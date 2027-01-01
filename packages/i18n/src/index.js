@@ -2281,6 +2281,12 @@ const en = {
   notice_APPLICATION_RECEIVED: "New admission application received",
   notice_DUTY_ASSIGNED: "You were given an exam invigilation duty",
   notice_DUTY_REMOVED: "An exam invigilation duty was taken off you",
+  stpLangLabel: "SMS language",
+  stpLangSchool: "School default",
+  stpLangEn: "English",
+  stpLangBn: "Bangla",
+  stpLangSave: "Save language",
+  msg_ChooseEnglishBanglaOrTheSchoolDefault: "Choose English, Bangla or the school default",
 };
 
 const bn = {
@@ -4567,6 +4573,12 @@ const bn = {
   notice_APPLICATION_RECEIVED: "নতুন ভর্তির আবেদন এসেছে",
   notice_DUTY_ASSIGNED: "আপনাকে পরীক্ষার পরিদর্শনের দায়িত্ব দেওয়া হয়েছে",
   notice_DUTY_REMOVED: "আপনার পরীক্ষার পরিদর্শনের দায়িত্ব বাতিল হয়েছে",
+  stpLangLabel: "এসএমএসের ভাষা",
+  stpLangSchool: "স্কুলের ডিফল্ট",
+  stpLangEn: "ইংরেজি",
+  stpLangBn: "বাংলা",
+  stpLangSave: "ভাষা সংরক্ষণ",
+  msg_ChooseEnglishBanglaOrTheSchoolDefault: "ইংরেজি, বাংলা বা স্কুলের ডিফল্ট বেছে নিন",
 };
 
 const ar = {
@@ -6852,6 +6864,12 @@ const ar = {
   notice_APPLICATION_RECEIVED: "وصل طلب التحاق جديد",
   notice_DUTY_ASSIGNED: "تم تكليفك بمراقبة امتحان",
   notice_DUTY_REMOVED: "أُلغي تكليفك بمراقبة امتحان",
+  stpLangLabel: "لغة الرسائل",
+  stpLangSchool: "افتراضي المدرسة",
+  stpLangEn: "الإنجليزية",
+  stpLangBn: "البنغالية",
+  stpLangSave: "حفظ اللغة",
+  msg_ChooseEnglishBanglaOrTheSchoolDefault: "اختر الإنجليزية أو البنغالية أو افتراضي المدرسة",
 };
 
 export const locales = { en, bn, ar };

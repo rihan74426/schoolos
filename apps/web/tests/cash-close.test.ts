@@ -80,7 +80,10 @@ describe("cash day close", () => {
       await Payment.collection.deleteMany({ receiptNumber: { $regex: "^X" } });
       const late = async (n: number) => {
         await ensureCashDayGuard(school, "2026-01-05");
-        if (await enterCashDay(school, "2026-01-05", {})) await Payment.collection.insertOne(pay({ receiptNumber: `X${round}-${n}`, amountMinor: 100 }));
+        // Production does both steps in one transaction. This test has no transaction, so it uses the safe order for that case:
+        // write first, count second, and take the write back if the day turned out to be closed.
+        const row = await Payment.collection.insertOne(pay({ receiptNumber: `X${round}-${n}`, amountMinor: 100 }));
+        if (!(await enterCashDay(school, "2026-01-05", {}))) await Payment.collection.deleteOne({ _id: row.insertedId });
       };
       await Promise.all([closeCashDay(as("ACCOUNTS"), "2026-01-05"), late(1), late(2), late(3)]);
       const closed = await CashClose.findOne({ institutionId: school, date: "2026-01-05" }).lean();

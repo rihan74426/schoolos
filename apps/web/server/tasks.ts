@@ -6,6 +6,7 @@ import { AuditEvent, Membership, Staff, StaffAvailability, Task, withOptionalTra
 import type { Actor } from "./auth";
 import { isRealSchoolDate, todayInDhaka } from "./dates";
 import { addNotice, insertNotice } from "./inapp";
+import { waitingDays } from "@/lib/task-wait";
 
 type Fail = { ok: false; error: string };
 type Ok<T = object> = { ok: true } & T;
@@ -19,13 +20,13 @@ export type TaskView = {
   id: string; title: string; description: string; category: string; priority: string;
   dueDay: string | null; dueTime: string | null; status: string; overdue: boolean;
   assigneeMembershipId: string | null; offerMembershipId: string | null; offerExpired: boolean;
-  createdByMembershipId: string;
+  createdByMembershipId: string; waitingDays: number | null;
 };
 
 type Lean = {
   _id: unknown; title: string; description?: string; category?: string; priority: string; dueDay?: string; dueTime?: string;
   status: string; createdByMembershipId: unknown; assigneeMembershipId?: unknown;
-  offer?: { membershipId?: unknown; expiresAt?: Date };
+  offer?: { membershipId?: unknown; offeredAt?: Date; expiresAt?: Date }; createdAt?: Date;
 };
 
 function view(t: Lean, today: string): TaskView {
@@ -36,6 +37,7 @@ function view(t: Lean, today: string): TaskView {
     assigneeMembershipId: t.assigneeMembershipId ? String(t.assigneeMembershipId) : null,
     offerMembershipId: offerId, offerExpired: Boolean(offerId && t.offer?.expiresAt && t.offer.expiresAt <= new Date()),
     createdByMembershipId: String(t.createdByMembershipId),
+    waitingDays: waitingDays(t.status, t.offer?.offeredAt, t.createdAt, new Date()),
   };
 }
 

@@ -2299,6 +2299,8 @@ const en = {
   avPlaceholder: "AC-1234567890",
   actOverdue: "Follow up overdue fees",
   actSmsFailed: "Check failed messages",
+  taskWaitingAnswer: "Waiting for an answer {n} day(s)",
+  taskWaitingOwner: "No owner for {n} day(s)",
 };
 
 const bn = {
@@ -4603,6 +4605,8 @@ const bn = {
   avPlaceholder: "AC-1234567890",
   actOverdue: "বকেয়া ফি অনুসরণ করুন",
   actSmsFailed: "ব্যর্থ বার্তা দেখুন",
+  taskWaitingAnswer: "উত্তরের অপেক্ষায় {n} দিন",
+  taskWaitingOwner: "{n} দিন ধরে দায়িত্বপ্রাপ্ত কেউ নেই",
 };
 
 const ar = {
@@ -6906,6 +6910,8 @@ const ar = {
   avPlaceholder: "AC-1234567890",
   actOverdue: "متابعة الرسوم المتأخرة",
   actSmsFailed: "مراجعة الرسائل الفاشلة",
+  taskWaitingAnswer: "بانتظار الرد {n} يوم",
+  taskWaitingOwner: "بلا مسؤول منذ {n} يوم",
 };
 
 export const locales = { en, bn, ar };

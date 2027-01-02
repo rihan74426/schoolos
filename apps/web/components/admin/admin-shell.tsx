@@ -137,6 +137,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
           {memberships.length === 0 ? <Link href="/onboarding" className={linkClass}>{messages.finishSetup}</Link> : null}
           {groups.some((g) => g.id === "institution") ? <Link href="/admin/settings" className={`${linkClass} md:hidden`}>{messages.areaInstitution}</Link> : null}
           {tour ? <TourHelp className={linkClass} label={messages.tourHelp} /> : null}
+          {role ? <Link href="/admin/guide" className={linkClass}>{messages.guideLink}</Link> : null}
           {activeMembership && role && can(role, "tasks:work") ? <Suspense fallback={null}><NoticeBell actor={{ institutionId: activeMembership.institutionId, membershipId: activeMembership._id } as never} /></Suspense> : null}
           <LanguageSwitch current={locale} label={messages.language} />
           <PwaRegister label={messages.pwaInstall} />

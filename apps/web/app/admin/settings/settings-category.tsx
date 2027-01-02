@@ -88,18 +88,24 @@ export async function SettingsCategory({ category: categorySlug }: { category: s
   const canPolicy = can(actor.role, "policy:write");
   const canInvite = can(actor.role, "staff:invite");
 
-  const slug = ((await Institution.findOne({ _id: actor.institutionId }, "slug").lean()) as unknown as { slug?: string } | null)?.slug ?? "";
-  const [data, policyDoc, schemes, subjectData] = await Promise.all([
-    listStructure(actor.institutionId),
-    getInstitutionPolicy(actor.institutionId),
-    GradingScheme.find({ institutionId: actor.institutionId, status: "ACTIVE" }).sort({ name: 1 }).lean() as unknown as Promise<Array<{ key: string; name: string; isDefault: boolean }>>,
-    listSubjects(actor.institutionId),
+  // Each category loads only what its own sections draw, so /settings/branding does not read classes, staff or invitations.
+  const needs = (...ids: string[]) => ids.some(show);
+  const lazy = <T,>(on: boolean, load: () => Promise<T>, empty: T): Promise<T> => (on ? load() : Promise.resolve(empty));
+  const emptyStructure = { years: [], gradeLevels: [], sections: [], assignments: [], teachers: [] } as unknown as Awaited<ReturnType<typeof listStructure>>;
+  const emptySubjects = { subjects: [], levels: [], mappings: [] } as unknown as Awaited<ReturnType<typeof listSubjects>>;
+  const wantsTeachers = needs("teaching");
+  const [slug, data, policyDoc, schemes, subjectData] = await Promise.all([
+    lazy(needs("public-form"), async () => ((await Institution.findOne({ _id: actor.institutionId }, "slug").lean()) as unknown as { slug?: string } | null)?.slug ?? "", ""),
+    lazy(needs("years", "classes", "teaching"), () => listStructure(actor.institutionId), emptyStructure),
+    lazy(needs("branding", "public-form", "rules"), () => getInstitutionPolicy(actor.institutionId), null),
+    lazy(needs("rules", "grading"), async () => (await GradingScheme.find({ institutionId: actor.institutionId, status: "ACTIVE" }).sort({ name: 1 }).lean()) as unknown as Array<{ key: string; name: string; isDefault: boolean }>, []),
+    lazy(needs("subjects", "teaching"), () => listSubjects(actor.institutionId), emptySubjects),
   ]);
   const subjectName = new Map(subjectData.subjects.map((x) => [x.id, x.name]));
   const [names, staffRows, invites] = await Promise.all([
-    teacherNames(data.teachers.map((t) => t.clerkUserId), canStructure),
-    Staff.find({ institutionId: actor.institutionId, membershipId: { $in: data.teachers.map((t) => t._id) } }).lean() as unknown as Promise<Array<{ membershipId: unknown; fullName: string }>>,
-    canInvite ? listPendingInvitations(actor.institutionId) : Promise.resolve([]),
+    lazy(wantsTeachers, () => teacherNames(data.teachers.map((t) => t.clerkUserId), canStructure), new Map<string, string>()),
+    lazy(wantsTeachers, async () => (await Staff.find({ institutionId: actor.institutionId, membershipId: { $in: data.teachers.map((t) => t._id) } }).lean()) as unknown as Array<{ membershipId: unknown; fullName: string }>, []),
+    canInvite && show("staff") ? listPendingInvitations(actor.institutionId) : Promise.resolve([]),
   ]);
   const staffName = new Map(staffRows.map((r) => [String(r.membershipId), r.fullName]));
   const levelName = new Map(data.gradeLevels.map((g) => [String(g._id), g.name]));
@@ -107,7 +113,7 @@ export async function SettingsCategory({ category: categorySlug }: { category: s
   const sectionLabel = new Map(data.sections.map((s) => [String(s._id), `${levelName.get(String(s.gradeLevelId)) ?? "?"} – ${s.name} (${yearName.get(String(s.academicYearId)) ?? "?"})`]));
   const teacherLabel = new Map(data.teachers.map((tc) => [String(tc._id), staffName.get(String(tc._id)) ?? names.get(tc.clerkUserId) ?? t("stTeacherFallback", { id: tc.clerkUserId.slice(-6) })]));
   const policy = policyDoc?.policy as Policy | undefined;
-  const logo = canPolicy ? await logoStatus(actor.institutionId) : null;
+  const logo = canPolicy && show("branding") ? await logoStatus(actor.institutionId) : null;
   const late = policy?.fees.lateFee;
 
   return (

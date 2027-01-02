@@ -5,6 +5,10 @@ const isPublic = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/join(.*)",
+  "/privacy", // public trust pages (draft wording, see lib/legal-copy.ts)
+  "/terms",
+  "/data-protection",
+  "/pilot",
   "/roles", // public "who can do what" page, built from the permission matrix
   "/apply(.*)", // public admission form: signed token, honeypot and rate limits inside the service
   "/offline", // shown by the service worker when there is no connection

@@ -4,6 +4,7 @@ import { BrandLockup } from "@/components/brand-mark";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { buttonVariants } from "@/components/ui/button";
+import { SiteFooter } from "@/components/site-footer";
 import { landingCopy, type LandingLang } from "@/lib/landing-copy";
 
 export const metadata: Metadata = {
@@ -22,8 +23,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const t = landingCopy[l];
   // Signed-in visitors get a way into the app. Clerk sends them back here from /sign-in, so a plain "Sign in" button would look broken.
   const { userId } = await auth();
-  const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
-  const pilotHref = contact ? `mailto:${contact}?subject=SchoolOS%20pilot` : userId ? "/admin/dashboard" : "/sign-in";
+  const pilotHref = `/pilot?lang=${l}`;
 
   return (
     <main className="min-h-dvh bg-bg text-fg" lang={l}>
@@ -126,6 +126,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
         <p className="m-0 text-xs text-fg-muted">{t.pilotNote}</p>
       </section>
+      <SiteFooter lang={l} />
     </main>
   );
 }

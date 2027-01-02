@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { waitingDays } from "@/lib/task-wait";
+import { daysSince, waitingDays } from "@/lib/task-wait";
+import { buildKpis } from "@/lib/kpis";
+import { tEn } from "@/lib/t";
 
 const day = 86_400_000;
 const now = new Date("2027-01-10T12:00:00Z");
@@ -16,5 +18,19 @@ describe("how long a task has been waiting", () => {
   });
   it("never goes negative", () => {
     expect(waitingDays("UNASSIGNED", undefined, new Date(now.getTime() + day), now)).toBe(0);
+  });
+});
+
+describe("dashboard tile age", () => {
+  it("daysSince counts whole days and never goes negative", () => {
+    expect(daysSince(new Date("2027-01-01T00:00:00Z"), new Date("2027-01-04T23:00:00Z"))).toBe(3);
+    expect(daysSince(new Date("2027-01-05T00:00:00Z"), new Date("2027-01-04T00:00:00Z"))).toBe(0);
+  });
+  it("tiles mention the oldest waiting item from a full day, and stay quiet for a fresh queue or an empty one", () => {
+    const hint = (d: object, key: string) => buildKpis("OWNER", d, tEn).find((k) => k.key === key)!.hint;
+    expect(hint({ applications: 3, applicationsOldestDays: 4 }, "applications")).toContain("oldest 4 day(s)");
+    expect(hint({ applications: 3, applicationsOldestDays: 0 }, "applications")).not.toContain("oldest");
+    expect(hint({ approvals: 2, approvalsOldestDays: 2 }, "approvals")).toContain("oldest 2 day(s)");
+    expect(hint({ applications: 0, applicationsOldestDays: 9 }, "applications")).not.toContain("oldest");
   });
 });

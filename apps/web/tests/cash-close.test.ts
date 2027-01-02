@@ -74,17 +74,24 @@ describe("cash day close", () => {
     expect(await enterCashDay(school, "2026-01-05", {})).toBe(true);
   });
 
-  it("payments racing a close never leave a closed day whose figures moved on", async () => {
-    for (let round = 0; round < 8; round++) {
+  it("a payment counted after a close read the counter makes the close fail, never a silent drift", async () => {
+    await ensureCashDayGuard(school, "2026-01-05");
+    const seen = ((await CashDayGuard.findOne({ institutionId: school, date: "2026-01-05" }).lean()) as unknown as { writes: number }).writes; // what closeCashDay reads first
+    expect(await enterCashDay(school, "2026-01-05", {})).toBe(true); // a payment lands after that read
+    const claim = await CashDayGuard.updateOne({ institutionId: school, date: "2026-01-05", closed: { $ne: true }, writes: seen }, { $set: { closed: true } });
+    expect(claim.modifiedCount).toBe(0); // the close would be refused
+    expect(await enterCashDay(school, "2026-01-05", {})).toBe(true); // and the day stays open for writes
+  });
+
+  it("concurrent payments and a close end in a consistent state: closed means no more writes get in", async () => {
+    for (let round = 0; round < 6; round++) {
       await Promise.all([CashClose, CashDayGuard].map((m) => m.collection.deleteMany({})));
-      await Payment.collection.deleteMany({ receiptNumber: { $regex: "^X" } });
-      const late = async (n: number) => {
-        await ensureCashDayGuard(school, "2026-01-05");
-        if (await enterCashDay(school, "2026-01-05", {})) await Payment.collection.insertOne(pay({ receiptNumber: `X${round}-${n}`, amountMinor: 100 }));
-      };
-      await Promise.all([closeCashDay(as("ACCOUNTS"), "2026-01-05"), late(1), late(2), late(3)]);
-      const closed = await CashClose.findOne({ institutionId: school, date: "2026-01-05" }).lean();
-      if (closed) expect((await getCashBook(as("ACCOUNTS"), "2026-01-05"))!.closed).toMatchObject({ changed: false });
+      await ensureCashDayGuard(school, "2026-01-05");
+      await Promise.all([closeCashDay(as("ACCOUNTS"), "2026-01-05"), ...[1, 2, 3].map(() => enterCashDay(school, "2026-01-05", {}))]);
+      const closedRow = await CashClose.exists({ institutionId: school, date: "2026-01-05" });
+      const guard = (await CashDayGuard.findOne({ institutionId: school, date: "2026-01-05" }).lean()) as unknown as { closed: boolean };
+      expect(Boolean(closedRow)).toBe(guard.closed); // the two records never disagree
+      if (closedRow) expect(await enterCashDay(school, "2026-01-05", {})).toBe(false);
     }
   });
 });

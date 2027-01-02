@@ -44,7 +44,12 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
         {can(actor.role, "fees:read") ? <Link className="font-semibold text-brand" href={`/admin/finance/fees/students/${String(student._id)}`}>{t("linkFees")}</Link> : null}
         {can(actor.role, "hifz:read") ? <Link className="font-semibold text-brand" href={`/admin/hifz/${String(student._id)}`}>{t("linkHifz")}</Link> : null}
       </p>
-      <Card className="mb-4">
+      <nav aria-label={t("stpDetails")} className="mb-4 flex flex-wrap gap-2 text-sm font-semibold">
+        {[["details", t("stpDetails")], ["guardians", t("stpGuardians")], ...(canWrite ? [["edit", t("stpEdit")]] : []), ["history", t("stpHistory")]].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-3 text-brand">{label}</a>
+        ))}
+      </nav>
+      <Card id="details" className="mb-4 scroll-mt-20">
         <h2 className="m-0 text-base font-semibold">{t("stpDetails")}</h2>
         <p className="text-xs">{t("stpDob", { v: student.dateOfBirth ? new Date(student.dateOfBirth).toISOString().slice(0, 10) : "—" })}</p>
         <p className="text-xs">{t("stpSection", { v: student.sectionId ? sectionLabel.get(String(student.sectionId)) ?? t("stpPrevYear") : t("stuNotEnrolled") })}</p>
@@ -60,8 +65,9 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
       </Card>
 
       {canWrite ? (
-        <Card className="mb-4">
-          <h2 className="m-0 text-base font-semibold">{t("stpEdit")}</h2>
+        <Card id="edit" className="mb-4 scroll-mt-20">
+          <details>
+          <summary className="min-h-11 cursor-pointer text-base font-semibold">{t("stpEdit")}</summary>
           <ActionForm action={updateStudentAction} submitLabel={t("stpSaveChanges")}>
             <input type="hidden" name="studentId" value={String(student._id)} />
             <label>{t("stuFirstName")}<Input name="firstName" required maxLength={60} defaultValue={student.firstName} /></label>
@@ -74,10 +80,11 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
             <input type="hidden" name="status" value={student.status === "ACTIVE" ? "WITHDRAWN" : "ACTIVE"} />
           </ActionForm>
           {student.status === "ACTIVE" ? <Notice tone="hint">{t("stpWithdrawHint")}</Notice> : <Notice tone="hint">{t("stpReactivateHint")}</Notice>}
+          </details>
         </Card>
       ) : null}
 
-      <Card className="mb-4">
+      <Card id="guardians" className="mb-4 scroll-mt-20">
         <h2 className="m-0 text-base font-semibold">{t("stpGuardians")}</h2>
         {guardians.length ? (
           <div className="overflow-x-auto"><table><thead><tr><th>{t("stpName")}</th><th>{t("stuRelationship")}</th><th>{t("stpMobile")}</th><th>{t("stpSmsAlerts")}</th>{canInviteGuardian ? <th>{t("stpPortal")}</th> : null}</tr></thead><tbody>
@@ -93,12 +100,13 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
                     </Select>
                   )}
                 </ActionForm>) : null}{canWrite ? (
+                <details className="mt-1"><summary className="min-h-11 cursor-pointer text-xs font-semibold text-brand">{t("stpLangLabel")}</summary>
                 <ActionForm action={setGuardianAlertLocaleAction} submitLabel={t("stpLangSave")} className={inlineForm}>
                   <input type="hidden" name="studentId" value={String(student._id)} /><input type="hidden" name="guardianId" value={String(g._id)} />
                   <Select name="locale" defaultValue={(g as { alertLocale?: string }).alertLocale ?? ""} aria-label={t("stpLangLabel")}>
                     <option value="">{t("stpLangSchool")}</option><option value="en">{t("stpLangEn")}</option><option value="bn">{t("stpLangBn")}</option>
                   </Select>
-                </ActionForm>) : null}</td>
+                </ActionForm></details>) : null}</td>
                 {canInviteGuardian ? <td>{g.loginActive ? <Badge>{t("stpHasLogin")}</Badge> : <InviteForm action={createGuardianInviteAction} hidden={{ guardianId: String(g._id) }} submitLabel={t("stpPortalLink")} labels={inviteLabels(t)} />}</td> : null}</tr>;
             })}
           </tbody></table></div>
@@ -113,7 +121,7 @@ export default async function StudentDetailPage(props: { params: Promise<{ stude
         ) : null}
       </Card>
 
-      <Card className="mb-4">
+      <Card id="history" className="mb-4 scroll-mt-20">
         <h2 className="m-0 text-base font-semibold">{t("stpHistory")}</h2>
         {enrollments.length ? (
           <ul className={plainList}>{enrollments.map((e) => <li key={String(e._id)}>{e.startsOn} — {sectionLabel.get(String(e.sectionId)) ?? t("stpEarlier")} ({t(`enr_${e.status}`)})</li>)}</ul>

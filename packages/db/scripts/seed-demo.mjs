@@ -1,7 +1,8 @@
 // Creates (or with --reset, rebuilds) ONE synthetic demo school. For dev/preview databases only; never production.
-//   MONGODB_URI=... node packages/db/scripts/seed-demo.mjs --yes [--reset] [--students=300 --sections=12 --days=20]
-// It touches only the institution with slug "demo-madrasa". Staff logins are NOT created here (no Clerk): link your own
-// test accounts to it with an invitation from the demo owner, or add Membership rows for Clerk test users by hand.
+//   MONGODB_URI=... node packages/db/scripts/seed-demo.mjs --yes [--reset] [--owner=user_xxx] [--students=300 --sections=12 --days=20]
+// It touches only the institution with slug "demo-madrasa". No Clerk calls are made here.
+// --owner=<Clerk user id of YOUR test account> makes that account the demo school's OWNER; it then invites the other test
+// roles (principal, teacher, accounts, guardian) from the app. Never use a real person's id.
 import mongoose from 'mongoose';
 import { connectDb } from '../src/connection.js';
 import * as M from '../src/models/index.js';
@@ -38,6 +39,10 @@ try {
   const gradeDocs = await M.GradeLevel.insertMany(data.grades.map((name, i) => ({ institutionId, name, sortOrder: i + 1 })));
   const gradeId = new Map(gradeDocs.map((g) => [g.name, g._id]));
   const sectionDocs = await M.Section.insertMany(data.sections.map((s) => ({ institutionId, academicYearId: year._id, gradeLevelId: gradeId.get(s.grade), name: s.name })));
+  if (args.owner && args.owner !== true) {
+    const owner = await M.Membership.create({ institutionId, clerkUserId: String(args.owner), role: 'OWNER' });
+    await M.Staff.create({ institutionId, membershipId: owner._id, fullName: 'Demo Owner', phone: '+8801700000000', designation: 'Owner', profileCompletedAt: new Date() });
+  }
   const recorder = await M.Membership.create({ institutionId, clerkUserId: 'demo-seed-recorder', role: 'TEACHER' });
   const studentDocs = await M.Student.insertMany(data.students.map((s) => ({ institutionId, studentNumber: s.number, firstName: s.firstName, lastName: s.lastName, gender: s.gender, dateOfBirth: new Date(`${s.dob}T00:00:00Z`), sectionId: sectionDocs[s.sectionIndex]._id })));
   await M.Enrollment.insertMany(studentDocs.map((st, i) => ({ institutionId, studentId: st._id, sectionId: sectionDocs[data.students[i].sectionIndex]._id, academicYearId: year._id, startsOn: year.startsOn })));

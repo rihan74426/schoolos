@@ -30,6 +30,7 @@ export function TaskCard({ task, staff, t, manage, me }: { task: TaskView; staff
           <strong className="text-base text-fg">{task.title}</strong>
           <Badge tone={tone[task.status as keyof typeof tone] ?? "muted"}>{t(`taskStatus_${task.status}`)}</Badge>
           {task.overdue ? <Badge tone="err">{t("taskOverdue")}</Badge> : null}
+          {task.waitingDays ? <Badge tone={task.waitingDays >= 3 ? "err" : "warn"}>{t(task.status === "AWAITING" ? "taskWaitingAnswer" : "taskWaitingOwner", { n: task.waitingDays })}</Badge> : null}
           {task.priority === "HIGH" ? <Badge tone="warn">{t("taskPriority_HIGH")}</Badge> : null}
         </div>
         <p className="m-0 text-xs text-fg-muted">
